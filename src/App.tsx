@@ -3175,7 +3175,8 @@ function ArticleView({ article, related, onArticleClick, onTagClick, onClose, on
                      пропорциях; без него плитки остаются квадратами с обрезкой. */
                   const fullFit = block.fit === 'full';
                   return (
-                    <figure key={index} className="my-8 sm:my-12 -mx-4 sm:mx-0">
+                    /* stretched – на широком экране галерея выходит за колонку, как фото align: 'full'. */
+                    <figure key={index} className={`my-8 sm:my-12 -mx-4 sm:mx-0${block.stretched ? ' lg:-mx-24' : ''}`}>
                       <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4${fullFit ? ' items-start' : ''}`}>
                         {Array.isArray(block.content) &&
                           block.content.map((img, i) => {
