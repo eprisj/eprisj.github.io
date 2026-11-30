@@ -3543,6 +3543,13 @@ function EditorialListCard({
   showByline?: boolean;
   showCta?: boolean;
 }) {
+  /* На телефоне рамка широкой обложки берёт пропорции самого снимка: в квадрате
+     он растягивался до 1,6 раза, выглядел недогруженным и терял края. Квадрат
+     остаётся для вертикальных снимков, до загрузки и на экранах от sm. */
+  const [measured, setMeasured] = useState<{ src?: string; ratio: number } | null>(null);
+  const natural = measured?.src === card.imageSrc ? measured?.ratio : ratioOf(card.imageSrc);
+  const phoneRatio = natural && natural > 1 ? Math.min(natural, 2.4) : 1;
+
   return (
     <motion.button
       type="button"
@@ -3560,13 +3567,22 @@ function EditorialListCard({
           stretches the frame to the row's height and derives its width from
           that through aspect-ratio – on phones the cover came out about 60%
           wide with a blank strip to its right. */}
-      <div className="aspect-square w-full self-start sm:self-auto overflow-hidden bg-[#E8DED5]">
+      <div
+        className="aspect-[var(--cover-ratio)] sm:aspect-square w-full self-start sm:self-auto overflow-hidden bg-[#E8DED5]"
+        style={{ '--cover-ratio': phoneRatio } as React.CSSProperties}
+      >
         <motion.img
           src={card.imageSrc}
           srcSet={derivedSrcSet(card.imageSrc)}
           sizes="(min-width: 1024px) 50vw, (min-width: 640px) 50vw, 100vw"
           data-original-src={card.imageSrc}
           onError={recoverOriginalImage}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (!naturalWidth || !naturalHeight) return;
+            rememberRatio(card.imageSrc, event.currentTarget);
+            setMeasured({ src: card.imageSrc, ratio: naturalWidth / naturalHeight });
+          }}
           alt={card.title}
           className="w-full h-full object-cover grayscale"
           style={card.imageFocus ? { objectPosition: card.imageFocus } : undefined}
