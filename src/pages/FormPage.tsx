@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SupportJournal } from '../components/SupportJournal';
 import { Loader2, Check, AlertCircle, Paperclip, X } from 'lucide-react';
 
@@ -66,7 +66,7 @@ const COPY = {
         savedHere: 'Saved on this device. You can close the tab and come back.', restored: 'We brought back the answers you started earlier.', leaveWarning: 'Your answers are saved here, but not sent yet.',
         previewBanner: 'Preview. This is how the form looks to the author; answers cannot be sent from here.',
         attach: 'Attach files', uploading: 'Uploading…', remove: 'Remove',
-        tooLarge: 'This file is too large.', uploadFailed: 'Upload failed. Try again.', noSpace: 'The server is out of space. Tell the editors.' },
+        tooLarge: 'This file is too large.', uploadFailed: 'Upload failed. Try again.', noSpace: 'The server is out of space. Tell the editors.', filesLost: 'These files did not survive on the server. Please attach them again:', filesLostAll: 'Some attached files did not survive on the server. They are marked below: please attach them again.' },
   RU: { loading: 'Загружаем анкету…', closed: 'Анкета закрыта.', missing: 'Анкета не найдена.',
         invite: 'Анкета открыта по приглашению. Откройте личную ссылку, которую прислала редакция.',
         required: 'Заполните отмеченные поля.', send: 'Отправить ответы', sending: 'Отправляем…',
@@ -75,7 +75,7 @@ const COPY = {
         savedHere: 'Сохраняется на этом устройстве. Вкладку можно закрыть и вернуться позже.', restored: 'Вернули ответы, которые вы начали раньше.', leaveWarning: 'Ответы сохранены здесь, но ещё не отправлены.',
         previewBanner: 'Предпросмотр. Так анкету видит автор; отправить ответы отсюда нельзя.',
         attach: 'Прикрепить файлы', uploading: 'Загружаем…', remove: 'Убрать',
-        tooLarge: 'Файл слишком большой.', uploadFailed: 'Не загрузилось. Попробуйте ещё раз.', noSpace: 'На сервере кончилось место. Сообщите редакции.' },
+        tooLarge: 'Файл слишком большой.', uploadFailed: 'Не загрузилось. Попробуйте ещё раз.', noSpace: 'На сервере кончилось место. Сообщите редакции.', filesLost: 'Эти файлы не сохранились на сервере. Приложите их ещё раз:', filesLostAll: 'Часть приложенных файлов не сохранилась на сервере. Они отмечены ниже: приложите их ещё раз.' },
   UA: { loading: 'Завантажуємо анкету…', closed: 'Анкету закрито.', missing: 'Анкету не знайдено.',
         invite: 'Анкета відкрита за запрошенням. Відкрийте особисте посилання від редакції.',
         required: 'Заповніть позначені поля.', send: 'Надіслати відповіді', sending: 'Надсилаємо…',
@@ -84,7 +84,7 @@ const COPY = {
         savedHere: 'Зберігається на цьому пристрої. Вкладку можна закрити й повернутися пізніше.', restored: 'Повернули відповіді, які ви почали раніше.', leaveWarning: 'Відповіді збережені тут, але ще не надіслані.',
         previewBanner: 'Попередній перегляд. Так анкету бачить автор; надіслати відповіді звідси не можна.',
         attach: 'Прикріпити файли', uploading: 'Завантажуємо…', remove: 'Прибрати',
-        tooLarge: 'Файл завеликий.', uploadFailed: 'Не завантажилось. Спробуйте ще раз.', noSpace: 'На сервері скінчилось місце. Повідомте редакцію.' },
+        tooLarge: 'Файл завеликий.', uploadFailed: 'Не завантажилось. Спробуйте ще раз.', noSpace: 'На сервері скінчилось місце. Повідомте редакцію.', filesLost: 'Ці файли не збереглися на сервері. Прикріпіть їх ще раз:', filesLostAll: 'Частина прикріплених файлів не збереглася на сервері. Їх позначено нижче: прикріпіть їх ще раз.' },
   FR: { loading: 'Chargement du questionnaire…', closed: 'Ce questionnaire est clos.', missing: 'Questionnaire introuvable.',
         invite: 'Ce questionnaire est ouvert sur invitation. Utilisez le lien personnel envoyé par la rédaction.',
         required: 'Merci de remplir les champs signalés.', send: 'Envoyer mes réponses', sending: 'Envoi…',
@@ -93,7 +93,7 @@ const COPY = {
         savedHere: 'Enregistré sur cet appareil. Vous pouvez fermer l’onglet et revenir plus tard.', restored: 'Nous avons retrouvé les réponses commencées plus tôt.', leaveWarning: 'Vos réponses sont enregistrées ici, mais pas encore envoyées.',
         previewBanner: 'Aperçu. Voici le questionnaire tel que le voit l’auteur ; impossible d’envoyer des réponses d’ici.',
         attach: 'Joindre des fichiers', uploading: 'Envoi…', remove: 'Retirer',
-        tooLarge: 'Ce fichier est trop lourd.', uploadFailed: 'Échec de l’envoi. Réessayez.', noSpace: 'Le serveur est plein. Prévenez la rédaction.' },
+        tooLarge: 'Ce fichier est trop lourd.', uploadFailed: 'Échec de l’envoi. Réessayez.', noSpace: 'Le serveur est plein. Prévenez la rédaction.', filesLost: 'Ces fichiers n’ont pas été conservés sur le serveur. Merci de les joindre à nouveau :', filesLostAll: 'Certains fichiers joints n’ont pas été conservés sur le serveur. Ils sont signalés ci-dessous : merci de les joindre à nouveau.' },
 } as const;
 
 function copyFor(language?: string) {
@@ -186,6 +186,11 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
      анкете, он видел свои ответы и не понимал, откуда они, а уходя – боялся
      потерять написанное. Обе вещи стоит сказать вслух. */
   const [restoredNotice, setRestoredNotice] = useState(false);
+  /* Файлы из черновика, которых уже нет на сервере: поле → имена. Раньше такие
+     ссылки уходили с ответом, сервер молча их выкидывал, и редакция получала
+     анкету без фото (Затварницька, 30.11.2026). Теперь форма говорит об этом
+     прямо у поля и просит приложить заново. */
+  const [lostFiles, setLostFiles] = useState<Record<string, string[]>>({});
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [dragField, setDragField] = useState('');
   /* Миниатюра берётся из выбранного файла в браузере и никуда не отправляется:
@@ -240,9 +245,33 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
         return { ...prev, [field.id]: [...current, ...done] };
       });
       setMissingFields((prev) => prev.filter((id) => id !== field.id));
+      setLostFiles((prev) => { const next = { ...prev }; delete next[field.id]; return next; });
     }
     setUploading((prev) => ({ ...prev, [field.id]: false }));
   }, [form, t, token]);
+
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const dropLostFiles = useCallback((missing: { fieldId?: string; fileId: string; name?: string }[]) => {
+    if (!form || !missing.length) return [] as string[];
+    const gone = new Set(missing.map((item) => item.fileId));
+    const current = answersRef.current;
+    const byField: Record<string, string[]> = {};
+    for (const field of form.fields) {
+      if (field.type !== 'files' || !Array.isArray(current[field.id])) continue;
+      const lost = (current[field.id] as UploadedFile[]).filter((file) => gone.has(file.fileId));
+      if (lost.length) byField[field.id] = lost.map((file) => file.name);
+    }
+    const fields = Object.keys(byField);
+    setAnswers((prev) => {
+      const next = { ...prev };
+      for (const id of fields) if (Array.isArray(prev[id])) next[id] = (prev[id] as UploadedFile[]).filter((file) => !gone.has(file.fileId));
+      return next;
+    });
+    setLostFiles((prev) => ({ ...prev, ...byField }));
+    setMissingFields((prev) => Array.from(new Set([...prev, ...fields])));
+    return fields;
+  }, [form]);
 
   const setAnswer = useCallback((fieldId: string, value: AnswerValue) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: value }));
@@ -264,10 +293,31 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
         if (Object.keys(filtered).length) {
           setAnswers((prev) => ({ ...filtered, ...prev }));
           setRestoredNotice(true);
+          /* Файлы черновика лежат на сервере, а не в браузере. Спрашиваем, живы
+             ли они: живым сервер заодно продлевает срок, о пропавших форма
+             скажет сразу, а не после «спасибо». */
+          const fileIds = form.fields
+            .filter((field) => field.type === 'files' && Array.isArray(filtered[field.id]))
+            .flatMap((field) => (filtered[field.id] as UploadedFile[]).map((file) => file.fileId))
+            .filter(Boolean);
+          if (fileIds.length) {
+            const query = token ? `?t=${encodeURIComponent(token)}` : '';
+            fetch(`${API_BASE}/public/${encodeURIComponent(form.slug)}/files-check${query}`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileIds }),
+            })
+              .then((response) => response.json())
+              .then((data) => {
+                if (Array.isArray(data?.missing) && data.missing.length) {
+                  dropLostFiles((data.missing as string[]).map((fileId) => ({ fileId })));
+                  setError(t.filesLostAll);
+                }
+              })
+              .catch(() => { /* сеть – проверим при отправке */ });
+          }
         }
       }
     } catch { /* приватный режим – просто не восстанавливаем */ }
-  }, [draftKey, form, restored]);
+  }, [draftKey, dropLostFiles, form, restored, t, token]);
 
   useEffect(() => {
     if (!form || !restored) return;
@@ -352,6 +402,13 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
         body: JSON.stringify({ token: token || '', answers, website: '' }),
       });
       const data = await response.json().catch(() => null);
+      if (response.status === 409 && Array.isArray(data?.missing) && data.missing.length) {
+        const fields = dropLostFiles(data.missing);
+        setError(t.filesLostAll);
+        setSending(false);
+        if (fields[0]) document.getElementById(`field-${fields[0]}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
       if (!response.ok || !data?.ok) {
         setError(Array.isArray(data?.fields) && data.fields.length ? `${t.required} ${data.fields.join(', ')}` : t.error);
         setSending(false);
@@ -364,7 +421,7 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
       setError(t.error);
       setSending(false);
     }
-  }, [answers, draftKey, form, isVisible, previewMode, sending, t, token]);
+  }, [answers, draftKey, dropLostFiles, form, isVisible, previewMode, sending, t, token]);
 
   /* Полоса набора – 640 пикселей: примерно семьдесят знаков в строке, то есть
      ширина, на которой длинный вопрос читается без возврата глазом. На
@@ -642,6 +699,11 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
                           onChange={(e) => { if (e.target.files) uploadFiles(field, e.target.files); e.target.value = ''; }} />
                       </label>
                       {failed && <p className="mt-2 font-serif text-[14px] text-[#B3261E]">{failed}</p>}
+                      {lostFiles[field.id]?.length ? (
+                        <p className="mt-2 font-serif text-[14px] text-[#B3261E]" role="alert">
+                          {t.filesLost} {lostFiles[field.id].join(', ')}
+                        </p>
+                      ) : null}
                       {list.length > 0 && (
                         <ul className="mt-3 space-y-2">
                           {list.map((file) => (

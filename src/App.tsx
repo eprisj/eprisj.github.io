@@ -4339,8 +4339,9 @@ const VALID_TABS = ['gallery', 'articles', 'reviews', 'about', 'manifest', 'issu
 const ENGLISH_ONLY = true;
 /* Исключение из английского: у этих статей остаётся переключатель языка, и
    только на перечисленные языки (кроме EN). Ключ – id статьи. Ordóñez, 93: интервью
-   на испанском – на нём его и читает герой. */
-const LANG_SWITCH_ARTICLES: Record<number, string[]> = { 93: ['ES'] };
+   на испанском – на нём его и читает герой. Zatvarnytska, 109: интервью
+   на украинском (оригинал) и итальянском – она живёт в Салерно. */
+const LANG_SWITCH_ARTICLES: Record<number, string[]> = { 93: ['ES'], 109: ['UA', 'IT'] };
 
 const DAILY_TABS: VisibilitySectionKey[] = ['gallery', 'articles', 'about', 'manifest'];
 const VISIBILITY_TABS: VisibilitySectionKey[] = ['gallery', 'articles', 'reviews', 'about', 'manifest', 'issue', 'design', 'studio', 'radio', 'podcasts'];
