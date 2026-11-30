@@ -5,6 +5,10 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
 import { existsSync } from 'fs';
+import {
+  blocksToHtml, entryMarkdown, blockImages, publishedStamp, newestFirst, isoDay, plainText, sanitizeHtml,
+} from './reader-text.mjs';
+import { writeAiFiles } from './ai-files.mjs';
 // EPRIS_DIST_DIR lets the hourly content refresh on the VPS regenerate pages
 // straight into the live release. Live content wins over the git snapshot, so
 // articles published or scheduled in the admin reach the sitemap without a code deploy.
@@ -226,27 +230,21 @@ function prerenderStyle() {
     .pre-doc li{margin:0 0 .5em}
     .pre-doc a{color:var(--c-accent)}
     .pre-doc img{max-width:100%;height:auto;display:block;margin:0 0 1.4em}
+    .pre-doc figure{margin:0 0 1.4em}.pre-doc figure img{margin:0}
+    .pre-doc figcaption{font-size:14px;opacity:.6;margin-top:.5em}
+    /* Article pictures are for readers without scripts: with them the app
+       loads its own, and these must not be fetched twice. */
+    .pre-doc figure img{display:none}
   </style>`;
 }
 
 function prerenderBody(html) {
-  return `<div id="root">${prerenderStyle()}<noscript><style>.pre-doc{opacity:1;animation:none}</style></noscript><div class="pre-doc">${html}</div></div>`;
+  return `<div id="root">${prerenderStyle()}<noscript><style>.pre-doc{opacity:1;animation:none}.pre-doc figure img{display:block}</style></noscript><div class="pre-doc">${html}</div></div>`;
 }
 
-function articleParagraphs(article) {
-  return (article.content || [])
-    .map((block) => {
-      if (!block || typeof block.content !== 'string') return '';
-      const text = stripHtml(block.content).trim();
-      if (!text) return '';
-      if (block.type === 'header') return `<h2>${escapeHtml(text)}</h2>`;
-      if (block.type === 'quote') return `<blockquote><p>${escapeHtml(text)}</p></blockquote>`;
-      if (['text', 'note'].includes(block.type)) return `<p>${escapeHtml(text)}</p>`;
-      return '';
-    })
-    .filter(Boolean)
-    .join('\n');
-}
+const articleParagraphs = (article) => (Array.isArray(article.content)
+  ? blocksToHtml(article.content, { origin: SITE_ORIGIN, title: article.title || '' })
+  : blocksToHtml([{ type: 'text', content: String(article.content || '') }], { origin: SITE_ORIGIN }));
 
 function escapeXml(value) {
   return String(value ?? '')
@@ -346,7 +344,11 @@ function isPublicEntry(entry) {
   const publishAt = entry.publishAt ? Date.parse(entry.publishAt) : NaN;
   return !(Number.isFinite(publishAt) && publishAt > Date.now());
 }
-const publicArticles = (content.articles || []).filter(isPublicEntry);
+/* The admin's visibility switches: a hidden record stays out of pages, lists,
+   sitemap, feeds and the AI files, the same as in the app. */
+const isShown = (doc, collection) => (entry) => doc?.visibility?.entities?.[collection]?.[String(entry.id)] !== false;
+const publicArticles = (content.articles || []).filter(isPublicEntry).filter(isShown(content, 'articles'))
+  .sort(newestFirst);
 // The journal's own lists (home, /articles, sitemap, RSS) leave Daily out;
 // Daily gets its own set under dist/daily/ further down.
 const mainArticles = publicArticles.filter((a) => !isDaily(a));
@@ -355,10 +357,47 @@ if (DAILY_CONTENT_PATH) {
   try { dailyContent = JSON.parse(readFileSync(DAILY_CONTENT_PATH, 'utf-8').replace(/\u2014/g, '\u2013').replace(/&mdash;/g, '&ndash;')); }
   catch (e) { console.warn(`Daily content unreadable (${DAILY_CONTENT_PATH}): ${e.message}`); }
 }
-const dailyArticles = (dailyContent.articles || []).filter(isPublicEntry)
+const dailyArticles = (dailyContent.articles || []).filter(isPublicEntry).filter(isShown(dailyContent, 'articles'))
   .map((a) => ({ ...a, edition: 'daily' }))
-  .sort((a, b) => (Date.parse(b.publishedAt || b.publishAt || b.date || '') || 0) - (Date.parse(a.publishedAt || a.publishAt || a.date || '') || 0) || Number(b.id) - Number(a.id));
-const publicReviews = (content.reviews || []).filter(isPublicEntry);
+  .sort(newestFirst);
+const publicReviews = (content.reviews || []).filter(isPublicEntry).filter(isShown(content, 'reviews'))
+  .sort(newestFirst);
+
+/* One publisher identity, referenced by every piece. */
+const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+const ORGANIZATION = {
+  '@type': 'Organization',
+  '@id': ORGANIZATION_ID,
+  name: 'EPRIS Journal',
+  alternateName: 'EPRIS',
+  url: `${SITE_ORIGIN}/`,
+  logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/favicon-512.png`, width: 512, height: 512 },
+  email: String(content.site?.contactEmail || '').trim() || 'eprisjournal@outlook.com',
+  sameAs: ['https://www.patreon.com/epris', 'https://ko-fi.com/epris'],
+};
+const authorsById = new Map([...(dailyContent.authors || []), ...(content.authors || [])].map((a) => [a.id, a]));
+const instagramUrl = (value) => {
+  const handle = String(value || '').trim();
+  if (/^https?:\/\//i.test(handle)) return handle;
+  return /^@?[A-Za-z0-9._]+$/.test(handle) ? `https://www.instagram.com/${handle.replace(/^@/, '')}/` : '';
+};
+function personSchema(id, name, origin) {
+  const record = authorsById.get(id);
+  const fullName = record?.name || name || 'EPRIS Editorial';
+  const website = /^https?:\/\//i.test(record?.website || '') ? record.website : '';
+  const sameAs = [website, instagramUrl(record?.instagram)].filter(Boolean);
+  return {
+    '@type': record?.photoIsLogo ? 'Organization' : 'Person',
+    name: fullName,
+    url: website || `${origin}/about/`,
+    sameAs: sameAs.length ? sameAs : undefined,
+  };
+}
+const imagesOf = (entry) => Array.from(new Set([
+  resolveImage(entry),
+  ...(Array.isArray(entry.content) ? entry.content.flatMap((block) => blockImages(block, { origin: SITE_ORIGIN, title: entry.title }).map((i) => i.src)) : []),
+].filter(Boolean)));
+const markdownUrl = (url) => `${url}index.html.md`;
 
 // Schema.org type for a review's itemReviewed. Kept in sync with
 // itemReviewedType() in src/data.ts (this script runs as plain Node, so it
@@ -408,23 +447,23 @@ for (const article of [...mainArticles, ...dailyArticles]) {
     description: article.excerpt || '',
     // Google reads an ISO publication time and an author that is a Person
     // with a URL; the free-text `date` is display only.
-    image: imageUrl ? [imageUrl] : undefined,
+    image: imagesOf(article).slice(0, 8),
     datePublished: formatDate(article.publishedAt || article.publishAt) || formatDate(article.date),
     dateModified: formatDate(article.updatedAt) || formatDate(article.publishedAt) || formatDate(article.date),
-    author: { '@type': 'Person', name: article.author || 'EPRIS Editorial', url: `${ORIGIN}/about/` },
+    author: personSchema(article.authorId, article.author, ORIGIN),
+    contributor: article.contributorId && authorsById.has(article.contributorId)
+      ? personSchema(article.contributorId, '', ORIGIN) : undefined,
     isAccessibleForFree: true,
+    isPartOf: { '@type': 'WebSite', name: PUB, url: `${ORIGIN}/` },
     articleSection: article.category || undefined,
     keywords: articleKeywords(article),
     articleBody: articleBody(article) || undefined,
     wordCount: articleBody(article).split(/\s+/).filter(Boolean).length || undefined,
     inLanguage: 'en',
     mainEntityOfPage: url,
-    publisher: {
-      '@type': 'Organization',
-      name: PUB,
-      url: ORIGIN,
-      logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/favicon-512.png`, width: 512, height: 512 },
-    },
+    publisher: isDaily(article)
+      ? { '@type': 'Organization', name: PUB, url: ORIGIN, logo: ORGANIZATION.logo, parentOrganization: ORGANIZATION }
+      : ORGANIZATION,
   };
   const breadcrumbs = breadcrumbSchema([
     { name: PUB, url: `${ORIGIN}/` },
@@ -432,12 +471,14 @@ for (const article of [...mainArticles, ...dailyArticles]) {
     { name: article.title, url },
   ]);
 
-  const headBlock = `<title>${article.title} | ${PUB}</title>
+  const headBlock = `<title>${escapeHtml(article.title)} | ${PUB}</title>
     ${imageUrl ? `<link rel="preload" as="image" href="${escapeAttr(imageUrl)}" fetchpriority="high" />` : ''}
     <meta name="description" content="${excerpt}" />
     <meta name="keywords" content="${escapeAttr(articleKeywords(article))}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${url}" />
+    <link rel="alternate" type="text/markdown" href="${markdownUrl(url)}" />
+    <link rel="alternate" type="application/rss+xml" title="${PUB}" href="${ORIGIN}/rss.xml" />
         <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${excerpt}" />
     <meta property="og:image" content="${imageUrl}" />
@@ -457,7 +498,7 @@ for (const article of [...mainArticles, ...dailyArticles]) {
       ${article.subcategory ? `<p><strong>${escapeHtml(article.subcategory)}</strong></p>` : ''}
       ${article.excerpt ? `<p>${escapeHtml(article.excerpt)}</p>` : ''}
       <p><small>${escapeHtml(article.author || 'EPRIS Editorial')}${
-        formatDate(article.date) ? ` · ${String(formatDate(article.date)).slice(0, 10)}` : ''}</small></p>
+        isoDay(article) ? ` · <time datetime="${isoDay(article)}">${isoDay(article)}</time>` : ''}</small></p>
       ${imageUrl ? `<p><img src="${escapeAttr(imageUrl)}" alt="${title}" width="1200" height="800" /></p>` : ''}
       ${articleParagraphs(article)}
       ${relatedLinks(article)}
@@ -471,6 +512,7 @@ for (const article of [...mainArticles, ...dailyArticles]) {
   const slugDir = join(pagesRoot, 'article', slug);
   mkdirSync(slugDir, { recursive: true });
   writeFileSync(join(slugDir, 'index.html'), pageHtml);
+  writeFileSync(join(slugDir, 'index.html.md'), entryMarkdown(article, { origin: SITE_ORIGIN, url, publication: PUB }));
 
   // Also write numeric ID path for backward compatibility
   const idDir = join(pagesRoot, 'article', String(article.id));
@@ -504,16 +546,12 @@ for (const review of publicReviews) {
     name: review.title,
     reviewBody: reviewPlainBody(review),
     itemReviewed: { '@type': itemReviewedType(review), name: review.subject || review.title },
-    author: { '@type': 'Person', name: review.author || 'EPRIS Editorial' },
-    image: [imageUrl],
+    author: personSchema(review.authorId, review.author, SITE_ORIGIN),
+    datePublished: publishedStamp(review) ? new Date(publishedStamp(review)).toISOString() : undefined,
+    image: imagesOf(review).slice(0, 8),
     inLanguage: 'en',
     mainEntityOfPage: url,
-    publisher: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: SITE_ORIGIN,
-      logo: { '@type': 'ImageObject', url: DEFAULT_IMAGE },
-    },
+    publisher: ORGANIZATION,
   };
   const breadcrumbs = breadcrumbSchema([
     { name: 'EPRIS Journal', url: `${SITE_ORIGIN}/` },
@@ -521,10 +559,11 @@ for (const review of publicReviews) {
     { name: review.title, url },
   ]);
 
-  const headBlock = `<title>${review.title} | EPRIS Journal</title>
+  const headBlock = `<title>${escapeHtml(review.title || '')} | EPRIS Journal</title>
     <meta name="description" content="${excerpt}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${url}" />
+    <link rel="alternate" type="text/markdown" href="${markdownUrl(url)}" />
         <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${excerpt}" />
     <meta property="og:image" content="${imageUrl}" />
@@ -544,8 +583,10 @@ for (const review of publicReviews) {
       ${review.subject ? `<p><strong>${escapeHtml(review.subject)}</strong></p>` : ''}
       ${review.verdict ? `<p>${escapeHtml(review.verdict)}</p>` : ''}
       <p><small>${escapeHtml(review.author || 'EPRIS Editorial')}${
-        formatDate(review.date) ? ` · ${String(formatDate(review.date)).slice(0, 10)}` : ''}</small></p>
+        isoDay(review) ? ` · <time datetime="${isoDay(review)}">${isoDay(review)}</time>` : ''}</small></p>
       ${articleParagraphs(review)}
+      ${[['For', review.pros], ['Against', review.cons]].map(([label, items]) => (Array.isArray(items) && items.length
+        ? `<h2>${label}</h2><ul>${items.map((item) => `<li>${escapeHtml(plainText(item))}</li>`).join('')}</ul>` : '')).join('')}
       <nav><a href="${SITE_ORIGIN}/reviews/">All reviews</a> · <a href="${SITE_ORIGIN}/">EPRIS Journal</a></nav>
     </article>`);
   const pageHtml = template
@@ -556,6 +597,7 @@ for (const review of publicReviews) {
     const slugDir = join(distDir, 'review', slug);
     mkdirSync(slugDir, { recursive: true });
     writeFileSync(join(slugDir, 'index.html'), pageHtml);
+    writeFileSync(join(slugDir, 'index.html.md'), entryMarkdown(review, { origin: SITE_ORIGIN, url, publication: SITE_NAME }));
   }
   const idDir = join(distDir, 'review', String(review.id));
   mkdirSync(idDir, { recursive: true });
@@ -613,6 +655,10 @@ const SHOWCASE_DESCRIPTION = 'A vitrine of set design, scenography and conceptua
    ExpertisePage). */
 const HIDDEN_PUBLIC_ROUTES = new Set(['showcase', 'works', 'set', 'museum', 'music', 'codex', 'expertise']);
 
+for (const route of Object.keys(ROUTES)) {
+  if (content.visibility?.sections?.[route]?.page === false) HIDDEN_PUBLIC_ROUTES.add(route);
+}
+
 const ROUTE_DESCRIPTIONS = {
   articles: 'Editorial stories, interviews and research on contemporary art, architecture, interiors, design and cultural cities.',
   reviews: 'Independent EPRIS reviews of exhibitions, books, design, architecture and contemporary visual culture.',
@@ -655,16 +701,13 @@ function routeHead(route, label) {
     url,
     description,
     isPartOf: route ? { '@type': 'WebSite', name: SITE_NAME, url: SITE_ORIGIN } : undefined,
-    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN, logo: DEFAULT_IMAGE },
+    publisher: ORGANIZATION,
   };
-  const organizationSchema = !route ? {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: SITE_NAME,
-    alternateName: 'EPRIS',
-    url: SITE_ORIGIN,
-    logo: DEFAULT_IMAGE,
-  } : null;
+  const organizationSchema = !route ? { '@context': 'https://schema.org', ...ORGANIZATION }
+    : route === 'about' ? {
+      '@context': 'https://schema.org', ...ORGANIZATION,
+      member: team.map((a) => ({ ...personSchema(a.id, a.name, SITE_ORIGIN), jobTitle: a.role || undefined, description: plainText(a.bio || '') || undefined })),
+    } : null;
   const breadcrumbs = route ? breadcrumbSchema([
     { name: SITE_NAME, url: `${SITE_ORIGIN}/` },
     { name: label, url },
@@ -691,9 +734,12 @@ function routeHead(route, label) {
     ${breadcrumbs ? `<script type="application/ld+json">${safeJson(breadcrumbs)}</script>` : ''}`;
 }
 
+const team = (content.authors || []).filter((a) => a.showOnTeam && a.active !== false)
+  .sort((a, b) => (Number(a.teamOrder) || 999) - (Number(b.teamOrder) || 999));
+const manifesto = content.manifest?.EN || {};
 const articleLinks = mainArticles.map((a) =>
   `<li><a href="${SITE_ORIGIN}/article/${generateSlug(a.title)}/">${escapeHtml(a.title)}</a>` +
-  `${a.excerpt ? `: ${escapeHtml(String(a.excerpt).slice(0, 140))}` : ''}</li>`).join('\n');
+  `${a.excerpt ? `: ${escapeHtml(metaDescription(a.excerpt, 160))}` : ''}</li>`).join('\n');
 const reviewLinks = publicReviews.map((r) => {
   const sl = generateSlug(r.title || '');
   return `<li><a href="${SITE_ORIGIN}/review/${sl || r.id}/">${escapeHtml(r.title || '')}</a></li>`;
@@ -707,6 +753,23 @@ function routeBody(route, label) {
   if (route === 'articles') list = articleLinks;
   else if (route === 'reviews') list = reviewLinks;
   const heading = route ? label : SITE_NAME;
+  // The two pages that say who the journal is carry their real text.
+  if (route === 'about') {
+    return prerenderBody(`<main>
+      <h1>${escapeHtml(heading)}</h1>
+      <p>${escapeHtml(ROUTE_DESCRIPTIONS.about)}</p>
+      <h2>Editorial team and contributors</h2>
+      ${team.map((a) => `<h3>${escapeHtml(a.name)}</h3>${a.role ? `<p><strong>${escapeHtml(a.role)}</strong></p>` : ''}${a.bio ? `<p>${escapeHtml(plainText(a.bio))}</p>` : ''}`).join('\n')}
+      <h2>Sections</h2><ul>${sectionLinks}</ul>
+    </main>`);
+  }
+  if (route === 'manifest' && manifesto.body) {
+    return prerenderBody(`<main>
+      <h1>${escapeHtml(plainText(manifesto.title || heading))}</h1>
+      ${sanitizeHtml(manifesto.body)}
+      <h2>Sections</h2><ul>${sectionLinks}</ul>
+    </main>`);
+  }
   return prerenderBody(`<main>
       <h1>${escapeHtml(heading)}</h1>
       <p>${escapeAttr(ROUTE_DESCRIPTIONS[route] || '')}</p>
@@ -778,7 +841,9 @@ for (const f of FORM_PAGES) {
       <li><a href="https://museum.eprisjournal.com/">EPRIS Museum</a></li>
       <li><a href="${DAILY_ORIGIN}/">Daily</a></li></ul>
     </main>`);
-  writeFileSync(join(distDir, 'index.html'), indexHtml.replace('<div id="root"></div>', homeBody));
+  const homeIdentity = `<script type="application/ld+json">${safeJson({ '@context': 'https://schema.org', ...ORGANIZATION })}</script>`;
+  writeFileSync(join(distDir, 'index.html'),
+    indexHtml.replace('</head>', `  ${homeIdentity}\n  </head>`).replace('<div id="root"></div>', homeBody));
   console.log('Generated: / (prerendered home)');
 }
 
@@ -795,17 +860,26 @@ console.log('Generated: /search');
 // sees them, so ROUTES can't list them. /support/ and /privacy/ are the
 // App Store listing's support and privacy URLs.
 const STATIC_PAGES = ['app', 'support', 'privacy', 'terms', 'passport-terms', 'cookies', 'copyright', 'editorial-policy', 'submissions', 'accessibility', 'legal-notice'];
+const lastModified = (entry) => formatDate(entry.updatedAt) || (publishedStamp(entry) ? new Date(publishedStamp(entry)).toISOString() : '');
+function sitemapDocument(entries) {
+  const urls = entries.map((entry) => {
+    const images = (entry.images || (entry.image ? [entry.image] : [])).slice(0, 100)
+      .map((src) => `\n    <image:image><image:loc>${escapeXml(src)}</image:loc></image:image>`).join('');
+    return `  <url>\n    <loc>${entry.loc}</loc>${entry.lastmod ? `\n    <lastmod>${String(entry.lastmod).slice(0, 10)}</lastmod>` : ''}${images}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`;
+  }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`;
+}
 const sitemapRoutes = ['', ...Object.keys(ROUTES).filter((route) => !ALIAS_ROUTES[route] && !HIDDEN_PUBLIC_ROUTES.has(route))];
 const sitemapEntries = [
   // Слеш у кінці обов'язковий: сервер віддає сторінку саме так, а адреса
   // без нього відповідає 301. Карта з редиректами марно витрачає обхід
   // і світиться помилкою в Search Console.
   ...sitemapRoutes.map((route) => ({ loc: route ? `${SITE_ORIGIN}/${route}/` : `${SITE_ORIGIN}/`, priority: route ? '0.7' : '1.0', changefreq: route === 'articles' ? 'daily' : 'weekly', image: route ? '' : DEFAULT_IMAGE })),
-  ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${generateSlug(article.title)}/`, priority: '0.8', changefreq: 'monthly', lastmod: formatDate(article.updatedAt) || formatDate(article.date) || '', image: resolveImage(article), imageTitle: article.title })),
-  ...publicReviews.map((review) => ({ loc: `${SITE_ORIGIN}/review/${generateSlug(review.title || '') || review.id}/`, priority: '0.7', changefreq: 'monthly', lastmod: formatDate(review.updatedAt) || formatDate(review.date) || '', image: resolveImage(review), imageTitle: review.title })),
+  ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${generateSlug(article.title)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
+  ...publicReviews.map((review) => ({ loc: `${SITE_ORIGIN}/review/${generateSlug(review.title || '') || review.id}/`, priority: '0.7', changefreq: 'monthly', lastmod: lastModified(review), images: imagesOf(review) })),
   ...STATIC_PAGES.map((page) => ({ loc: `${SITE_ORIGIN}/${page}/`, priority: page === 'app' ? '0.6' : '0.3', changefreq: 'yearly' })),
 ];
-const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemapEntries.map((entry) => `  <url>\n    <loc>${entry.loc}</loc>${entry.lastmod ? `\n    <lastmod>${String(entry.lastmod).slice(0, 10)}</lastmod>` : ''}${entry.image ? `\n    <image:image>\n      <image:loc>${escapeAttr(entry.image)}</image:loc>${entry.imageTitle ? `\n      <image:title>${escapeAttr(entry.imageTitle)}</image:title>` : ''}\n    </image:image>` : ''}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`).join('\n')}\n</urlset>\n`;
+const sitemapXml = sitemapDocument(sitemapEntries);
 writeFileSync(join(distDir, 'sitemap.xml'), sitemapXml);
 console.log(`Generated: /sitemap.xml (${sitemapEntries.length} URLs)`);
 
@@ -816,7 +890,7 @@ console.log(`Generated: /sitemap.xml (${sitemapEntries.length} URLs)`);
 const feedItemsFor = (list) => list.slice(0, 30).map((article) => {
   const slug = generateSlug(article.title);
   const link = `${originOf(article)}/article/${slug}/`;
-  const pub = formatDate(article.date) || formatDate(article.updatedAt);
+  const pub = publishedStamp(article);
   const body = articleParagraphs(article);
   const img = resolveImage(article);
   return `  <item>
@@ -827,7 +901,7 @@ const feedItemsFor = (list) => list.slice(0, 30).map((article) => {
     <dc:creator>${escapeXml(article.author || 'EPRIS Editorial')}</dc:creator>
     ${article.category ? `<category>${escapeXml(article.category)}</category>` : ''}
     <description>${escapeXml(article.excerpt || '')}</description>
-    ${img ? `<enclosure url="${escapeAttr(img)}" type="image/jpeg" />` : ''}
+    ${img ? `<enclosure url="${escapeAttr(img)}" length="0" type="image/${/\.webp(\?|$)/i.test(img) ? 'webp' : /\.png(\?|$)/i.test(img) ? 'png' : 'jpeg'}" />` : ''}
     <content:encoded><![CDATA[${img ? `<p><img src="${img}" alt="${escapeAttr(article.title)}" /></p>` : ''}${body}]]></content:encoded>
   </item>`;
 }).join('\n');
@@ -949,9 +1023,9 @@ console.log('Generated: IndexNow key + url list');
     { loc: `${DAILY_ORIGIN}/articles/`, priority: '0.7', changefreq: 'daily' },
     { loc: `${DAILY_ORIGIN}/about/`, priority: '0.4', changefreq: 'monthly' },
     { loc: `${DAILY_ORIGIN}/manifest/`, priority: '0.3', changefreq: 'yearly' },
-    ...dailyArticles.map((article) => ({ loc: `${DAILY_ORIGIN}/article/${generateSlug(article.title)}/`, priority: '0.8', changefreq: 'monthly', lastmod: formatDate(article.updatedAt) || formatDate(article.date) || '' })),
+    ...dailyArticles.map((article) => ({ loc: `${DAILY_ORIGIN}/article/${generateSlug(article.title)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
   ];
-  writeFileSync(join(dailyDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${dailyEntries.map((entry) => `  <url>\n    <loc>${entry.loc}</loc>${entry.lastmod ? `\n    <lastmod>${String(entry.lastmod).slice(0, 10)}</lastmod>` : ''}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`).join('\n')}\n</urlset>\n`);
+  writeFileSync(join(dailyDir, 'sitemap.xml'), sitemapDocument(dailyEntries));
 
   const dailyFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"
@@ -972,9 +1046,28 @@ ${feedItemsFor(dailyArticles)}
   // IndexNow for daily.eprisjournal.com: the deploy and the hourly refresh
   // submit this list under host daily.eprisjournal.com (same key file).
   writeFileSync(join(dailyDir, 'indexnow-urls.txt'), dailyEntries.map((e) => e.loc).join('\n') + '\n');
-  writeFileSync(join(dailyDir, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: ${DAILY_ORIGIN}/sitemap.xml\n`);
+  // Same crawler rules as the journal (public/robots.txt), Daily's own map.
+  const rules = readFileSync(join(rootDir, 'public', 'robots.txt'), 'utf-8')
+    .split('\n').filter((line) => !line.startsWith('Sitemap:')).join('\n')
+    .replace(/https:\/\/eprisjournal\.com\/llms\.txt/g, `${DAILY_ORIGIN}/daily/llms.txt`).trimEnd();
+  writeFileSync(join(dailyDir, 'robots.txt'), `${rules}\n\nSitemap: ${DAILY_ORIGIN}/sitemap.xml\n`);
   console.log(`Generated: /daily/ (home, sitemap, rss) – ${dailyArticles.length} Daily pieces`);
 }
+
+/* ── llms.txt: what a language model reads first, and llms-full.txt: the
+   whole journal as one Markdown file. Rebuilt with the pages, so they never
+   fall behind what is published. */
+writeAiFiles({
+  distDir,
+  journal: {
+    origin: SITE_ORIGIN, articles: mainArticles, reviews: publicReviews, organization: ORGANIZATION,
+    sections: Object.entries(ROUTES).filter(([r]) => !ALIAS_ROUTES[r] && !HIDDEN_PUBLIC_ROUTES.has(r))
+      .map(([r, label]) => ({ label, url: `${SITE_ORIGIN}/${r}/`, description: /[\u0400-\u04FF]/.test(ROUTE_DESCRIPTIONS[r] || '') ? '' : ROUTE_DESCRIPTIONS[r] || '' })),
+  },
+  daily: { origin: DAILY_ORIGIN, name: DAILY_NAME, description: DAILY_META.description, articles: dailyArticles },
+  slugOf: (entry) => generateSlug(entry.title || '') || String(entry.id),
+  imageOrigin: SITE_ORIGIN,
+});
 
 // Catch-all 404 (also a copy of the shell) for any unmatched path.
 const notFoundHtml = template.replace('<!--TITLE-->', routeHead('', 'EPRIS Journal'));
