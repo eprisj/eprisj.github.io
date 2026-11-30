@@ -2798,7 +2798,10 @@ function ArticleView({ article, related, onArticleClick, onTagClick, onClose, on
   // четыре предложения, набранный заголовочным шрифтом, читался как стена:
   // теперь он текстовым шрифтом, полужирный, с золотой линейкой слева, а
   // пары «вопрос – ответ» разведены воздухом.
-  const isInterview = /interview/i.test(`${article.category || ''} ${article.subcategory || ''}`);
+  // Рубрика в переводе приходит уже словарной (taxonomy.ts): «Інтерв’ю»,
+  // «Intervista», «Entretien»… Искать только английское слово значило терять
+  // вид интервью во всех языках, кроме EN и DE.
+  const isInterview = /interview|інтерв|интервью|intervista|entrevista|entretien|söyleşi/i.test(`${article.category || ''} ${article.subcategory || ''}`);
   // With a second card below, the first card is one person: the byline
   // "A & B" above that person's bio and photo read as if the bio were shared.
   const footerAuthorName = (contributor || coAuthors.length > 0) && isMatchingProfile && resolvedAuthor?.name ? resolvedAuthor.name : authorName;
