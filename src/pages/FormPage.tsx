@@ -590,7 +590,7 @@ export function FormPage({ slug, token }: { slug: string; token?: string }) {
                     )}
                   </label>
                   {field.hint && <p className="mt-1.5 font-serif text-[14px] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.6)]">{field.hint}</p>}
-                  {missing && <p className="mt-2 font-serif text-[14px] text-[#B3261E]">{t.thisRequired}</p>}
+                  {missing && field.required && <p className="mt-2 font-serif text-[14px] text-[#B3261E]">{t.thisRequired}</p>}
               <div className={`mt-3 ${missing ? 'rounded-[2px] ring-2 ring-[#B3261E]/35' : ''}`}>
                 {field.type === 'long-text' && (
                   <textarea id={`input-${field.id}`} rows={5} maxLength={field.maxLength || undefined}
