@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync } from 'fs';
+import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -32,17 +32,20 @@ const DAILY_META = {
    daily.eprisjournal.com serves /article/… from there. */
 const DAILY_CONTENT_PATH = process.env.EPRIS_DAILY_CONTENT_PATH
   || (existsSync('/opt/epris-content/daily/site-content.json') ? '/opt/epris-content/daily/site-content.json' : '');
-const DAILY_IMAGE = `${DAILY_ORIGIN}/og/daily.jpg`;
+/* Messengers keep a card's picture by its address: raise the number whenever the pictures in public/og are redrawn,
+   or Telegram goes on showing the old ones (2026-12-02: the pre-flower card was still there). */
+const OG_V = '?v=2';
+const DAILY_IMAGE = `${DAILY_ORIGIN}/og/daily.jpg${OG_V}`;
 const isDaily = (article) => article && article.edition === 'daily';
 const originOf = (article) => (isDaily(article) ? DAILY_ORIGIN : SITE_ORIGIN);
 const nameOf = (article) => (isDaily(article) ? DAILY_NAME : 'EPRIS Journal');
-const DEFAULT_IMAGE = `${SITE_ORIGIN}/og/default.jpg`;
+const DEFAULT_IMAGE = `${SITE_ORIGIN}/og/default.jpg${OG_V}`;
 /* Карточки превью разделов (1200×630) лежат в public/og/<раздел>.jpg и
    рисуются ~/epris-tools/og_cards.py. Раньше у всех разделов было одно и то
    же featured.png – рендер стола из снятого 3D-музея, который в ленте
    мессенджера ничего не говорил ни о журнале, ни о разделе. */
 const routeImage = (route) => (route && existsSync(join(rootDir, 'public', 'og', `${route}.jpg`)))
-  ? `${SITE_ORIGIN}/og/${route}.jpg` : (route ? DEFAULT_IMAGE : `${SITE_ORIGIN}/og/home.jpg`);
+  ? `${SITE_ORIGIN}/og/${route}.jpg${OG_V}` : (route ? DEFAULT_IMAGE : `${SITE_ORIGIN}/og/home.jpg${OG_V}`);
 const SITE_NAME = 'EPRIS Journal';
 const SITE_DESCRIPTION = 'Independent international journal and cultural platform exploring contemporary art, architecture, interior design, artists, designers and cities in context.';
 const SITE_KEYWORDS = [
@@ -524,6 +527,44 @@ for (const article of [...mainArticles, ...dailyArticles]) {
 
 console.log(`\nGenerated OG pages for ${publicArticles.length} articles.`);
 
+/* ── Links to drafts ──────────────────────────────────────────────────────────
+   /article/112/?preview=<token> of a draft or a scheduled piece: nginx answers with draft-cards/<token>/index.html
+   (see `location /` in eprisjournal.conf), so a messenger shows the piece's own title and cover, not the site's
+   general card. Only the head is there, no text; the folder is not listed and the token is the secret. The folder
+   is made anew each time: a published or withdrawn piece loses its card. */
+{
+  const cardsDir = join(distDir, 'draft-cards');
+  rmSync(cardsDir, { recursive: true, force: true });
+  let cards = 0;
+  for (const entry of content.articles || []) {
+    const token = String(entry.previewToken || '');
+    if (isPublicEntry(entry) || isDaily(entry) || !/^[A-Za-z0-9_-]{8,80}$/.test(token)) continue;
+    const title = escapeAttr(entry.title);
+    const excerpt = escapeAttr(metaDescription(entry.excerpt));
+    const image = escapeAttr(resolveImage(entry));
+    const url = `${SITE_ORIGIN}/article/${entry.id}/?preview=${token}`;
+    const head = `<title>${escapeHtml(entry.title)} | ${SITE_NAME}</title>
+    <link rel="preload" as="image" href="${image}" fetchpriority="high" />
+    <meta name="description" content="${excerpt}" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${excerpt}" />
+    <meta property="og:image" content="${image}" />
+    <meta property="og:image:alt" content="${title}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:site_name" content="${SITE_NAME}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${title}" />
+    <meta name="twitter:description" content="${excerpt}" />
+    <meta name="twitter:image" content="${image}" />`;
+    mkdirSync(join(cardsDir, token), { recursive: true });
+    writeFileSync(join(cardsDir, token, 'index.html'), template.replace('<!--TITLE-->', head));
+    cards += 1;
+  }
+  console.log(`Generated cards for ${cards} draft links.`);
+}
+
 // ── Reviews ──────────────────────────────────────────────────────────────────
 // Reviews live at readable /review/<slug> URLs like articles do, so they get
 // the same real landing page: correct <title>, a share preview, and Review
@@ -812,7 +853,7 @@ for (const f of FORM_PAGES) {
     <link rel="canonical" href="${url}" />
     <meta property="og:title" content="${escapeAttr(f.title)}" />
     <meta property="og:description" content="${escapeAttr(f.description)}" />
-    <meta property="og:image" content="${SITE_ORIGIN}/og/form.jpg" />
+    <meta property="og:image" content="${SITE_ORIGIN}/og/form.jpg${OG_V}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:type" content="website" />
@@ -822,7 +863,7 @@ for (const f of FORM_PAGES) {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeAttr(f.title)}" />
     <meta name="twitter:description" content="${escapeAttr(f.description)}" />
-    <meta name="twitter:image" content="${SITE_ORIGIN}/og/form.jpg" />`;
+    <meta name="twitter:image" content="${SITE_ORIGIN}/og/form.jpg${OG_V}" />`;
     const dir = join(distDir, base, f.slug);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'index.html'), template.replace('<!--TITLE-->', head));
