@@ -2732,7 +2732,7 @@ function CreditCard({ person, currentLang }: { person: Author; currentLang: stri
   );
 }
 
-function ArticleView({ article, related, onArticleClick, onTagClick, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { article: Article; related: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
+function ArticleView({ article, instant = false, onHeroReady, related, onArticleClick, onTagClick, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
   const [isArticleLangOpen, setIsArticleLangOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -2859,7 +2859,8 @@ function ArticleView({ article, related, onArticleClick, onTagClick, onClose, on
       // of the homepage behind the article" flash on every open, not a
       // rendering artifact). Exit still fades – closing back onto the page
       // behind it is the correct, intentional cross-fade.
-      initial={{ opacity: 1, x: '3%' }}
+      // Opened by a direct link there is no page to slide over: the article just stands there.
+      initial={{ opacity: 1, x: instant ? 0 : '3%' }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: '3%' }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -2923,9 +2924,7 @@ function ArticleView({ article, related, onArticleClick, onTagClick, onClose, on
               onClick={() => onImageClick(heroSource, article.title)}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onImageClick(heroSource, article.title)}
             >
-              {/* Стрічка статей починається за межею першого екрана – від
-                  1100 px і нижче. Без lazy усі її картинки бралися одразу і
-                  ділили канал з тією єдиною, яку видно. */}
+              {/* The hero is the first thing on screen: it loads at once and first, never lazily. */}
               <img
                 src={heroSource}
                 srcSet={derivedSrcSet(heroSource)}
@@ -2935,8 +2934,10 @@ function ArticleView({ article, related, onArticleClick, onTagClick, onClose, on
                 className="w-full h-full object-cover"
                 style={article.imageFocus ? { objectPosition: article.imageFocus } : undefined}
                 referrerPolicy="no-referrer"
-                loading="lazy"
+                loading="eager"
+                {...{ fetchpriority: 'high' }}
                 decoding="async"
+                onLoad={onHeroReady}
                 onError={recoverOriginalImage}
               />
             </div>
@@ -4901,6 +4902,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(initialRoute.tab || 'gallery');
   const [selectedArticleId, setSelectedArticleId] = useState<number | null>(initialRoute.articleId ?? null);
   const [previewArticleId, setPreviewArticleId] = useState<number | null>(null);
+  /* Opened by a direct link /article/…: until the reader closes it, there is nothing to slide in from.
+     A draft link also waits (1.5 s at most) for its cover, so it appears whole instead of a list,
+     a message and an empty frame one after another. */
+  const [articleLanding, setArticleLanding] = useState(() => /^\/article\/[^/]+\/?$/.test(window.location.pathname));
+  const [landingHeroReady, setLandingHeroReady] = useState(false);
   const [selectedReviewId, setSelectedReviewId] = useState<number | null>(initialRoute.reviewId ?? null);
   const [passportCode, setPassportCode] = useState<string | undefined>(initialRoute.passportCode);
   /* Адрес анкеты и персональный токен приглашения читаются один раз при
@@ -5085,8 +5091,20 @@ export default function App() {
      едет (или не доехал). Разделяем два состояния честно: пока живой контент
      не ответил – ждём, после ответа – говорим, что не нашли. */
   const articleAwaitingContent = !contentLoadAttempted
-    && selectedArticleId !== null
-    && !selectedArticle;
+    && !selectedArticle
+    && (selectedArticleId !== null || articleLanding);
+  const holdForHero = articleLanding && hasPreviewToken() && !!selectedArticle && !landingHeroReady;
+  // Any other way out of the article (a tag, a tab) ends the landing as well.
+  const landingArticleSeen = useRef(false);
+  useEffect(() => {
+    if (selectedArticle) landingArticleSeen.current = true;
+    else if (landingArticleSeen.current) setArticleLanding(false);
+  }, [selectedArticle]);
+  useEffect(() => {
+    if (!holdForHero) return;
+    const timer = window.setTimeout(() => setLandingHeroReady(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [holdForHero]);
   const articleIdNotFound = contentLoadAttempted
     && selectedArticleId !== null
     && !selectedArticle;
@@ -5312,6 +5330,7 @@ export default function App() {
   }, [navigate, defaultContent.articles]);
 
   const handleCloseArticle = useCallback(() => {
+    setArticleLanding(false);
     setSelectedArticleId(null);
     navigateAway(activeTab === 'gallery' ? '/' : `/${activeTab}`);
   }, [activeTab, navigateAway]);
@@ -5335,6 +5354,7 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
+      setArticleLanding(false);
       const parsed = parsePath(window.location.pathname, window.location.search);
       if (/^\/(?:library|materie)\/?$/.test(window.location.pathname)) {
         window.history.replaceState(null, '', '/articles');
@@ -5540,7 +5560,7 @@ export default function App() {
 
       <AnimatePresence>
         {selectedArticle && (
-          <ArticleView article={selectedArticle} related={relatedArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleSearch} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
+          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleSearch} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
         )}
       </AnimatePresence>
       <AnimatePresence>{selectedReview && <ReviewView review={selectedReview} t={t} onClose={handleCloseReview} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />}</AnimatePresence>
@@ -5549,18 +5569,20 @@ export default function App() {
           Без этого экрана читатель видел список статей и решал, что ссылка
           сломана. */}
       <AnimatePresence>
-        {articleAwaitingContent && (
+        {(articleAwaitingContent || holdForHero) && (
           <motion.div
-            initial={{ opacity: 0 }}
+            key="article-waiting"
+            initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[var(--c-bg)] flex items-center justify-center px-6"
+            exit={{ opacity: 0, transition: { duration: 0 } }}
+            className="fixed inset-0 z-[70] bg-[var(--c-bg)] flex items-center justify-center px-6"
           >
-            <div className="text-center max-w-md">
+            {/* The words come only if the wait is a real one. */}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5, duration: 0.3 }} className="text-center max-w-md">
               <p className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-4">EPRIS</p>
               <h1 className="font-display text-2xl sm:text-3xl text-[var(--c-accent)] mb-4">{t('article.loading')}</h1>
               <p className="font-serif text-[rgb(var(--c-accent-rgb)_/_0.7)]">{t('article.loading.body')}</p>
-            </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
