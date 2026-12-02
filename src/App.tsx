@@ -2878,7 +2878,7 @@ function ArticleView({ article, related, onArticleClick, onTagClick, onClose, on
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[var(--c-accent)] hover:opacity-60 transition-opacity bg-[rgb(var(--c-bg-rgb)_/_0.8)] backdrop-blur-sm px-3 py-2 sm:px-4 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.14)]"
+            className="touch-manipulation flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[var(--c-accent)] hover:opacity-60 transition-opacity bg-[rgb(var(--c-bg-rgb)_/_0.8)] backdrop-blur-sm px-3 py-2 sm:px-4 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.14)]"
           >
             <ArrowLeft size={16} /> {t('back')}
           </button>
@@ -3873,7 +3873,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
       <button
         type="button"
         onClick={onClose}
-        className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[var(--c-accent)] hover:opacity-60 transition-opacity bg-[rgb(var(--c-bg-rgb)_/_0.8)] backdrop-blur-sm px-3 py-2 sm:px-4 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.14)]"
+        className="touch-manipulation flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[var(--c-accent)] hover:opacity-60 transition-opacity bg-[rgb(var(--c-bg-rgb)_/_0.8)] backdrop-blur-sm px-3 py-2 sm:px-4 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.14)]"
       >
         <ArrowLeft size={16} /> {t('nav.reviews')}
       </button>
@@ -5231,7 +5231,16 @@ export default function App() {
   }, []);
 
   const navigate = useCallback((path: string) => {
-    window.history.pushState(null, '', path);
+    window.history.pushState({ epris: 1 }, '', path);
+  }, []);
+  /* Закрытие статьи или обзора. Если читатель пришёл по прямой ссылке (из
+     мессенджера, Instagram), это единственная запись в истории: кнопка «назад»
+     подменяет её списком, а не добавляет новую. Иначе системное «назад» после
+     нашей кнопки снова открывало ту же статью, и казалось, что кнопка не
+     работает. Если в статью пришли с самого сайта, всё как раньше. */
+  const navigateAway = useCallback((path: string) => {
+    if (window.history.state && window.history.state.epris) window.history.pushState({ epris: 1 }, '', path);
+    else window.history.replaceState(null, '', path);
   }, []);
 
   const handleSearch = useCallback((q: string) => {
@@ -5304,8 +5313,8 @@ export default function App() {
 
   const handleCloseArticle = useCallback(() => {
     setSelectedArticleId(null);
-    navigate(activeTab === 'gallery' ? '/' : `/${activeTab}`);
-  }, [activeTab, navigate]);
+    navigateAway(activeTab === 'gallery' ? '/' : `/${activeTab}`);
+  }, [activeTab, navigateAway]);
   const handlePreviewArticle = useCallback((article: Article) => {
     setPreviewArticleId(article.id);
   }, []);
@@ -5321,8 +5330,8 @@ export default function App() {
   }, [navigate]);
   const handleCloseReview = useCallback(() => {
     setSelectedReviewId(null);
-    navigate('/reviews');
-  }, [navigate]);
+    navigateAway('/reviews');
+  }, [navigateAway]);
 
   useEffect(() => {
     const onPopState = () => {
