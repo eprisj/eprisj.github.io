@@ -46,14 +46,14 @@ dialog[open]{display:grid;grid-template-rows:56px minmax(0,1fr) 64px}
 <header><a class="logo" href="/" aria-label="EPRIS Journal">EPRIS</a><div class="lang"><button type="button" data-l="de" aria-pressed="true">Deutsch</button><button type="button" data-l="en" aria-pressed="false">English</button></div></header>
 <main>
 <section class="hero">
-<button class="cover" type="button" data-p="1" aria-label="Ausgabe öffnen"><img data-n="01" width="1190" height="1684" src="pages/de-01.webp?v=1" alt="Titel der EPRIS Sonderausgabe: eine Wendeltreppe, fotografiert von Manuel Heywinkel"></button>
+<button class="cover" type="button" data-p="1" aria-label="Ausgabe öffnen"><img data-n="01" width="1190" height="1684" src="pages/de-01.webp?v=2" alt="Titel der EPRIS Sonderausgabe: eine Wendeltreppe, fotografiert von Manuel Heywinkel"></button>
 <div>
 <h1><span class="si"><span class="de">Sonderausgabe</span><span class="en">Special issue</span></span> Manuel Heywinkel</h1>
 <p class="sub"><span class="de">Zwei Blickweisen auf dasselbe Gebäude</span><span class="en">Two ways of looking at the same building</span></p>
 <div class="t de"><p>Manuel Heywinkel ist Architekt und Fotograf aus Velbert. Er sieht ein Gebäude zweimal: als Bauleiter, der jede Stütze prüft, und mit der Kamera, die einen Schritt zurücktritt.</p><p>Im Gespräch erzählt er vom LernWerk in Bocholt, das er über Jahre gebaut und fotografiert hat, von Treppen und Zechen, von einer Ausstellung im Rohbau und davon, warum Schwarz-Weiß und Farbe für ihn gleichberechtigt sind.</p></div>
 <div class="t en"><p>Manuel Heywinkel is an architect and photographer from Velbert. He sees a building twice: as the site architect who checks every column, and through the camera, which steps back.</p><p>In conversation he talks about the LernWerk in Bocholt, which he spent years building and photographing, about staircases and collieries, an exhibition in a raw concrete shell, and why black and white and colour are equal for him.</p></div>
 <div class="btns"><button class="btn d" type="button" data-p="1"><b class="de" style="font-weight:500">Durchblättern</b><b class="en" style="font-weight:500">Leaf through</b></button>
-<a class="btn de" href="manuel-heywinkel-epris-de.pdf?v=1" download>PDF <span>24 Seiten, 5 MB</span></a><a class="btn en" href="manuel-heywinkel-epris-en.pdf?v=1" download>PDF <span>24 pages, 5 MB</span></a></div>
+<a class="btn de" href="manuel-heywinkel-epris-de.pdf?v=2" download>PDF <span>24 Seiten, 5 MB</span></a><a class="btn en" href="manuel-heywinkel-epris-en.pdf?v=2" download>PDF <span>24 pages, 5 MB</span></a></div>
 <p class="s"><span class="de">Interview: Viacheslav Munister. Dezember 2026</span><span class="en">Interview by Viacheslav Munister. December 2026</span></p>
 </div></section>
 <section class="in"><h2><span class="de">In dieser Ausgabe</span><span class="en">Inside the issue</span></h2><div class="grid" id="g"></div></section>
@@ -65,7 +65,7 @@ dialog[open]{display:grid;grid-template-rows:56px minmax(0,1fr) 64px}
 <script>
 (function(){
 var N=24,L='de',p=1,$=function(i){return document.getElementById(i)},d=$('d'),two=matchMedia('(min-width:760px) and (orientation:landscape)');
-var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=1'};
+var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=2'};
 function grid(){var h='';[2,4,6,8,10,12,14,16,18].forEach(function(n){h+='<button class="sp" type="button" data-p="'+n+'" aria-label="'+(L=='de'?'Seiten ':'Pages ')+n+'–'+(n+1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n,1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n+1,1)+'"></button>'});$('g').innerHTML=h}
 function cur(){if(!two.matches||p==1||p==N)return[p];var a=p-p%2;return[a,a+1]}
 function show(){var s=cur();$('v').innerHTML=s.map(function(n){return'<img class="'+(s.length==1?'one':'')+'" width="1190" height="1684" draggable="false" alt="'+(L=='de'?'Seite ':'Page ')+n+'" src="'+src(n)+'">'}).join('');
