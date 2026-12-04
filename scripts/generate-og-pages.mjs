@@ -843,6 +843,8 @@ const FORM_PAGES = [
     description: 'Questions for the painter Milene Sanchez: flowers, fleeting moments, colour, the studio and what we overlook every day.' },
   { slug: 'interview-piotr-diakov', lang: 'en_US', title: 'Piotr Diakov – interview for EPRIS Journal',
     description: 'Questions for the artist Piotr Diakov: the grotesque body, hands as subjects, sculpture, success and the viewer.' },
+  { slug: 'interview-elina-ojakangas', lang: 'en_US', title: 'Elina Ojakangas: interview for EPRIS Journal',
+    description: 'Questions for the painter Elina Ojakangas: melancholy and identity, sculptural figures, the human body and what painting can say without words.' },
 ];
 for (const f of FORM_PAGES) {
   for (const base of ['f', 'form']) {
