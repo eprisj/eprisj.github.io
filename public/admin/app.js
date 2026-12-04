@@ -24950,6 +24950,12 @@ function renderFormResponses(form, responses) {
           <p class="forms-response-when">${escapeHtml(meta)}</p>
         </div>
         <div class="forms-response-tools">
+          ${(() => {
+            const linked = findArticleForFormResponse(response.id);
+            return linked
+              ? `<button class="btn btn-sm" type="button" data-response-open-article="${escapeHtml(String(linked.id))}" title="Открыть черновик статьи из этого ответа">Статья #${escapeHtml(String(linked.id))}</button>`
+              : `<button class="btn btn-sm btn-primary" type="button" data-response-article="${escapeHtml(response.id)}" title="Собрать черновик статьи из этого ответа и перенести фото">✦ В статью</button>`;
+          })()}
           <button class="btn btn-sm" type="button" data-response-doc="${escapeHtml(response.id)}" title="Скачать этот ответ в Word">Word</button>
           <button class="btn btn-sm" type="button" data-response-zip="${escapeHtml(response.id)}" title="Скачать файлы этого ответа архивом">Файлы</button>
           <button class="btn btn-sm btn-danger" type="button" data-response-delete="${escapeHtml(response.id)}">Удалить</button>
@@ -25568,6 +25574,10 @@ function bindFormEditor() {
       }
       return;
     }
+    const articleButton = event.target.closest('[data-response-article]');
+    if (articleButton) { openFormArticleWizard(articleButton.dataset.responseArticle); return; }
+    const linkedArticleButton = event.target.closest('[data-response-open-article]');
+    if (linkedArticleButton) { openArticleInContentEditor(Number(linkedArticleButton.dataset.responseOpenArticle)); return; }
     const target = event.target.closest('[data-field-remove],[data-field-up],[data-field-down],[data-response-delete],[data-invite-revoke]');
     if (!target) return;
     if (target.dataset.fieldRemove !== undefined) {
@@ -25604,6 +25614,480 @@ function bindFormEditor() {
     // Тип вопроса меняет набор настроек, источник условия — список значений.
     // И то, и другое видно только после перерисовки строки.
     select.addEventListener('change', () => { formsDirty = true; collectFormDraft(); renderFormEditor(); });
+  });
+}
+
+/* ── АНКЕТА → ЧЕРНОВИК СТАТЬИ ─────────────────────────────────────────────
+   «Волшебная кнопка» у каждого ответа: собирает из заполненной анкеты черновик
+   интервью в формате журнала и переносит фото.
+
+   Что делает сборка, и почему так:
+   • один text-блок на вопрос + ответ, абзацы <p>, вопрос целиком жирный вместе
+     с инициалами, в ответе жирные только инициалы гостя: так оформлены все
+     интервью EPRIS, и отдельный блок на абзац даёт на сайте «лесенку» из 32 px;
+   • разделы анкеты становятся подзаголовками «Part 01…», только если разделов
+     с вопросами два и больше;
+   • фото из поля «файлы», стоящего сразу после вопроса, встают после этого
+     ответа (так их прикрепил автор); общие фото распределяются по тексту
+     равномерно, а если их больше, чем ответов, собираются в галереи по три;
+   • подписи к фото ищутся в поле «Подписи» по имени файла;
+   • перед загрузкой фото уменьшаются до 2400 px по длинной стороне и
+     пересобираются в WebP, поэтому ограничение сервера в 15 MB не мешает;
+     TIFF и HEIC браузер не читает: такие файлы пропускаются и называются;
+   • запись получает sourceFormResponseId, и второй клик открывает уже
+     созданный черновик, а не делает копию. */
+const FORM_ARTICLE_MAX_SIDE = 2400;
+
+function formArticleRoles(form) {
+  const fields = Array.isArray(form?.fields) ? form.fields : [];
+  const text = (field) => `${field.id} ${field.label || ''}`;
+  // По тексту узнаём только короткие служебные поля: длинный вопрос со словами
+  // «про себе» или «Instagram» остаётся вопросом.
+  const pick = (id, test) => fields.find((field) => field.id === id)
+    || fields.find((field) => String(field.label || '').length <= 90 && test(field)) || null;
+  const name = pick('name', (f) => f.type === 'short-text' && /\bname\b|имя|ім.я|\bnom\b|\bnome\b|nombre/i.test(text(f)));
+  const bio = pick('bio', (f) => f.type === 'long-text' && /about you|о себе|про себе|biograph|\bbio\b|à propos de vous|su di te|sobre ti/i.test(text(f)));
+  const links = pick('links', (f) => ['short-text', 'url'].includes(f.type) && /link|website|instagram|ссылк|посилан|site web|enlace/i.test(text(f)));
+  const captions = pick('captions', (f) => f.type === 'long-text' && /caption|подпис|légende|didascal|pie de foto/i.test(text(f)));
+  const place = pick('place', (f) => f.type === 'short-text' && /where you live|город|місто|\bville\b|\bcittà\b|ciudad/i.test(text(f)));
+  const skip = new Set([name, bio, links, captions, place].filter(Boolean).map((field) => field.id));
+  const questions = fields.filter((field) => field.type === 'long-text' && !skip.has(field.id));
+  return { fields, name, bio, links, captions, place, questions };
+}
+
+function formAnswerText(value) {
+  if (Array.isArray(value)) return value.filter((item) => typeof item === 'string').join(', ');
+  if (value === true || value === false || value == null) return '';
+  return String(value).trim();
+}
+
+function formAnswerParagraphs(value) {
+  return formAnswerText(value).replace(/\r/g, '').split(/\n+/).map((part) => part.trim()).filter(Boolean);
+}
+
+function formPersonInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter((part) => /^\p{L}/u.test(part));
+  if (!parts.length) return '';
+  const first = parts[0][0];
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return `${first}${last}`.toLocaleUpperCase();
+}
+
+function formGuessGuestName(form, response, roles) {
+  const fromField = roles.name ? formAnswerText(response?.answers?.[roles.name.id]) : '';
+  if (fromField) return fromField;
+  if (response?.inviteLabel) return String(response.inviteLabel).trim();
+  const title = String(form?.title || '');
+  const match = title.match(/(?:interview with|intervista (?:a|con)|entretien avec|entrevista (?:a|con)|interview mit|интервью с|інтерв.ю з)\s+(.+)$/i);
+  if (match) return match[1].trim();
+  return String(form?.slug || '').replace(/^(interview|intervista|entretien|entrevista)-/, '').split('-').filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+}
+
+/* Подпись к фото из поля «Подписи». Два случая:
+   • в строке стоит имя файла («IMG_2041 – Title, 2025»): имя, номер строки и
+     разделители убираются;
+   • файл назван по работе («Una caja de milagros_03.jpg»), а строка начинается
+     с её названия: строка берётся целиком, название — часть подписи. */
+function formCaptionForFile(file, captionsText) {
+  const base = String(file?.name || '').replace(/\.[a-z0-9]{2,5}$/i, '').trim();
+  if (base.length < 3 || !captionsText) return '';
+  const lines = String(captionsText).split(/\n+/).map((part) => part.trim()).filter(Boolean);
+  const low = base.toLocaleLowerCase();
+  const series = low.replace(/[\s_\-.]*\d+$/, '').replace(/[_]+/g, ' ').trim();
+  const line = lines.find((part) => part.toLocaleLowerCase().includes(low));
+  if (!line) {
+    if (series.length < 4) return '';
+    const bySeries = lines.find((part) => part.toLocaleLowerCase().startsWith(series))
+      || lines.find((part) => part.toLocaleLowerCase().includes(series));
+    return bySeries ? bySeries.replace(/[\s.;,]+$/, '') : '';
+  }
+  const at = line.toLocaleLowerCase().indexOf(low);
+  const before = line.slice(0, at);
+  const after = line.slice(at + base.length).replace(/^\.(jpe?g|png|tiff?|webp|heic)\b/i, '');
+  const keepBefore = /^\s*(\d{1,3}[.)]?)?\s*$/.test(before) ? '' : before;
+  return `${keepBefore}${after}`.replace(/^[\s\-–—:·,;]+/, '').replace(/[\s\-–—:·,;]+$/, '').trim();
+}
+
+/* Где в ответе лежат фото: поле «файлы» сразу после вопроса — фото этого
+   вопроса, остальные — общий набор. Только изображения: PDF и прочее статья
+   показать не может. */
+function formArticlePhotoPlan(form, response) {
+  const fields = Array.isArray(form?.fields) ? form.fields : [];
+  const roles = formArticleRoles(form);
+  const questionIds = new Set(roles.questions.map((field) => field.id));
+  const attached = new Map();
+  const pool = [];
+  let lastQuestion = null;
+  for (const field of fields) {
+    if (field.type === 'section') { lastQuestion = null; continue; }
+    if (questionIds.has(field.id)) { lastQuestion = field.id; continue; }
+    if (field.type !== 'files') { if (field.type !== 'image') lastQuestion = null; continue; }
+    const images = (Array.isArray(response?.answers?.[field.id]) ? response.answers[field.id] : [])
+      .filter((file) => file && file.fileId && /^image\//.test(String(file.type || 'image/')));
+    if (!images.length) continue;
+    if (lastQuestion) attached.set(lastQuestion, (attached.get(lastQuestion) || []).concat(images));
+    else pool.push(...images);
+  }
+  const all = [...Array.from(attached.values()).flat(), ...pool];
+  return { attached, pool, all };
+}
+
+function formImageBlock(photo) {
+  const ratio = photo.height && photo.width ? photo.height / photo.width : 1;
+  const width = ratio > 1.15 ? 66 : (ratio > 0.87 ? 82 : 100);
+  return { type: 'image', content: photo.url, caption: photo.caption || '', alt: '', align: 'center', width };
+}
+
+function formPhotoBlocks(photos) {
+  const blocks = [];
+  for (let start = 0; start < photos.length; start += 3) {
+    const group = photos.slice(start, start + 3);
+    if (group.length === 1) blocks.push(formImageBlock(group[0]));
+    else blocks.push({ type: 'gallery', content: group.map((photo) => photo.url), stretched: true, alts: group.map((photo) => photo.caption || '') });
+  }
+  return blocks;
+}
+
+/* Чистая сборка содержания: без сети, чтобы её можно было проверить на
+   настоящих ответах. uploaded: fileId → { url, width, height, caption }. */
+function buildFormArticleContent(form, response, options, uploaded) {
+  const roles = formArticleRoles(form);
+  const answers = response?.answers || {};
+  const guest = options.guestName;
+  const interviewer = options.interviewerName;
+  const I = options.interviewerInitials || formPersonInitials(interviewer) || 'Q';
+  const G = options.guestInitials || formPersonInitials(guest) || 'A';
+  const chosen = new Set(options.questionIds);
+  const plan = formArticlePhotoPlan(form, response);
+  const photoOf = (file) => (uploaded.get(file.fileId) && file.fileId !== options.coverFileId ? uploaded.get(file.fileId) : null);
+  const blocks = [];
+
+  if (options.includeBio && roles.bio) {
+    formAnswerParagraphs(answers[roles.bio.id]).forEach((part) => blocks.push({ type: 'text', content: escapeHtml(part) }));
+  }
+
+  // Разделы, в которых остались выбранные вопросы.
+  const sections = [];
+  let current = { label: '', items: [] };
+  for (const field of roles.fields) {
+    if (field.type === 'section') { sections.push(current); current = { label: field.label || '', items: [] }; continue; }
+    if (chosen.has(field.id) && formAnswerParagraphs(answers[field.id]).length) current.items.push(field);
+  }
+  sections.push(current);
+  const filled = sections.filter((section) => section.items.length);
+  const withParts = filled.length > 1;
+
+  const qaBlocks = [];
+  let qaCount = 0;
+  filled.forEach((section, index) => {
+    if (withParts) {
+      const label = String(section.label || '').replace(/^\s*(\d+|[IVXLC]+)[.)]\s*/, '').trim() || `Part ${index + 1}`;
+      qaBlocks.push({ kind: 'header', block: { type: 'header', content: `<span class="kicker">Part ${String(index + 1).padStart(2, '0')}</span>${escapeHtml(label)}`, level: 2 } });
+    }
+    section.items.forEach((field) => {
+      const first = qaCount === 0;
+      const qPrefix = first ? `${escapeHtml(interviewer)} [${escapeHtml(I)}]` : escapeHtml(I);
+      const aPrefix = first ? `${escapeHtml(guest)} [${escapeHtml(G)}]` : escapeHtml(G);
+      const paragraphs = formAnswerParagraphs(answers[field.id]);
+      const html = [`<p><b>${qPrefix}: ${escapeHtml(field.label || '')}</b></p>`]
+        .concat(paragraphs.map((part, i) => `<p>${i === 0 ? `<b>${aPrefix}:</b> ` : ''}${escapeHtml(part)}</p>`))
+        .join('\n');
+      qaBlocks.push({ kind: 'qa', id: field.id, block: { type: 'text', content: html } });
+      qaCount += 1;
+    });
+  });
+
+  // Общие фото: по слоту после ответа; лишние собираются в галереи.
+  const qaIndexes = qaBlocks.map((item, index) => (item.kind === 'qa' ? index : -1)).filter((index) => index >= 0);
+  const poolPhotos = plan.pool.map(photoOf).filter(Boolean);
+  const slots = new Map();
+  if (qaIndexes.length && poolPhotos.length) {
+    const groups = [];
+    const perSlot = Math.max(1, Math.ceil(poolPhotos.length / qaIndexes.length));
+    for (let start = 0; start < poolPhotos.length; start += perSlot) groups.push(poolPhotos.slice(start, start + perSlot));
+    groups.forEach((group, k) => {
+      const slot = qaIndexes[Math.min(qaIndexes.length - 1, Math.max(0, Math.round((k + 1) * qaIndexes.length / (groups.length + 1)) - 1))];
+      slots.set(slot, (slots.get(slot) || []).concat(group));
+    });
+  }
+
+  qaBlocks.forEach((item, index) => {
+    blocks.push(item.block);
+    if (item.kind !== 'qa') return;
+    const own = (plan.attached.get(item.id) || []).map(photoOf).filter(Boolean);
+    blocks.push(...formPhotoBlocks(own), ...formPhotoBlocks(slots.get(index) || []));
+  });
+  if (!qaIndexes.length && poolPhotos.length) blocks.push(...formPhotoBlocks(poolPhotos));
+
+  if (options.includeLinks && roles.links) {
+    const raw = formAnswerText(answers[roles.links.id]);
+    const found = [];
+    (raw.match(/https?:\/\/[^\s,;]+/gi) || []).forEach((url) => found.push(url.replace(/[).]+$/, '')));
+    const rest = raw.replace(/https?:\/\/[^\s,;]+/gi, ' ');
+    const instaHits = rest.match(/(?:instagram(?:\.com)?\s*[:/]?\s*@?|@)[a-z0-9._]{2,30}/gi) || [];
+    instaHits.forEach((hit) => {
+      const handle = hit.replace(/^instagram(?:\.com)?\s*[:/]?\s*/i, '').replace(/^@/, '').replace(/\.+$/, '');
+      if (handle) found.push(`https://www.instagram.com/${handle}/`);
+    });
+    const restNoInsta = instaHits.reduce((acc, hit) => acc.replace(hit, ' '), rest);
+    (restNoInsta.match(/\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s,;]*)?/gi) || [])
+      .filter((host) => !/instagram/i.test(host) && !/@/.test(host))
+      .forEach((host) => found.push(`https://${host.replace(/^https?:\/\//, '')}`));
+    const unique = Array.from(new Set(found));
+    unique.forEach((url) => {
+      const insta = url.match(/instagram\.com\/([^/?#]+)/i);
+      blocks.push(insta
+        ? { type: 'link', content: guest, url, src: options.coverUrl || '', credit: 'Instagram', caption: `@${insta[1]}` }
+        : { type: 'link', content: guest, url, src: options.coverUrl || '', credit: 'Website', caption: url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') });
+    });
+  }
+
+  if (options.includeNote) {
+    const when = response?.submittedAt ? new Date(response.submittedAt) : new Date();
+    const month = when.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    blocks.push({ type: 'note', content: `Interview by ${interviewer}. ${guest} answered in writing in ${month}. All works © ${guest}, images courtesy of the artist.` });
+  }
+  return blocks;
+}
+
+/* Фото с сервера анкет → File в WebP не больше 2400 px. */
+async function formFileToWebp(formId, file, baseName) {
+  const res = await fetch(`${FORMS_API}/${encodeURIComponent(formId)}/files/${encodeURIComponent(file.fileId)}`, {
+    headers: { 'X-Admin-Password': getAdminPassword() },
+  });
+  if (!res.ok) throw new Error(`сервер анкет ответил ${res.status}`);
+  const blob = await res.blob();
+  let bitmap;
+  try { bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch { throw new Error('браузер не читает этот формат (TIFF или HEIC?)'); }
+  try {
+    const scale = Math.min(1, FORM_ARTICLE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+    const out = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
+    if (!out) throw new Error('не удалось пересобрать изображение');
+    return { file: new File([out], `${baseName}.webp`, { type: 'image/webp' }), width, height };
+  } finally {
+    bitmap.close();
+  }
+}
+
+function findArticleForFormResponse(responseId) {
+  const data = parseEditorJsonSafe();
+  const articles = data ? getSectionArray(data, 'articles', DEFAULT_LANGUAGE, false) : [];
+  return articles.find((entry) => entry && entry.sourceFormResponseId === responseId) || null;
+}
+
+function openArticleInContentEditor(articleId) {
+  if (!articleId) return;
+  document.querySelector('[data-tab="content"]')?.click();
+  window.setTimeout(() => {
+    visualSectionSelect.value = 'articles';
+    visualLangSelect.value = DEFAULT_LANGUAGE;
+    if (visualSearchInput) visualSearchInput.value = '';
+    if (visualStatusFilter) visualStatusFilter.value = 'all';
+    pendingVisualEntryId = Number(articleId);
+    refreshVisualEditor();
+    visualEntrySelect?.dispatchEvent(new Event('change', { bubbles: true }));
+  }, 320);
+}
+
+async function formThumbUrl(formId, fileId) {
+  let url = formPhotoCache.get(fileId);
+  if (url) return url;
+  const res = await fetch(`${FORMS_API}/${encodeURIComponent(formId)}/files/${encodeURIComponent(fileId)}`, {
+    headers: { 'X-Admin-Password': getAdminPassword() },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  url = URL.createObjectURL(await res.blob());
+  formPhotoCache.set(fileId, url);
+  return url;
+}
+
+function openFormArticleWizard(responseId) {
+  const form = formsDraft;
+  const response = (formsResponses || []).find((item) => String(item.id) === String(responseId));
+  if (!form || !response) { showToast('error', 'Ответ не найден. Обновите анкету.'); return; }
+  const existing = findArticleForFormResponse(response.id);
+  if (existing) { openArticleInContentEditor(existing.id); showToast('info', `Из этого ответа уже сделан черновик #${existing.id}: открываю его.`); return; }
+  const data = parseEditorJsonSafe();
+  if (!data || !Array.isArray(data.articles)) { showToast('error', 'Контент журнала ещё не загружен: откройте вкладку «Контент» и вернитесь.'); return; }
+
+  const roles = formArticleRoles(form);
+  const answers = response.answers || {};
+  const guest = formGuessGuestName(form, response, roles);
+  const authors = getRegistryAuthors(data);
+  const defaultAuthor = authors.find((author) => /viacheslav|munister/i.test(author.name || '')) || authors[0] || null;
+  const guestCard = authors.find((author) => guest && String(author.name || '').toLocaleLowerCase() === guest.toLocaleLowerCase()) || null;
+  const plan = formArticlePhotoPlan(form, response);
+  const captionsText = roles.captions ? formAnswerText(answers[roles.captions.id]) : '';
+  const answered = roles.questions.filter((field) => formAnswerParagraphs(answers[field.id]).length);
+  const hasLinks = Boolean(roles.links && formAnswerText(answers[roles.links.id]));
+  const hasBio = Boolean(roles.bio && formAnswerText(answers[roles.bio.id]));
+  const authorOptions = (selectedId) => authors.map((author) => `<option value="${escapeHtml(author.id)}" ${author.id === selectedId ? 'selected' : ''}>${escapeHtml(author.name || author.id)}${author.role ? ` · ${escapeHtml(author.role)}` : ''}</option>`).join('');
+
+  document.querySelector('.form-article-wizard')?.remove();
+  const modal = document.createElement('section');
+  modal.className = 'entry-wizard form-article-wizard';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.innerHTML = `
+    <div class="entry-wizard-dialog">
+      <div class="entry-wizard-head">
+        <div>
+          <span class="homepage-admin-kicker">Анкета → черновик статьи</span>
+          <h3>${escapeHtml(guest || 'Интервью')}</h3>
+        </div>
+        <button class="homepage-card-editor-close" type="button" data-faw-close aria-label="Закрыть">×</button>
+      </div>
+      <div class="faw-grid">
+        <label class="faw-wide">Заголовок<input id="fawTitle" type="text" value="${escapeHtml(guest ? `${guest}: ` : '')}" placeholder="Имя: строка из ответов, которая держит текст"></label>
+        <label class="faw-wide">Лид, одно-два предложения<textarea id="fawExcerpt" rows="2" placeholder="О чём это интервью и почему его стоит прочитать"></textarea></label>
+        <label>Гость<input id="fawGuest" type="text" value="${escapeHtml(guest)}"></label>
+        <label>Карточка гостя на сайте<select id="fawContributor"><option value="">без карточки</option>${authorOptions(guestCard?.id || '')}</select></label>
+        <label>Автор интервью<select id="fawAuthor">${authorOptions(defaultAuthor?.id || '')}</select></label>
+        <div class="faw-pair">
+          <label>Инициалы автора<input id="fawI" type="text" maxlength="4" value="${escapeHtml(formPersonInitials(defaultAuthor?.name || ''))}"></label>
+          <label>Инициалы гостя<input id="fawG" type="text" maxlength="4" value="${escapeHtml(formPersonInitials(guest))}"></label>
+        </div>
+      </div>
+
+      <div class="faw-head"><p class="panel-kicker">ВОПРОСЫ · ${answered.length}</p><button class="btn btn-sm" type="button" data-faw-toggle="q">все / ни одного</button></div>
+      <div class="faw-qs">${answered.map((field, index) => `
+        <label class="faw-q"><input type="checkbox" data-faw-q="${escapeHtml(field.id)}" checked>
+          <span><b>${index + 1}. ${escapeHtml(field.label || field.id)}</b><small>${escapeHtml(formAnswerText(answers[field.id]).slice(0, 140))}${formAnswerText(answers[field.id]).length > 140 ? '…' : ''}</small></span>
+        </label>`).join('') || '<p class="muted">В ответе нет развёрнутых ответов.</p>'}</div>
+
+      <div class="faw-head"><p class="panel-kicker">ФОТО · ${plan.all.length}</p>${plan.all.length ? '<button class="btn btn-sm" type="button" data-faw-toggle="p">все / ни одного</button>' : ''}</div>
+      ${plan.all.length ? `<p class="muted faw-hint">Галочка: фото идёт в статью. Кружок: обложка (в тексте она не повторяется). Фото, прикреплённые к вопросу, встанут после этого ответа.</p>` : '<p class="muted">Фото в ответе нет.</p>'}
+      <div class="faw-photos">${plan.all.map((file, index) => {
+        const caption = formCaptionForFile(file, captionsText);
+        return `
+        <figure class="faw-photo">
+          <span class="faw-thumb" data-faw-thumb="${escapeHtml(file.fileId)}"><span class="forms-photo-wait">◻︎</span></span>
+          <label><input type="checkbox" data-faw-photo="${escapeHtml(file.fileId)}" checked> в статью</label>
+          <label><input type="radio" name="fawCover" value="${escapeHtml(file.fileId)}" ${index === 0 ? 'checked' : ''}> обложка</label>
+          <figcaption title="${escapeHtml(file.name || '')}">${escapeHtml(caption || file.name || '')}</figcaption>
+        </figure>`;
+      }).join('')}</div>
+
+      <div class="faw-head"><p class="panel-kicker">ЕЩЁ</p></div>
+      <label class="faw-opt"><input type="checkbox" id="fawBio" ${hasBio ? 'checked' : 'disabled'}> «О себе» вступлением${hasBio ? ' (потом переписать от третьего лица)' : ': в ответе нет'}</label>
+      <label class="faw-opt"><input type="checkbox" id="fawLinks" ${hasLinks ? 'checked' : 'disabled'}> Ссылки гостя карточками в конце${hasLinks ? '' : ': в ответе нет'}</label>
+      <label class="faw-opt"><input type="checkbox" id="fawNote" checked> Примечание редакции в конце</label>
+
+      <div class="faw-actions">
+        <span id="fawStatus" class="muted" aria-live="polite"></span>
+        <button class="btn" type="button" data-faw-close>Отмена</button>
+        <button class="btn btn-primary" type="button" id="fawGo">✦ Создать черновик</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  const $ = (selector) => modal.querySelector(selector);
+  let busy = false;
+  const close = () => { if (!busy) modal.remove(); };
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal || event.target.closest('[data-faw-close]')) { close(); return; }
+    const toggle = event.target.closest('[data-faw-toggle]');
+    if (toggle) {
+      const boxes = Array.from(modal.querySelectorAll(toggle.dataset.fawToggle === 'q' ? '[data-faw-q]' : '[data-faw-photo]'));
+      const next = !boxes.every((box) => box.checked);
+      boxes.forEach((box) => { box.checked = next; });
+    }
+  });
+  modal.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  $('#fawAuthor')?.addEventListener('change', () => {
+    const author = authors.find((item) => item.id === $('#fawAuthor').value);
+    $('#fawI').value = formPersonInitials(author?.name || '');
+  });
+  $('#fawGuest')?.addEventListener('input', () => { $('#fawG').value = formPersonInitials($('#fawGuest').value); });
+  $('#fawTitle')?.focus();
+
+  (async () => {
+    for (const node of modal.querySelectorAll('[data-faw-thumb]')) {
+      try {
+        const url = await formThumbUrl(form.id, node.dataset.fawThumb);
+        node.innerHTML = `<img src="${url}" alt="" loading="lazy">`;
+      } catch { node.innerHTML = '<span class="forms-photo-wait">не открылось</span>'; }
+    }
+  })();
+
+  $('#fawGo').addEventListener('click', async () => {
+    if (busy) return;
+    const title = $('#fawTitle').value.trim();
+    const guestName = $('#fawGuest').value.trim();
+    if (!title || /:\s*$/.test(title)) { showToast('info', 'Допишите заголовок.'); $('#fawTitle').focus(); return; }
+    if (!guestName) { showToast('info', 'Укажите имя гостя.'); $('#fawGuest').focus(); return; }
+    const questionIds = Array.from(modal.querySelectorAll('[data-faw-q]:checked')).map((box) => box.dataset.fawQ);
+    if (!questionIds.length) { showToast('info', 'Отметьте хотя бы один вопрос.'); return; }
+    const author = authors.find((item) => item.id === $('#fawAuthor').value) || null;
+    const contributor = authors.find((item) => item.id === $('#fawContributor').value) || null;
+    const coverFileId = modal.querySelector('input[name="fawCover"]:checked')?.value || '';
+    const wanted = new Set(Array.from(modal.querySelectorAll('[data-faw-photo]:checked')).map((box) => box.dataset.fawPhoto));
+    if (coverFileId) wanted.add(coverFileId);
+    const files = plan.all.filter((file) => wanted.has(file.fileId));
+    const status = $('#fawStatus');
+    const go = $('#fawGo');
+    busy = true; go.disabled = true;
+    const slug = slugifySeed(guestName, 'interview');
+    const uploaded = new Map();
+    const failed = [];
+    try {
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index];
+        status.textContent = `Переношу фото ${index + 1} из ${files.length}…`;
+        try {
+          const ready = await formFileToWebp(form.id, file, `${slug}-${String(index + 1).padStart(2, '0')}`);
+          const url = await uploadImageToVPS(ready.file);
+          uploaded.set(file.fileId, { url, width: ready.width, height: ready.height, caption: formCaptionForFile(file, captionsText) });
+        } catch (error) {
+          failed.push(`${file.name || file.fileId}: ${getErrorMessage(error)}`);
+        }
+      }
+      status.textContent = 'Собираю черновик…';
+      const fresh = parseEditorJson();
+      if (findArticleForFormResponse(response.id)) throw new Error('Черновик из этого ответа уже появился. Обновите страницу.');
+      const id = getNextEntryId(fresh, 'articles');
+      const coverUrl = uploaded.get(coverFileId)?.url || '';
+      const interviewerName = author?.name || 'EPRIS Journal';
+      const content = buildFormArticleContent(form, response, {
+        guestName, interviewerName,
+        interviewerInitials: $('#fawI').value.trim(), guestInitials: $('#fawG').value.trim(),
+        questionIds, coverFileId, coverUrl,
+        includeBio: $('#fawBio').checked, includeLinks: $('#fawLinks').checked, includeNote: $('#fawNote').checked,
+      }, uploaded);
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const entry = {
+        id, draft: true, title,
+        author: interviewerName, ...(author?.id ? { authorId: author.id } : {}),
+        ...(contributor?.id ? { contributorId: contributor.id } : {}),
+        role: author?.role || 'Author', date: getAdminDateLabel(),
+        excerpt: $('#fawExcerpt').value.trim(),
+        category: 'Interview', subcategory: 'Feature', tags: ['interview', guestName],
+        imageSeed: coverUrl ? '' : `interview-${id}`, ...(coverUrl ? { imageUrl: coverUrl } : {}),
+        previewToken: `${slug}-${stamp}`,
+        sourceFormId: form.id, sourceFormResponseId: response.id,
+        content,
+      };
+      const { draft } = stageCanonicalDraft(fresh, 'articles', entry);
+      await persistNewCanonicalDraft('articles', draft);
+      busy = false;
+      modal.remove();
+      showToast(failed.length ? 'info' : 'success', failed.length
+        ? `Черновик #${id} создан. Не перенеслись фото (${failed.length}): ${failed.join('; ')}`
+        : `Черновик #${id} создан: ${content.length} блоков, фото ${uploaded.size}.`, failed.length ? 12000 : 5000);
+      openArticleInContentEditor(id);
+      if (formsDraft?.id === form.id) renderFormEditor();
+    } catch (error) {
+      busy = false; go.disabled = false;
+      status.textContent = '';
+      showToast('error', `Черновик не создан: ${getErrorMessage(error)}`);
+    }
   });
 }
 

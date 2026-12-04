@@ -1,5 +1,31 @@
 @import url('https://fonts.googleapis.com/css2?family=Orbit&family=IBM+Plex+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
 
+/* 04.12.2026: анкета → черновик статьи (окно «✦ В статью» у ответа). */
+.form-article-wizard .entry-wizard-dialog { width: min(860px, 100%); }
+.faw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.faw-grid label, .faw-pair label { display: grid; gap: 6px; font-size: .78rem; color: var(--text-muted, #777); }
+.faw-grid input, .faw-grid select, .faw-grid textarea { width: 100%; font: inherit; font-size: .95rem; color: var(--text); }
+.faw-wide { grid-column: 1 / -1; }
+.faw-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.faw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 8px; }
+.faw-head .panel-kicker { margin: 0; }
+.faw-hint { margin: 0 0 10px; font-size: .8rem; }
+.faw-qs { display: grid; gap: 6px; max-height: 300px; overflow: auto; padding-right: 4px; }
+.faw-q { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line, #ddd); cursor: pointer; }
+.faw-q b { display: block; font-weight: 600; font-size: .9rem; line-height: 1.35; }
+.faw-q small { display: block; margin-top: 3px; color: var(--text-muted, #777); font-size: .78rem; line-height: 1.35; }
+.faw-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.faw-photo { margin: 0; display: grid; gap: 4px; font-size: .76rem; }
+.faw-thumb { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: var(--bg-soft, #f1efea); }
+.faw-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.faw-photo label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.faw-photo figcaption { color: var(--text-muted, #777); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form-article-wizard input[type="checkbox"], .form-article-wizard input[type="radio"] { -webkit-appearance: auto; appearance: auto; width: 16px; height: 16px; min-width: 0; min-height: 0; padding: 0; margin: 0; flex: none; border: 0; box-shadow: none; background: none; accent-color: var(--text, #111); }
+.faw-opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: .88rem; cursor: pointer; }
+.faw-actions { position: sticky; bottom: -22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 18px -22px -22px; padding: 14px 22px; background: var(--bg-card); border-top: 1px solid var(--line, #ddd); }
+.faw-actions #fawStatus { margin-right: auto; font-size: .85rem; }
+@media (max-width: 640px) { .faw-grid { grid-template-columns: 1fr; } }
+
 /* 17.11.2026: all articles are English only for now. Language pickers, translation state, sync buttons and the
    Translations section are hidden in the editor (the nodes stay: app.js looks them up by id). Remove this block to bring them back. */
 .toolbar-field:has(> #visualLang),
