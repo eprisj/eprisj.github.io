@@ -5464,6 +5464,9 @@ async function updateSelectedPublicationState(nextState) {
      В панели всё выглядело опубликованным, ссылка предпросмотра открывала
      готовый материал (она обходит оба фильтра), а читатель не видел ничего. */
   const wasHidden = data.visibility.entities[section][String(entry.id)] === false;
+  const dated = section === 'articles' || section === 'reviews';
+  const wasScheduled = isFutureRelease(entry);
+  const wasUnreleased = Boolean(entry.draft) || wasScheduled;
 
   if (nextState === 'live') {
     delete entry.draft;
@@ -5472,10 +5475,12 @@ async function updateSelectedPublicationState(nextState) {
     // distinguish a consciously published fresh draft from an abandoned
     // blueprint with the default title.
     entry.publishAt = new Date().toISOString();
+    if (dated && wasUnreleased) stampReleaseDate(entry);
     data.visibility.entities[section][String(entry.id)] = true;
   } else if (nextState === 'draft') {
     entry.draft = true;
     delete entry.publishAt;
+    if (dated && wasScheduled) stampReleaseDate(entry);
     data.visibility.entities[section][String(entry.id)] = true;
   } else if (nextState === 'hidden') {
     delete entry.draft;
@@ -21384,6 +21389,7 @@ async function flushModernEditor() {
          его из /articles в /music, адрес самого материала не меняется. */
       `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка» — материал уходит на /music</span></label>` +
       `<label class="wys-meta-field"><span>Отложенная публикация (скрыта до этого момента)</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
+      releaseSlotMarkup() +
       `<div class="wys-meta-field"><span>Просмотры</span><div class="wys-meta-views" data-views>…</div></div>`;
     const viewsEl = drawerBody.querySelector('[data-views]');
     if (viewsEl) fetchViewsMap().then((v) => { viewsEl.textContent = String(v[_model && _model.id] || 0); });
@@ -21400,6 +21406,7 @@ async function flushModernEditor() {
     draftInp && draftInp.addEventListener('change', () => {
       if (draftInp.checked && !confirmUnpublishLive(_model, 'запись')) { draftInp.checked = false; return; }
       if (draftInp.checked) _model.draft = true; else delete _model.draft;
+      if (!draftInp.checked) { stampReleaseDate(_model); showStampedDate(); }
       updateDraftBadge();
       scheduleCommit();
     });
@@ -21411,11 +21418,26 @@ async function flushModernEditor() {
     const pubInp = drawerBody.querySelector('[data-mpublishat]');
     pubInp && pubInp.addEventListener('change', () => {
       const v = pubInp.value; // local "YYYY-MM-DDTHH:mm" or ''
+      const wasScheduled = isFutureRelease(_model);
       if (v) _model.publishAt = new Date(v).toISOString(); else delete _model.publishAt;
+      if (v || wasScheduled || _model.draft) { stampReleaseDate(_model); showStampedDate(); }
       updateDraftBadge();
       scheduleCommit();
     });
     renderAuthorPicker();
+    bindReleaseSlot(drawerBody, 'articles', _model, () => {
+      scheduleCommit();
+      renderDrawer();
+      updateDraftBadge();
+      clearTimeout(_reloadTimer); _reloadTimer = setTimeout(render, 400);
+    });
+  }
+
+  function showStampedDate() {
+    const field = drawerBody.querySelector('[data-mfield="date"]');
+    if (!field || !_model) return;
+    field.value = _model.date || '';
+    clearTimeout(_reloadTimer); _reloadTimer = setTimeout(render, 400);
   }
 
   // ── author picker + inline author-card editor ─────────────────────────────
@@ -21772,6 +21794,10 @@ async function flushModernEditor() {
   // ── metadata drawer (draft / scheduled publish) ────────────────────────────
   // Reviews only need draft+publishAt+desk here — category/author/etc are
   // already inline-editable directly on the canvas, unlike articles.
+  function showStampedDate() {
+    // у обзора дата не вынесена в шторку: она сохранится вместе с записью
+  }
+
   function renderReviewDrawer() {
     if (!_model) return;
     drawerBody.innerHTML =
@@ -21779,11 +21805,13 @@ async function flushModernEditor() {
       /* Тот же флаг, что у статьи (app.js:20528) — тот же смысл: обзор не
          меняет адрес и редактор, просто уходит с /reviews на /music. */
       `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка» — обзор уходит на /music</span></label>` +
-      `<label class="wys-meta-field"><span>Отложенная публикация (скрыта до этого момента)</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>`;
+      `<label class="wys-meta-field"><span>Отложенная публикация (скрыта до этого момента)</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
+      releaseSlotMarkup();
     const draftInp = drawerBody.querySelector('[data-mdraft]');
     draftInp && draftInp.addEventListener('change', () => {
       if (draftInp.checked && !confirmUnpublishLive(_model, 'запись')) { draftInp.checked = false; return; }
       if (draftInp.checked) _model.draft = true; else delete _model.draft;
+      if (!draftInp.checked) { stampReleaseDate(_model); showStampedDate(); }
       updateDraftBadge();
       scheduleCommit();
     });
@@ -21795,9 +21823,16 @@ async function flushModernEditor() {
     const pubInp = drawerBody.querySelector('[data-mpublishat]');
     pubInp && pubInp.addEventListener('change', () => {
       const v = pubInp.value;
+      const wasScheduled = isFutureRelease(_model);
       if (v) _model.publishAt = new Date(v).toISOString(); else delete _model.publishAt;
+      if (v || wasScheduled || _model.draft) { stampReleaseDate(_model); showStampedDate(); }
       updateDraftBadge();
       scheduleCommit();
+    });
+    bindReleaseSlot(drawerBody, 'reviews', _model, () => {
+      scheduleCommit();
+      renderReviewDrawer();
+      updateDraftBadge();
     });
   }
   function updateDraftBadge() {
@@ -25638,6 +25673,199 @@ function bindFormEditor() {
      созданный черновик, а не делает копию. */
 const FORM_ARTICLE_MAX_SIDE = 2400;
 
+// ─── Дата статьи и выпуск в 09:00 по Киеву ──────────────────────────────────
+// Дата в шапке материала — это день, когда его увидит читатель. Раньше она
+// оставалась той, что поставили при создании черновика, и снятая с очереди
+// статья продолжала показывать «Dec 8».
+function kyivZone() {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv' }); return 'Europe/Kyiv'; } catch { return 'Europe/Kiev'; }
+}
+
+function kyivParts(value) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: kyivZone(), hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(new Date(value));
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+}
+
+function kyivDayKey(value) {
+  const p = kyivParts(value);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+function kyivDateLabel(value) {
+  return new Date(value).toLocaleDateString('en-US', { timeZone: kyivZone(), month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// Стенное время Киева → ISO/UTC, с учётом летнего времени.
+function kyivToIso(day, time = '09:00') {
+  const [y, m, d] = String(day).split('-').map(Number);
+  const [hh, mm] = String(time).split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  const p = kyivParts(guess);
+  const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return new Date(guess - (shown - guess)).toISOString();
+}
+
+function isFutureRelease(entry) {
+  const at = entry?.publishAt ? Date.parse(entry.publishAt) : NaN;
+  return Number.isFinite(at) && at > Date.now();
+}
+
+// Дата выхода: день отложенной публикации, иначе сегодня.
+function stampReleaseDate(entry) {
+  if (!entry) return;
+  entry.date = kyivDateLabel(isFutureRelease(entry) ? entry.publishAt : Date.now());
+}
+
+function releasesOnDay(data, day, excludeSection, excludeId) {
+  const found = [];
+  for (const section of ['articles', 'reviews']) {
+    for (const entry of Array.isArray(data?.[section]) ? data[section] : []) {
+      if (!entry || entry.draft || !entry.publishAt) continue;
+      if (section === excludeSection && Number(entry.id) === Number(excludeId)) continue;
+      if (kyivDayKey(entry.publishAt) !== day) continue;
+      const p = kyivParts(entry.publishAt);
+      found.push({ section, id: entry.id, title: entry.title || '', time: `${p.hour}:${p.minute}` });
+    }
+  }
+  return found;
+}
+
+function nextFreeReleaseDay(data, excludeSection, excludeId) {
+  for (let shift = 1; shift <= 120; shift += 1) {
+    const day = kyivDayKey(Date.now() + shift * 86400000);
+    if (!releasesOnDay(data, day, excludeSection, excludeId).length) return day;
+  }
+  return kyivDayKey(Date.now() + 86400000);
+}
+
+function releaseSlotMarkup() {
+  return `<div class="wys-meta-field release-slot" data-release-slot>
+    <span>Выпуск в 09:00 по Киеву</span>
+    <div class="release-slot-row"><input type="date" data-slot-day><button type="button" class="btn btn-sm" data-slot-set>Поставить</button></div>
+    <p class="release-slot-note" data-slot-note></p>
+  </div>`;
+}
+
+function bindReleaseSlot(root, section, model, onSet) {
+  const box = root.querySelector('[data-release-slot]');
+  if (!box || !model) return;
+  const input = box.querySelector('[data-slot-day]');
+  const note = box.querySelector('[data-slot-note]');
+  const data = parseEditorJsonSafe() || {};
+  input.min = kyivDayKey(Date.now() + 86400000);
+  input.value = isFutureRelease(model) ? kyivDayKey(model.publishAt) : nextFreeReleaseDay(data, section, model.id);
+  const describe = () => {
+    if (!input.value) { note.textContent = ''; return []; }
+    const busy = releasesOnDay(parseEditorJsonSafe() || data, input.value, section, model.id);
+    note.textContent = busy.length
+      ? `В этот день уже выходит: ${busy.map((item) => `${item.time} #${item.id} «${item.title.slice(0, 60)}»`).join('; ')}`
+      : 'День свободен';
+    note.classList.toggle('is-busy', busy.length > 0);
+    return busy;
+  };
+  describe();
+  input.addEventListener('change', describe);
+  box.querySelector('[data-slot-set]').addEventListener('click', () => {
+    if (!input.value) return;
+    const iso = kyivToIso(input.value);
+    if (Date.parse(iso) <= Date.now()) { showToast('info', 'Это время уже прошло: выберите другой день.'); return; }
+    const busy = describe();
+    const when = new Date(iso).toLocaleDateString('ru-RU', { timeZone: kyivZone(), day: 'numeric', month: 'long' });
+    const question = `«${String(model.title || `#${model.id}`).slice(0, 90)}» выйдет сама ${when} в 09:00 по Киеву.`
+      + (busy.length ? `\n\nВ этот день уже выходит ещё ${busy.length}.` : '') + '\n\nПоставить?';
+    if (!window.confirm(question)) return;
+    delete model.draft;
+    model.publishAt = iso;
+    stampReleaseDate(model);
+    onSet();
+  });
+}
+
+// ─── Подготовка интервью: карточка гостя и проверка перед отправкой ──────────
+function formParseLinks(text) {
+  const source = String(text || '');
+  const result = { instagram: '', website: '' };
+  const url = source.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+  const labelled = source.match(/(?:instagram|insta|ig)\s*[:\-]?\s*@?([A-Za-z0-9._]{2,30})(?![A-Za-z0-9._\/])/i);
+  const at = source.match(/(?:^|[\s,;(])@([A-Za-z0-9._]{2,30})/);
+  const handle = (url && url[1]) || (at && at[1]) || (labelled && !/^(com|https?|www)$/i.test(labelled[1]) && labelled[1]) || '';
+  if (handle) result.instagram = `@${handle.replace(/\.+$/, '')}`;
+  const rest = source.replace(/https?:\/\/(www\.)?instagram\.com\/\S*/gi, ' ').replace(/(www\.)?instagram\.com\/\S*/gi, ' ').replace(/\S+@\S+\.\S+/g, ' ');
+  const sites = rest.match(/(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|art|studio|gallery|de|fr|it|es|ua|se|fi|uk|nl|be|ch|at|pl|pt|ro|ru|info|me|io|co|design|photography|photo|site|online)\b(?:\/[^\s,;]*)?/gi) || [];
+  const site = sites.find((item) => !/instagram|facebook/i.test(item) && !(handle && item.toLowerCase() === handle.toLowerCase()));
+  if (site) result.website = /^https?:/i.test(site) ? site : `https://${site}`;
+  return result;
+}
+
+function formGuessPortraitId(files) {
+  const hit = (files || []).find((file) => /portrait|portret|портрет|selfie|self[-_ ]?portrait|headshot|retrato|ritratto/i.test(file.name || ''));
+  return hit ? hit.fileId : '';
+}
+
+function formGuessGuestRole(placeText) {
+  const place = String(placeText || '').split(/[\/\n;]/)[0].trim().replace(/[.,]+$/, '');
+  return place && place.length <= 60 ? `Artist, ${place}` : 'Artist';
+}
+
+function formPrepWarnings({ files, uploaded, failed, skippedQuestions, portraitUrl, links, wantsCard }) {
+  const warnings = [];
+  if (failed.length) warnings.push(`Не перенеслись фото: ${failed.join('; ')}`);
+  const noCaption = files.filter((file) => uploaded.has(file.fileId) && !uploaded.get(file.fileId).caption).map((file) => file.name || file.fileId);
+  if (noCaption.length) warnings.push(`Без подписи (${noCaption.length}): ${noCaption.join(', ')}`);
+  const small = files.filter((file) => {
+    const item = uploaded.get(file.fileId);
+    return item && Math.max(item.width || 0, item.height || 0) < 1600;
+  }).map((file) => file.name || file.fileId);
+  if (small.length) warnings.push(`Мелкие, для печати не хватит (${small.length}): ${small.join(', ')}`);
+  if (!uploaded.size) warnings.push('В статье нет ни одного фото.');
+  if (skippedQuestions.length) warnings.push(`Без ответа (${skippedQuestions.length}): ${skippedQuestions.join('; ')}`);
+  if (wantsCard && !portraitUrl) warnings.push('У карточки гостя нет портрета.');
+  if (!links.instagram && !links.website) warnings.push('Гость не дал ссылок.');
+  return warnings;
+}
+
+// Карточка автора живёт в общем документе: берём свежую копию с сервера,
+// добавляем только её и публикуем с проверкой версии, чтобы не увезти чужие
+// или несохранённые правки из этой вкладки.
+async function addAuthorCardOnServer(card) {
+  const password = getAdminPassword();
+  if (!password) throw new Error('Нет пароля редакции — войдите заново.');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const metaRes = await fetch(CONTENT_META_API, { cache: 'no-store' });
+    const meta = await metaRes.json().catch(() => ({}));
+    if (!metaRes.ok || !meta.version) throw new Error('Не удалось получить версию контента.');
+    const res = await fetch(`${CONTENT_API}?cb=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Не удалось прочитать контент: ${res.status}`);
+    const content = await res.json();
+    if (!Array.isArray(content.authors)) throw new Error('В контенте нет списка авторов.');
+    const same = content.authors.find((item) => String(item.name || '').toLocaleLowerCase() === card.name.toLocaleLowerCase());
+    if (same) return same;
+    const full = { ...card, teamOrder: Math.max(0, ...content.authors.map((item) => Number(item.teamOrder) || 0)) + 1 };
+    applyAuthorCard(content, full);
+    const save = await fetch(CONTENT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
+      body: JSON.stringify({ content, expectedVersion: meta.version }),
+    });
+    const answer = await save.json().catch(() => ({}));
+    if (save.status === 409 && answer.currentVersion) continue;
+    if (!save.ok || !answer.ok) throw new Error(answer.error || `Сервер вернул ${save.status}`);
+    return full;
+  }
+  throw new Error('Контент менялся во время сохранения. Повторите.');
+}
+
+function applyAuthorCard(content, card) {
+  if (!Array.isArray(content.authors)) content.authors = [];
+  if (!content.authors.some((item) => item.id === card.id)) content.authors.push(card);
+  if (!content.translations || typeof content.translations !== 'object') content.translations = {};
+  if (!content.translations[DEFAULT_LANGUAGE]) content.translations[DEFAULT_LANGUAGE] = {};
+  content.translations[DEFAULT_LANGUAGE][`about.team.${card.id}.role`] = card.role || '';
+  content.translations[DEFAULT_LANGUAGE][`about.team.${card.id}.bio`] = card.bio || '';
+}
+
 function formArticleRoles(form) {
   const fields = Array.isArray(form?.fields) ? form.fields : [];
   const text = (field) => `${field.id} ${field.label || ''}`;
@@ -25928,6 +26156,11 @@ function openFormArticleWizard(responseId) {
   const answered = roles.questions.filter((field) => formAnswerParagraphs(answers[field.id]).length);
   const hasLinks = Boolean(roles.links && formAnswerText(answers[roles.links.id]));
   const hasBio = Boolean(roles.bio && formAnswerText(answers[roles.bio.id]));
+  const bioText = hasBio ? formAnswerText(answers[roles.bio.id]) : '';
+  const links = formParseLinks(roles.links ? formAnswerText(answers[roles.links.id]) : '');
+  const portraitGuess = formGuessPortraitId(plan.all);
+  const roleGuess = formGuessGuestRole(roles.place ? formAnswerText(answers[roles.place.id]) : '');
+  const skippedQuestions = roles.questions.filter((field) => !formAnswerParagraphs(answers[field.id]).length).map((field) => String(field.label || field.id).slice(0, 70));
   const authorOptions = (selectedId) => authors.map((author) => `<option value="${escapeHtml(author.id)}" ${author.id === selectedId ? 'selected' : ''}>${escapeHtml(author.name || author.id)}${author.role ? ` · ${escapeHtml(author.role)}` : ''}</option>`).join('');
 
   document.querySelector('.form-article-wizard')?.remove();
@@ -25948,12 +26181,24 @@ function openFormArticleWizard(responseId) {
         <label class="faw-wide">Заголовок<input id="fawTitle" type="text" value="${escapeHtml(guest ? `${guest}: ` : '')}" placeholder="Имя: строка из ответов, которая держит текст"></label>
         <label class="faw-wide">Лид, одно-два предложения<textarea id="fawExcerpt" rows="2" placeholder="О чём это интервью и почему его стоит прочитать"></textarea></label>
         <label>Гость<input id="fawGuest" type="text" value="${escapeHtml(guest)}"></label>
-        <label>Карточка гостя на сайте<select id="fawContributor"><option value="">без карточки</option>${authorOptions(guestCard?.id || '')}</select></label>
+        <label>Карточка гостя на сайте<select id="fawContributor">${guestCard ? '' : '<option value="__new" selected>✦ создать из анкеты</option>'}<option value="">без карточки</option>${authorOptions(guestCard?.id || '')}</select></label>
         <label>Автор интервью<select id="fawAuthor">${authorOptions(defaultAuthor?.id || '')}</select></label>
         <div class="faw-pair">
           <label>Инициалы автора<input id="fawI" type="text" maxlength="4" value="${escapeHtml(formPersonInitials(defaultAuthor?.name || ''))}"></label>
           <label>Инициалы гостя<input id="fawG" type="text" maxlength="4" value="${escapeHtml(formPersonInitials(guest))}"></label>
         </div>
+      </div>
+
+      <div class="faw-card" id="fawCard" ${guestCard ? 'hidden' : ''}>
+        <div class="faw-head"><p class="panel-kicker">НОВАЯ КАРТОЧКА ГОСТЯ</p></div>
+        <div class="faw-grid">
+          <label>Подпись под именем<input id="fawRole" type="text" value="${escapeHtml(roleGuess)}"></label>
+          <label>Instagram<input id="fawInsta" type="text" value="${escapeHtml(links.instagram)}"></label>
+          <label class="faw-wide">Сайт<input id="fawSite" type="text" value="${escapeHtml(links.website)}"></label>
+          <label class="faw-wide">О госте (в анкете от первого лица, перепишите от третьего)<textarea id="fawCardBio" rows="4">${escapeHtml(bioText)}</textarea></label>
+        </div>
+        <label class="faw-opt"><input type="checkbox" id="fawTeam"> Показать на /about сразу (иначе карточка скрыта, пока вы не включите)</label>
+        <p class="muted faw-hint">Портрет для карточки отметьте кружком «портрет» под нужным фото.</p>
       </div>
 
       <div class="faw-head"><p class="panel-kicker">ВОПРОСЫ · ${answered.length}</p><button class="btn btn-sm" type="button" data-faw-toggle="q">все / ни одного</button></div>
@@ -25971,6 +26216,7 @@ function openFormArticleWizard(responseId) {
           <span class="faw-thumb" data-faw-thumb="${escapeHtml(file.fileId)}"><span class="forms-photo-wait">◻︎</span></span>
           <label><input type="checkbox" data-faw-photo="${escapeHtml(file.fileId)}" checked> в статью</label>
           <label><input type="radio" name="fawCover" value="${escapeHtml(file.fileId)}" ${index === 0 ? 'checked' : ''}> обложка</label>
+          <label class="faw-portrait" ${guestCard ? 'hidden' : ''}><input type="radio" name="fawPortrait" value="${escapeHtml(file.fileId)}" ${file.fileId === portraitGuess ? 'checked' : ''}> портрет</label>
           <figcaption title="${escapeHtml(file.name || '')}">${escapeHtml(caption || file.name || '')}</figcaption>
         </figure>`;
       }).join('')}</div>
@@ -26006,6 +26252,11 @@ function openFormArticleWizard(responseId) {
     $('#fawI').value = formPersonInitials(author?.name || '');
   });
   $('#fawGuest')?.addEventListener('input', () => { $('#fawG').value = formPersonInitials($('#fawGuest').value); });
+  $('#fawContributor')?.addEventListener('change', () => {
+    const create = $('#fawContributor').value === '__new';
+    $('#fawCard').hidden = !create;
+    modal.querySelectorAll('.faw-portrait').forEach((node) => { node.hidden = !create; });
+  });
   $('#fawTitle')?.focus();
 
   (async () => {
@@ -26026,7 +26277,9 @@ function openFormArticleWizard(responseId) {
     const questionIds = Array.from(modal.querySelectorAll('[data-faw-q]:checked')).map((box) => box.dataset.fawQ);
     if (!questionIds.length) { showToast('info', 'Отметьте хотя бы один вопрос.'); return; }
     const author = authors.find((item) => item.id === $('#fawAuthor').value) || null;
-    const contributor = authors.find((item) => item.id === $('#fawContributor').value) || null;
+    let contributor = authors.find((item) => item.id === $('#fawContributor').value) || null;
+    const wantsCard = $('#fawContributor').value === '__new';
+    const portraitId = wantsCard ? (modal.querySelector('input[name="fawPortrait"]:checked')?.value || '') : '';
     const coverFileId = modal.querySelector('input[name="fawCover"]:checked')?.value || '';
     const wanted = new Set(Array.from(modal.querySelectorAll('[data-faw-photo]:checked')).map((box) => box.dataset.fawPhoto));
     if (coverFileId) wanted.add(coverFileId);
@@ -26049,8 +26302,36 @@ function openFormArticleWizard(responseId) {
           failed.push(`${file.name || file.fileId}: ${getErrorMessage(error)}`);
         }
       }
+      let portraitUrl = uploaded.get(portraitId)?.url || '';
+      let cardProblem = '';
+      let newCard = null;
+      if (wantsCard) {
+        status.textContent = 'Готовлю карточку гостя…';
+        try {
+          const portraitFile = plan.all.find((file) => file.fileId === portraitId);
+          if (portraitFile && !portraitUrl) {
+            const ready = await formFileToWebp(form.id, portraitFile, `${slug}-portrait`);
+            portraitUrl = await uploadImageToVPS(ready.file);
+          }
+          const toUrl = (value) => (value && !/^https?:/i.test(value) ? `https://${value}` : value);
+          newCard = await addAuthorCardOnServer({
+            id: `author-${slugifySeed(guestName, `guest-${Date.now()}`)}`,
+            name: guestName,
+            role: $('#fawRole').value.trim(),
+            bio: $('#fawCardBio').value.trim(),
+            photoUrl: portraitUrl,
+            website: toUrl($('#fawSite').value.trim()),
+            instagram: $('#fawInsta').value.trim(),
+            active: true, showOnTeam: $('#fawTeam').checked, collaborator: true,
+          });
+          contributor = newCard;
+        } catch (error) {
+          cardProblem = `Карточка гостя не создана: ${getErrorMessage(error)}`;
+        }
+      }
       status.textContent = 'Собираю черновик…';
       const fresh = parseEditorJson();
+      if (newCard) applyAuthorCard(fresh, newCard);
       if (findArticleForFormResponse(response.id)) throw new Error('Черновик из этого ответа уже появился. Обновите страницу.');
       const id = getNextEntryId(fresh, 'articles');
       const coverUrl = uploaded.get(coverFileId)?.url || '';
@@ -26077,18 +26358,49 @@ function openFormArticleWizard(responseId) {
       const { draft } = stageCanonicalDraft(fresh, 'articles', entry);
       await persistNewCanonicalDraft('articles', draft);
       busy = false;
-      modal.remove();
-      showToast(failed.length ? 'info' : 'success', failed.length
-        ? `Черновик #${id} создан. Не перенеслись фото (${failed.length}): ${failed.join('; ')}`
-        : `Черновик #${id} создан: ${content.length} блоков, фото ${uploaded.size}.`, failed.length ? 12000 : 5000);
-      openArticleInContentEditor(id);
       if (formsDraft?.id === form.id) renderFormEditor();
+      const warnings = formPrepWarnings({
+        files, uploaded, failed, skippedQuestions, portraitUrl: contributor?.photoUrl || portraitUrl, wantsCard,
+        links: { instagram: contributor?.instagram || links.instagram, website: contributor?.website || links.website },
+      });
+      if (cardProblem) warnings.unshift(cardProblem);
+      const preview = `https://eprisjournal.com/article/${id}/?preview=${entry.previewToken}`;
+      showFormPrepResult(modal, { id, preview, blocks: content.length, photos: uploaded.size, card: newCard, existingCard: !wantsCard && contributor, warnings });
     } catch (error) {
       busy = false; go.disabled = false;
       status.textContent = '';
       showToast('error', `Черновик не создан: ${getErrorMessage(error)}`);
     }
   });
+}
+
+function showFormPrepResult(modal, result) {
+  const dialog = modal.querySelector('.entry-wizard-dialog');
+  const cardLine = result.card
+    ? `Карточка гостя «${result.card.name}» создана${result.card.showOnTeam ? ' и видна на /about' : ', на /about пока скрыта'}`
+    : result.existingCard ? `Связана карточка «${result.existingCard.name}»` : 'Без карточки гостя';
+  dialog.innerHTML = `
+    <div class="entry-wizard-head">
+      <div><span class="homepage-admin-kicker">Готово</span><h3>Черновик #${Number(result.id)}</h3></div>
+      <button class="homepage-card-editor-close" type="button" data-faw-close aria-label="Закрыть">×</button>
+    </div>
+    <ul class="faw-done">
+      <li>Черновик: ${Number(result.blocks)} блоков, фото ${Number(result.photos)}</li>
+      <li>${escapeHtml(cardLine)}</li>
+      <li>Ссылка для предпросмотра готова. Картинка для мессенджеров появится в течение получаса</li>
+    </ul>
+    <input class="faw-link" type="text" readonly value="${escapeHtml(result.preview)}">
+    <div class="faw-head"><p class="panel-kicker">ПРОВЕРИТЬ · ${result.warnings.length}</p></div>
+    ${result.warnings.length ? `<ul class="faw-warn">${result.warnings.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '<p class="muted">Замечаний нет.</p>'}
+    <div class="faw-actions">
+      <button class="btn" type="button" data-faw-copy>Копировать ссылку</button>
+      <button class="btn btn-primary" type="button" data-faw-open>Открыть черновик</button>
+    </div>`;
+  dialog.querySelector('[data-faw-copy]').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(result.preview); showToast('success', 'Ссылка скопирована.'); }
+    catch { dialog.querySelector('.faw-link').select(); }
+  });
+  dialog.querySelector('[data-faw-open]').addEventListener('click', () => { modal.remove(); openArticleInContentEditor(result.id); });
 }
 
 window._loadFormsTab = () => loadForms(formsDraft?.id);

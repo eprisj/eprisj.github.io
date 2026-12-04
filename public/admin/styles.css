@@ -25,6 +25,14 @@
 .faw-actions { position: sticky; bottom: -22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 18px -22px -22px; padding: 14px 22px; background: var(--bg-card); border-top: 1px solid var(--line, #ddd); }
 .faw-actions #fawStatus { margin-right: auto; font-size: .85rem; }
 @media (max-width: 640px) { .faw-grid { grid-template-columns: 1fr; } }
+.faw-card[hidden], .faw-portrait[hidden] { display: none !important; }
+.faw-done, .faw-warn { margin: 12px 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; line-height: 1.45; }
+.faw-warn li { color: #a45a2a; overflow-wrap: anywhere; }
+.faw-link { width: 100%; font: inherit; font-size: .85rem; padding: 8px 10px; color: var(--text); }
+.release-slot-row { display: flex; gap: 8px; align-items: center; }
+.release-slot-row input { flex: 1; min-width: 0; }
+.release-slot-note { margin: 6px 0 0; font-size: .78rem; line-height: 1.4; opacity: .75; }
+.release-slot-note.is-busy { color: #a45a2a; opacity: 1; }
 
 /* 17.11.2026: all articles are English only for now. Language pickers, translation state, sync buttons and the
    Translations section are hidden in the editor (the nodes stay: app.js looks them up by id). Remove this block to bring them back. */
