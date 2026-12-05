@@ -1731,6 +1731,10 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
         <div className="mb-10 text-center max-w-xl mx-auto">
           <div className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-4">Milan, Italy · Founded 5 June 2024</div>
           <p className="font-serif text-lg sm:text-xl text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">EPRIS Journal is an independent Italian publication founded in Milan on 5 June 2024. It is a digital space for contemporary art, architecture and interior design, bringing together long-form essays, interviews, exhibition reviews and close readings of the places, objects and ideas shaping visual culture. Edited in Milan and read internationally, EPRIS follows culture where it is made and where it is lived – with curiosity, clarity and an eye for lasting work.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-x-8 gap-y-3 font-mono text-[13px] uppercase tracking-[0.14em] text-[var(--c-accent)]">
+            <a href="https://publishing.eprisjournal.com/" className="underline underline-offset-4 decoration-1 hover:text-[var(--c-gold)] transition-colors">Publishing →</a>
+            <a href="https://studio.eprisjournal.com/" className="underline underline-offset-4 decoration-1 hover:text-[var(--c-gold)] transition-colors">Studio →</a>
+          </div>
         </div>
       </Reveal>
       )}
