@@ -4,7 +4,7 @@
 <title>Yana Zatvarnytska · special issue | EPRIS Journal</title>
 <meta name="description" content="Translating Memory into Matter. 28 pages.">
 <meta property="og:title" content="Yana Zatvarnytska · special issue EPRIS"><meta property="og:description" content="Translating Memory into Matter. 28 pages.">
-<meta property="og:image" content="https://eprisjournal.com/zatvarnytska/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://eprisjournal.com/zatvarnytska/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://eprisjournal.com/zatvarnytska/og.jpg?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://eprisjournal.com/zatvarnytska/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cousine&family=Nunito:wght@400;500&display=swap">
 <style>
@@ -46,13 +46,13 @@ dialog[open]{display:grid;grid-template-rows:56px minmax(0,1fr) 64px}
 <header><a class="logo" href="/" aria-label="EPRIS Journal">EPRIS</a></header>
 <main>
 <section class="hero">
-<button class="cover" type="button" data-p="1" aria-label="Open the issue"><img width="1190" height="1684" src="pages/en-01.webp?v=1" alt="Yana Zatvarnytska"></button>
+<button class="cover" type="button" data-p="1" aria-label="Open the issue"><img width="1190" height="1684" src="pages/en-01.webp?v=2" alt="Yana Zatvarnytska"></button>
 <div>
 <h1><span class="si">Special issue</span> Yana<br>Zatvarnytska</h1>
 <p class="sub">Translating Memory into Matter. Ceramic artist, Salerno</p>
 <div class="t"><p>A Ukrainian ceramist in Salerno on 1990s Lviv, the maiolica of Vietri, clay worn on the body, the fire she trusts with some of her decisions, and the stove tiles she wants not to copy but to carry on.</p></div>
 <div class="btns"><button class="btn d" type="button" data-p="1"><b style="font-weight:500">Flip through</b></button>
-<a class="btn" href="zatvarnytska-epris-en.pdf?v=1" download>PDF <span>28 pages, 11 MB</span></a></div>
+<a class="btn" href="zatvarnytska-epris-en.pdf?v=2" download>PDF <span>28 pages, 11 MB</span></a></div>
 <p class="s">Interview by Viacheslav Munister.</p>
 </div></section>
 <section class="in"><h2>In this issue</h2><div class="grid" id="g"></div></section>
@@ -64,7 +64,7 @@ dialog[open]{display:grid;grid-template-rows:56px minmax(0,1fr) 64px}
 <script>
 (function(){
 var N=28,L='en',p=1,$=function(i){return document.getElementById(i)},d=$('d'),two=matchMedia('(min-width:760px) and (orientation:landscape)');
-var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=4'};
+var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=2'};
 function grid(){var h='';[2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26].forEach(function(n){h+='<button class="sp" type="button" data-p="'+n+'" aria-label="'+"Pages "+n+'-'+(n+1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n,1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n+1,1)+'"></button>'});$('g').innerHTML=h}
 function cur(){if(!two.matches||p==1||p==N)return[p];var a=p-p%2;return[a,a+1]}
 function show(){var s=cur();$('v').innerHTML=s.map(function(n){return'<img class="'+(s.length==1?'one':'')+'" width="1190" height="1684" draggable="false" alt="'+"Page "+n+'" src="'+src(n)+'">'}).join('');
