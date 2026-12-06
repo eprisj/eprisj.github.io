@@ -4,8 +4,8 @@
 <title>Yana Zatvarnytska · numero speciale | EPRIS Journal</title>
 <meta name="description" content="Tradurre la memoria in materia. 28 pagine.">
 <meta property="og:title" content="Yana Zatvarnytska · numero speciale EPRIS"><meta property="og:description" content="Tradurre la memoria in materia. 28 pagine.">
-<meta property="og:image" content="https://eprisjournal.com/zatvarnytska-it/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://eprisjournal.com/zatvarnytska-it/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><meta name="theme-color" content="#ffffff">
+<meta property="og:image" content="https://eprisjournal.com/zatvarnytska-it/og.jpg?v=6"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://eprisjournal.com/zatvarnytska-it/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml"><meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cousine&family=Nunito:wght@400;500&display=swap">
 <style>
 :root{--ink:#111;--soft:#666;--line:#ddd}
@@ -65,13 +65,13 @@ dialog.one .pg img{animation:pin .35s ease-out}@keyframes pin{from{opacity:0;tra
 <header><a class="logo" href="/" aria-label="EPRIS Journal">EPRIS</a><nav class="lang" aria-label="Language"><a href="/zatvarnytska/" lang="en" hreflang="en">English</a><a href="/zatvarnytska-it/" lang="it" hreflang="it" aria-current="page">Italiano</a><a href="/zatvarnytska-ua/" lang="uk" hreflang="uk">Українська</a></nav></header>
 <main>
 <section class="hero">
-<button class="cover" type="button" data-p="1" aria-label="Apri il numero"><img width="1190" height="1684" src="pages/it-01.webp?v=1" alt="Yana Zatvarnytska"></button>
+<button class="cover" type="button" data-p="1" aria-label="Apri il numero"><img width="1190" height="1684" src="pages/it-01.webp?v=6" alt="Yana Zatvarnytska"></button>
 <div>
 <h1><span class="si">Numero speciale</span> Yana<br>Zatvarnytska</h1>
 <p class="sub">Tradurre la memoria in materia. Ceramista, Salerno</p>
 <div class="t"><p>Una ceramista ucraina a Salerno racconta la Leopoli degli anni Novanta, la maiolica di Vietri, l’argilla da indossare, il fuoco a cui affida una parte delle decisioni e le stufe in maiolica che vuole non copiare ma continuare.</p></div>
 <div class="btns"><button class="btn d" type="button" data-p="1"><b style="font-weight:500">Sfoglia</b></button>
-<a class="btn" href="zatvarnytska-it-epris-it.pdf?v=1" download>PDF <span>28 pagine, 11 MB</span></a></div>
+<a class="btn" href="zatvarnytska-it-epris-it.pdf?v=6" download>PDF <span>28 pagine, 11 MB</span></a></div>
 <p class="s">Intervista di Viacheslav Munister.</p>
 </div></section>
 <section class="in"><h2>In questo numero</h2><div class="grid" id="g"></div></section>
@@ -83,9 +83,9 @@ dialog.one .pg img{animation:pin .35s ease-out}@keyframes pin{from{opacity:0;tra
 <script>
 (function(){
 var N=28,L='it',p=1,$=function(i){return document.getElementById(i)},d=$('d'),two=matchMedia('(min-width:760px) and (orientation:landscape)');
-var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=4'};
+var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=6'};
 function grid(){var h='';[2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26].forEach(function(n){h+='<button class="sp" type="button" data-p="'+n+'" aria-label="'+"Pagine "+n+'-'+(n+1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n,1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n+1,1)+'"></button>'});$('g').innerHTML=h}
-var i=0,busy=0,rm=matchMedia('(prefers-reduced-motion:reduce)'),big=function(n){return'pages/'+L+'-'+z(n)+'-l.webp?v=1'};
+var i=0,busy=0,rm=matchMedia('(prefers-reduced-motion:reduce)'),big=function(n){return'pages/'+L+'-'+z(n)+'-l.webp?v=6'};
 var S=[[0,1]];for(var k=1;k<N/2;k++)S.push([2*k,2*k+1]);S.push([N,0]);
 function lastIdx(){return two.matches?S.length-1:N-1}
 function pageOf(n){return two.matches?(n==1?0:n==N?S.length-1:Math.floor(n/2)):n-1}
