@@ -6767,6 +6767,78 @@ function bindPhotoPreviewInputs() {
   imageUrlInput.addEventListener('input', refreshPhotoPreviewFromInputs);
   imageSeedInput.addEventListener('input', refreshPhotoPreviewFromInputs);
   refreshPhotoPreviewFromInputs();
+  bindCoverFocusDrag();
+}
+
+// Drag the cover inside its frame to choose which part is shown. The value is
+// a CSS object-position ("37% 12%"), the same field the site already reads for
+// the article hero, list card and related cards.
+function applyCoverFocus(value) {
+  const input = document.getElementById('vf-imageFocus');
+  if (input) input.value = value;
+  ['vf-preview-image', 'vf-focus-card'].forEach((id) => {
+    const img = document.getElementById(id);
+    if (img) img.style.objectPosition = value || '';
+  });
+}
+
+function parseCoverFocus(value) {
+  const m = String(value || '').match(/(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%/);
+  if (m) return { x: Math.min(100, Math.max(0, +m[1])), y: Math.min(100, Math.max(0, +m[2])) };
+  const t = String(value || '');
+  return { x: /left/.test(t) ? 0 : /right/.test(t) ? 100 : 50, y: /top/.test(t) ? 0 : /bottom/.test(t) ? 100 : 50 };
+}
+
+function bindCoverFocusDrag() {
+  const frame = document.getElementById('vf-cover-frame');
+  const img = document.getElementById('vf-preview-image');
+  const reset = document.getElementById('vf-focus-reset');
+  const pair = document.getElementById('vf-focus-pair');
+  const cardImg = document.getElementById('vf-focus-card');
+  if (!frame || !img) return;
+  const syncCard = () => {
+    if (cardImg) cardImg.src = img.getAttribute('src') || '';
+    if (pair) pair.hidden = img.hasAttribute('hidden');
+  };
+  img.addEventListener('load', syncCard);
+  document.getElementById('vf-imageUrl')?.addEventListener('input', () => setTimeout(syncCard, 0));
+  syncCard();
+  let drag = null;
+  frame.addEventListener('pointerdown', (event) => {
+    if (img.hasAttribute('hidden') || !img.naturalWidth) return;
+    frame.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, y: event.clientY, start: parseCoverFocus(getFieldValue('vf-imageFocus')) };
+    frame.classList.add('is-dragging');
+    event.preventDefault();
+  });
+  frame.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const box = frame.getBoundingClientRect();
+    // How far the picture overflows the frame on each axis: dragging by that many pixels moves the focus 0 to 100 %.
+    const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const overX = img.naturalWidth * scale - box.width;
+    const overY = img.naturalHeight * scale - box.height;
+    const nx = overX > 0.5 ? drag.start.x - ((event.clientX - drag.x) / overX) * 100 : drag.start.x;
+    const ny = overY > 0.5 ? drag.start.y - ((event.clientY - drag.y) / overY) * 100 : drag.start.y;
+    const cl = (v) => Math.round(Math.min(100, Math.max(0, v)));
+    applyCoverFocus(`${cl(nx)}% ${cl(ny)}%`);
+  });
+  const end = () => { drag = null; frame.classList.remove('is-dragging'); };
+  frame.addEventListener('pointerup', end);
+  frame.addEventListener('pointercancel', end);
+  frame.tabIndex = 0;
+  frame.setAttribute('role', 'group');
+  frame.setAttribute('aria-label', 'Кадр обложки: перетащите картинку или стрелками');
+  frame.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 10 : 2;
+    const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+    if (!d) return;
+    const cur = parseCoverFocus(getFieldValue('vf-imageFocus'));
+    const cl = (v) => Math.round(Math.min(100, Math.max(0, v)));
+    applyCoverFocus(`${cl(cur.x + d[0])}% ${cl(cur.y + d[1])}%`);
+    event.preventDefault();
+  });
+  reset?.addEventListener('click', () => applyCoverFocus(''));
 }
 
 // Gallery items' extra "photos" repeater — shown in the site's read-detail
@@ -7104,8 +7176,8 @@ function renderVisualForm() {
       <!-- META SIDEBAR -->
       <div class="editor-meta-sidebar">
         <!-- Cover Preview Box -->
-        <div class="canvas-cover-preview">
-          <img id="vf-preview-image" src="${hasSource ? escapeHtml(previewSource) : ''}" ${!hasSource ? 'hidden' : ''} />
+        <div class="canvas-cover-preview" id="vf-cover-frame" data-focusable="1">
+          <img id="vf-preview-image" src="${hasSource ? escapeHtml(previewSource) : ''}" ${!hasSource ? 'hidden' : ''} draggable="false" style="${entry.imageFocus ? `object-position:${escapeHtml(entry.imageFocus)}` : ''}" />
           <div id="vf-preview-empty" class="canvas-cover-empty" ${hasSource ? 'hidden' : ''}>
             <span style="font-size:2rem;margin-bottom:4px">🖼️</span>
             <span>Нет обложки</span>
@@ -7137,12 +7209,14 @@ function renderVisualForm() {
           </div>
         </div>
 
-        <div class="meta-field-group">
-          <label>Кадрирование обложки</label>
-          <select id="vf-imageFocus">
-            ${[['', 'по умолчанию (центр)'], ['center top', 'верх: лица и головы не обрезаются'], ['center center', 'центр'], ['center bottom', 'низ'], ['left center', 'слева'], ['right center', 'справа']]
-              .map(([value, label]) => `<option value="${escapeHtml(value)}"${value === String(entry.imageFocus || '') ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}
-          </select>
+        <div class="meta-field-group cover-focus-group">
+          <label>Кадр обложки</label>
+          <button type="button" class="btn btn-sm cover-focus-reset" id="vf-focus-reset">Центр</button>
+          <input id="vf-imageFocus" type="hidden" value="${escapeHtml(entry.imageFocus || '')}" />
+          <div class="cover-focus-pair" id="vf-focus-pair" ${hasSource ? '' : 'hidden'}>
+            <div class="cover-focus-thumb is-card"><img id="vf-focus-card" src="${hasSource ? escapeHtml(previewSource) : ''}" alt="" draggable="false" style="${entry.imageFocus ? `object-position:${escapeHtml(entry.imageFocus)}` : ''}" /></div>
+            <span>Карточка</span>
+          </div>
         </div>
 
         <div class="meta-field-group">

@@ -3425,6 +3425,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                         loading="lazy"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                      style={rel.imageFocus ? { objectPosition: rel.imageFocus } : undefined}
                       />
                     </div>
                     <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--c-gold)] mb-2">{rel.category}</p>
@@ -3490,7 +3491,7 @@ function ArticlePreviewDialog({ article, onClose, onReadFull, onImageClick, t }:
             aria-label={`${t('homepage.openImage')}: ${article.title}`}
           >
             <div className="aspect-[16/8] overflow-hidden bg-[#E8DED5]">
-              <img src={resolveMediaSource(article.imageUrl || article.imageSeed, 1200, 600)} alt={article.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]" referrerPolicy="no-referrer" />
+              <img src={resolveMediaSource(article.imageUrl || article.imageSeed, 1200, 600)} alt={article.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]" style={article.imageFocus ? { objectPosition: article.imageFocus } : undefined} referrerPolicy="no-referrer" />
             </div>
           </button>
           <div className="px-6 pb-8 pt-7 sm:px-10 sm:pb-8 sm:pt-8">
@@ -3704,7 +3705,7 @@ function ArticlesSection({
               standfirst: article.previewHideExcerpt ? undefined : (article.previewExcerpt || article.excerpt),
               byline: article.previewHideAuthor ? undefined : `${t('articles.by')} ${displayArticleAuthor(article)}`,
               imageSrc: resolveMediaSource(article.previewImageUrl || article.imageUrl || article.imageSeed, 480, 480),
-              imageFocus: article.previewFocus,
+              imageFocus: article.previewFocus || (article.previewImageUrl ? undefined : article.imageFocus),
             }}
             onOpen={() => openArticle(article)}
             ctaLabel={showPreview ? t('articles.readPreview') : t('articles.readFull')}
