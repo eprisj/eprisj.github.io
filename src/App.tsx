@@ -5099,7 +5099,7 @@ export default function App() {
   // Список статей приходит без текстов (?lite=1): у открытой статьи, если текста ещё нет, просим его сразу.
   useEffect(() => { if (selectedArticleId !== null) ensureArticleBody(selectedArticleId); }, [selectedArticleId, contentVersion]);
   // Поиск ищет и по текстам статей, а в бандле их нет: при поиске добираем.
-  useEffect(() => { if (activeSearch) ensureAllArticleBodies(); }, [activeSearch]);
+  useEffect(() => { if (activeSearch) ensureAllArticleBodies(); }, [activeSearch, contentVersion]);
   const previewArticle = previewArticleId !== null
     ? articles.find((article) => article.id === previewArticleId)
       || (contentLoadAttempted
