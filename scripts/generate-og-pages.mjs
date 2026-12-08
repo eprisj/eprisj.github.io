@@ -209,16 +209,18 @@ function prerenderStyle() {
        монтируется на ~4 с (бандл ~1 МБ gzip), и с 1.9 до 4.1 с читатель
        видел статью в другой вёрстке (Playfair, узкая колонка, картинка
        ниже текста). Теперь при включённом JS блок проявляется только через
-       8 с - то есть лишь если бандл реально не приехал. Без JS (noscript
+       8 с.
+
+       08.12.2026: и это убрано. На медленном телефоне бандл (~15 МБ) едет
+       дольше 8 с, и поверх сайта вылезал этот голый текст - читатель видел
+       "старую версию". Теперь с JS блок не показывается никогда. Без JS (noscript
        ниже) текст виден сразу. Для поисковиков текст в HTML остаётся. */
     .pre-doc{
       --c-accent:${accent};--c-gold:${gold};--c-bg:${bg};
       --font-display:${display};--font-body:${body};
-      opacity:0;animation:pre-doc-reveal .2s ease 8s forwards;
+      opacity:0;
       max-width:44rem;margin:0 auto;padding:5vh 6vw 12vh;
       font-family:var(--font-body);line-height:1.65;color:var(--c-accent)}
-    @keyframes pre-doc-reveal{to{opacity:1}}
-    @media (prefers-reduced-motion:reduce){.pre-doc{animation-duration:0s}}
     .pre-doc h1{font-family:var(--font-display);font-weight:600;
       font-size:clamp(28px,4.6vw,44px);line-height:1.15;margin:0 0 .6em}
     .pre-doc h2{font-family:var(--font-display);font-weight:600;
@@ -242,7 +244,7 @@ function prerenderStyle() {
 }
 
 function prerenderBody(html) {
-  return `<div id="root">${prerenderStyle()}<noscript><style>.pre-doc{opacity:1;animation:none}.pre-doc figure img{display:block}</style></noscript><div class="pre-doc">${html}</div></div>`;
+  return `<div id="root">${prerenderStyle()}<noscript><style>.pre-doc{opacity:1}.pre-doc figure img{display:block}</style></noscript><div class="pre-doc">${html}</div></div>`;
 }
 
 const articleParagraphs = (article) => (Array.isArray(article.content)
