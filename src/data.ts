@@ -701,6 +701,8 @@ export interface SiteContent {
   /* Приходит только в языковом срезе (`?lang=`): в нём translations урезаны до
      двух языков, а переключателю нужен полный список. */
   languages?: string[];
+  /* Список статей без текстов (?lite=1): тексты приезжают отдельно, см. restoreArticleBodies. */
+  lite?: boolean;
 }
 
 /* Довгого тире на сайті немає: скрізь середнє «–» (вказівка редактора, 2026-10-03).
@@ -775,6 +777,7 @@ export function applyLiveContent(json: SiteContent): void {
     return;
   }
   const previous = liveContent || content;
+  const pendingBodies = json.lite ? restoreArticleBodies(json, previous) : [];
   const merged: SiteContent = { ...json };
   merged.localizedCollections = {
     ...(previous.localizedCollections || {}),
@@ -786,6 +789,63 @@ export function applyLiveContent(json: SiteContent): void {
   }
   liveContent = merged;
   notifyContentChanged();
+  if (pendingBodies.length) void fetchArticleBodies(pendingBodies);
+}
+
+/* ЛЁГКИЙ СРЕЗ БЕЗ ТЕКСТОВ СТАТЕЙ.
+
+   /content?lang=EN&lite=1 отдаёт список статей без `content`: 1,8 МБ из 2,2 МБ английского среза (130 КБ в gzip
+   вместо 710). Тексты, которые не менялись с последней сборки, берём из неё же (или из уже загруженного):
+   совпадают id и updatedAt – значит, это тот же текст. Изменённые и новые добираем отдельным запросом
+   /content/bodies, пачками, сразу после списка; читатель открывает статью уже с текстом, а не ждёт его. */
+function restoreArticleBodies(json: SiteContent, previous: SiteContent): string[] {
+  const old = new Map<string, Article>();
+  for (const a of previous.articles || []) old.set(String(a.id), a);
+  const pending: string[] = [];
+  for (const a of json.articles || []) {
+    if (a.content !== undefined) continue;
+    const o = old.get(String(a.id));
+    if (o && o.content !== undefined && (o.updatedAt || '') === (a.updatedAt || '')) a.content = o.content;
+    else pending.push(String(a.id));
+  }
+  return pending;
+}
+
+const bodiesInflight = new Set<string>();
+async function fetchArticleBodies(ids: string[]): Promise<void> {
+  const todo = ids.filter((id) => !bodiesInflight.has(id));
+  if (!todo.length) return;
+  todo.forEach((id) => bodiesInflight.add(id));
+  try {
+    for (let i = 0; i < todo.length; i += 20) {
+      const chunk = todo.slice(i, i + 20);
+      const token = previewToken ? `&token=${encodeURIComponent(previewToken)}` : '';
+      let res: Response;
+      try { res = await fetch(`${CONTENT_API}/bodies?section=articles&ids=${chunk.join(',')}${token}`, { cache: 'no-store' }); }
+      catch { continue; }
+      if (!res.ok) continue;
+      const data = await res.json().catch(() => null) as { bodies?: Record<string, Article['content']> } | null;
+      if (!data || !data.bodies || !liveContent) continue;
+      let changed = false;
+      for (const a of liveContent.articles || []) {
+        const body = data.bodies[String(a.id)];
+        if (body !== undefined && a.content === undefined) { a.content = normaliseDashes(body); changed = true; }
+      }
+      if (changed) notifyContentChanged();
+    }
+  } finally {
+    todo.forEach((id) => bodiesInflight.delete(id));
+  }
+}
+/** Статьи живого списка, у которых текста пока нет (не доехал или запрос не удался). */
+function missingBodyIds(): string[] {
+  if (!liveContent || !liveContent.lite) return [];
+  return (liveContent.articles || []).filter((a) => a.content === undefined).map((a) => String(a.id));
+}
+/** Открытой статье нужен текст прямо сейчас: просим его отдельно, не дожидаясь очередного обновления. */
+export function ensureArticleBody(id: number | string): void {
+  const key = String(id);
+  if (missingBodyIds().includes(key)) void fetchArticleBodies([key]);
 }
 
 /**
@@ -804,13 +864,15 @@ export async function loadLiveContent(timeoutMs = 12000, lang?: string): Promise
      App.tsx. Без параметра сервер по-прежнему отдаёт всё целиком. */
   const code = String(lang || '').trim().toUpperCase();
   const api = contentApi();
-  const url = /^[A-Z]{2}$/.test(code) ? `${api}?lang=${code}` : api;
-  const etagKey = /^[A-Z]{2}$/.test(code) ? code : '*';
+  /* Английский (а сайт теперь английский) берём без текстов статей: 130 КБ вместо 710. Другие языки и Daily – как раньше. */
+  const lite = code === 'EN' && siteEdition() !== 'daily';
+  const url = /^[A-Z]{2}$/.test(code) ? `${api}?lang=${code}${lite ? '&lite=1' : ''}` : api;
+  const etagKey = /^[A-Z]{2}$/.test(code) ? code + (lite ? '-lite' : '') : '*';
   try {
     const known = liveContentEtags[etagKey];
     const headers = known ? { 'If-None-Match': known } : undefined;
     const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store', headers });
-    if (res.status === 304) return true;
+    if (res.status === 304) { const miss = missingBodyIds(); if (miss.length) void fetchArticleBodies(miss); return true; }
     if (!res.ok) return false;
     const json = await res.json();
     if (!json || typeof json !== 'object' || !json.translations || !Array.isArray(json.articles)) {

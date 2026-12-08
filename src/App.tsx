@@ -57,6 +57,7 @@ import {
   isMusicReview,
   itemReviewedType,
   loadLiveContent,
+  ensureArticleBody,
   subscribeContent,
   isDailySite,
   siteOrigin,
@@ -5089,6 +5090,8 @@ export default function App() {
         ? defaultContent.articles.find((article) => article.id === selectedArticleId) || null
         : null)
     : null;
+  // Список статей приходит без текстов (?lite=1): у открытой статьи, если текста ещё нет, просим его сразу.
+  useEffect(() => { if (selectedArticleId !== null) ensureArticleBody(selectedArticleId); }, [selectedArticleId, contentVersion]);
   const previewArticle = previewArticleId !== null
     ? articles.find((article) => article.id === previewArticleId)
       || (contentLoadAttempted
