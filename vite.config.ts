@@ -12,8 +12,23 @@ const mediaRatios = {
   },
 };
 
+/* В бандл не кладём переводы (localizedCollections): это 10 МБ из 16, а читателю нужен один язык из семи.
+   Сайт и так берёт свежий срез своего языка с API (/content?lang=XX), см. loadLiveContent. Итого главный
+   файл с ~4,6 МБ в gzip худеет до ~1,3 МБ, и первый заход из-за границы перестаёт ждать десятки секунд.
+   Файл site-content.json на диске не меняется: им пользуются генератор страниц и бот. */
+const slimContent = {
+  name: 'slim-content',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.split('?')[0].endsWith('/src/content/site-content.json')) return null;
+    const json = JSON.parse(code);
+    json.localizedCollections = {};
+    return { code: JSON.stringify(json), map: null };
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), mediaRatios],
+  plugins: [slimContent, react(), mediaRatios],
   base: '/',
   build: {
     rollupOptions: {
