@@ -79,6 +79,17 @@ function generateSlug(title) {
     .replace(/^-|-$/g, '');
 }
 
+/* Слаг хранится в записи (его ставит CMS при первом сохранении и больше не
+   меняет), а формула по заголовку остаётся запасной для записей без него. */
+function entrySlug(entry) {
+  const own = entry && entry.slug;
+  if (typeof own === 'string' && own.length <= 90 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(own)) return own;
+  return generateSlug((entry && entry.title) || '');
+}
+function slugOf(entry) {
+  return entrySlug(entry) || String(entry && entry.id);
+}
+
 function resolveImage(article) {
   const raw = article.imageUrl || article.imageSeed || '';
   if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('/')) {
@@ -273,7 +284,7 @@ function relatedLinks(current) {
   const picked = [...same, ...rest].slice(0, 6);
   if (!picked.length) return '';
   return `<h2>Read next</h2><ul>${picked.map((a) =>
-    `<li><a href="${originOf(a)}/article/${generateSlug(a.title)}/">${escapeHtml(a.title)}</a></li>`
+    `<li><a href="${originOf(a)}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a></li>`
   ).join('')}</ul>`;
 }
 
@@ -434,7 +445,7 @@ let template = indexHtml
   .replace(/\n\s*\n/g, '\n');
 
 for (const article of [...mainArticles, ...dailyArticles]) {
-  const slug = generateSlug(article.title);
+  const slug = slugOf(article);
   const pagesRoot = isDaily(article) ? join(distDir, 'daily') : distDir;
   const imageUrl = resolveImage(article);
   // Повний текст іде тільки в structured data (нижче, articleSchema.description);
@@ -577,7 +588,7 @@ const reviewPlainBody = (review) => Array.isArray(review.content)
   : String(review.content || '');
 
 for (const review of publicReviews) {
-  const slug = generateSlug(review.title || '');
+  const slug = entrySlug(review);
   const imageUrl = resolveImage(review);
   const summary = review.verdict || reviewPlainBody(review).slice(0, 200);
   const excerpt = escapeAttr(metaDescription(summary));
@@ -781,10 +792,10 @@ const team = (content.authors || []).filter((a) => a.showOnTeam && a.active !== 
   .sort((a, b) => (Number(a.teamOrder) || 999) - (Number(b.teamOrder) || 999));
 const manifesto = content.manifest?.EN || {};
 const articleLinks = mainArticles.map((a) =>
-  `<li><a href="${SITE_ORIGIN}/article/${generateSlug(a.title)}/">${escapeHtml(a.title)}</a>` +
+  `<li><a href="${SITE_ORIGIN}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a>` +
   `${a.excerpt ? `: ${escapeHtml(metaDescription(a.excerpt, 160))}` : ''}</li>`).join('\n');
 const reviewLinks = publicReviews.map((r) => {
-  const sl = generateSlug(r.title || '');
+  const sl = entrySlug(r);
   return `<li><a href="${SITE_ORIGIN}/review/${sl || r.id}/">${escapeHtml(r.title || '')}</a></li>`;
 }).join('\n');
 const sectionLinks = Object.entries(ROUTES)
@@ -922,8 +933,8 @@ const sitemapEntries = [
   // без нього відповідає 301. Карта з редиректами марно витрачає обхід
   // і світиться помилкою в Search Console.
   ...sitemapRoutes.map((route) => ({ loc: route ? `${SITE_ORIGIN}/${route}/` : `${SITE_ORIGIN}/`, priority: route ? '0.7' : '1.0', changefreq: route === 'articles' ? 'daily' : 'weekly', image: route ? '' : DEFAULT_IMAGE })),
-  ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${generateSlug(article.title)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
-  ...publicReviews.map((review) => ({ loc: `${SITE_ORIGIN}/review/${generateSlug(review.title || '') || review.id}/`, priority: '0.7', changefreq: 'monthly', lastmod: lastModified(review), images: imagesOf(review) })),
+  ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
+  ...publicReviews.map((review) => ({ loc: `${SITE_ORIGIN}/review/${slugOf(review)}/`, priority: '0.7', changefreq: 'monthly', lastmod: lastModified(review), images: imagesOf(review) })),
   ...STATIC_PAGES.map((page) => ({ loc: `${SITE_ORIGIN}/${page}/`, priority: page === 'app' ? '0.6' : '0.3', changefreq: 'yearly' })),
 ];
 const sitemapXml = sitemapDocument(sitemapEntries);
@@ -935,7 +946,7 @@ console.log(`Generated: /sitemap.xml (${sitemapEntries.length} URLs)`);
    читалки беруть матеріал цілком, і сторінка встигає розійтись раніше,
    ніж її обійде пошуковик. */
 const feedItemsFor = (list) => list.slice(0, 30).map((article) => {
-  const slug = generateSlug(article.title);
+  const slug = slugOf(article);
   const link = `${originOf(article)}/article/${slug}/`;
   const pub = publishedStamp(article);
   const body = articleParagraphs(article);
@@ -990,7 +1001,7 @@ console.log('Generated: IndexNow key + url list');
   const dailyDir = join(distDir, 'daily');
   mkdirSync(dailyDir, { recursive: true });
   const dailyLinks = dailyArticles.map((a) =>
-    `<li><a href="${DAILY_ORIGIN}/article/${generateSlug(a.title)}/">${escapeHtml(a.title)}</a>` +
+    `<li><a href="${DAILY_ORIGIN}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a>` +
     `${a.excerpt ? `: ${escapeHtml(String(a.excerpt).slice(0, 140))}` : ''}</li>`).join('\n');
   const dailySchema = {
     '@context': 'https://schema.org',
@@ -1070,7 +1081,7 @@ console.log('Generated: IndexNow key + url list');
     { loc: `${DAILY_ORIGIN}/articles/`, priority: '0.7', changefreq: 'daily' },
     { loc: `${DAILY_ORIGIN}/about/`, priority: '0.4', changefreq: 'monthly' },
     { loc: `${DAILY_ORIGIN}/manifest/`, priority: '0.3', changefreq: 'yearly' },
-    ...dailyArticles.map((article) => ({ loc: `${DAILY_ORIGIN}/article/${generateSlug(article.title)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
+    ...dailyArticles.map((article) => ({ loc: `${DAILY_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
   ];
   writeFileSync(join(dailyDir, 'sitemap.xml'), sitemapDocument(dailyEntries));
 
@@ -1112,7 +1123,7 @@ writeAiFiles({
       .map(([r, label]) => ({ label, url: `${SITE_ORIGIN}/${r}/`, description: /[\u0400-\u04FF]/.test(ROUTE_DESCRIPTIONS[r] || '') ? '' : ROUTE_DESCRIPTIONS[r] || '' })),
   },
   daily: { origin: DAILY_ORIGIN, name: DAILY_NAME, description: DAILY_META.description, articles: dailyArticles },
-  slugOf: (entry) => generateSlug(entry.title || '') || String(entry.id),
+  slugOf: (entry) => slugOf(entry),
   imageOrigin: SITE_ORIGIN,
 });
 

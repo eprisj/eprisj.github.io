@@ -97,6 +97,15 @@ function generateSlug(title: string): string {
     .replace(/^-|-$/g, '');
 }
 
+/* Слаг записи: хранимый (CMS ставит его при первом сохранении и не меняет),
+   иначе прежняя формула по заголовку. Один адрес на статью, даже если
+   заголовок потом правили. */
+function entrySlug(entry: { slug?: string; title?: string }): string {
+  const own = entry.slug;
+  if (typeof own === 'string' && own.length <= 90 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(own)) return own;
+  return generateSlug(entry.title || '');
+}
+
 function ImageLightbox({ src, alt, title, description, onClose }: { src: string; alt: string; title?: string; description?: string; onClose: () => void }) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -4385,8 +4394,14 @@ function buildSlugMap(): Map<string, number> {
   const allArticles = getContentForLanguage(DEFAULT_LANGUAGE).articles;
   const map = new Map<string, number>();
   for (const a of allArticles) {
-    map.set(generateSlug(a.title), a.id);
+    const slug = entrySlug(a);
+    if (slug) map.set(slug, a.id);
     map.set(String(a.id), a.id);
+  }
+  // Прежний адрес по заголовку остаётся рабочей ссылкой, если слаг уже другой.
+  for (const a of allArticles) {
+    const legacy = generateSlug(a.title || '');
+    if (legacy && !map.has(legacy)) map.set(legacy, a.id);
   }
   return map;
 }
@@ -4395,7 +4410,7 @@ const SLUG_MAP = buildSlugMap();
 
 function getSlugForArticle(article: Article): string {
   const canonical = getContentForLanguage(DEFAULT_LANGUAGE).articles.find((a) => a.id === article.id);
-  return generateSlug(canonical?.title || article.title);
+  return entrySlug(canonical || article) || String(article.id);
 }
 
 // Reviews used bare numeric URLs (/review/1) while articles have had readable
@@ -4405,9 +4420,13 @@ function getSlugForArticle(article: Article): string {
 function buildReviewSlugMap(): Map<string, number> {
   const map = new Map<string, number>();
   for (const r of getContentForLanguage(DEFAULT_LANGUAGE).reviews) {
-    const slug = generateSlug(r.title || '');
+    const slug = entrySlug(r);
     if (slug) map.set(slug, r.id);
     map.set(String(r.id), r.id);
+  }
+  for (const r of getContentForLanguage(DEFAULT_LANGUAGE).reviews) {
+    const legacy = generateSlug(r.title || '');
+    if (legacy && !map.has(legacy)) map.set(legacy, r.id);
   }
   return map;
 }
@@ -4416,7 +4435,7 @@ const REVIEW_SLUG_MAP = buildReviewSlugMap();
 
 function getSlugForReview(review: Review): string {
   const canonical = getContentForLanguage(DEFAULT_LANGUAGE).reviews.find((r) => r.id === review.id);
-  return generateSlug(canonical?.title || review.title || '') || String(review.id);
+  return entrySlug(canonical || review) || String(review.id);
 }
 
 // Gallery items and full Articles have no shared id/slug field – some Gallery
@@ -5443,13 +5462,13 @@ export default function App() {
     ? findArticleInOtherEdition((a) => {
       if (selectedArticleId !== null) return Number(a.id) === Number(selectedArticleId);
       const m = window.location.pathname.match(/^\/article\/([^/]+)\/?$/);
-      return Boolean(m) && generateSlug(a.title) === decodeURIComponent(m![1]);
+      return Boolean(m) && (entrySlug(a) === decodeURIComponent(m![1]) || generateSlug(a.title) === decodeURIComponent(m![1]));
     })
     : null;
   useEffect(() => {
     if (!articleInOtherEdition) return;
     const target = EDITION_ORIGIN[articleEdition(articleInOtherEdition)];
-    window.location.replace(`${target}/article/${generateSlug(articleInOtherEdition.title)}${window.location.search}`);
+    window.location.replace(`${target}/article/${entrySlug(articleInOtherEdition) || articleInOtherEdition.id}${window.location.search}`);
   }, [articleInOtherEdition]);
 
   const routeKey = activeSearch ? `search-${activeSearch}` : activeTab;

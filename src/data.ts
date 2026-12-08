@@ -195,6 +195,7 @@ export interface Author {
 }
 
 export interface Article {
+  slug?: string;
   id: number;
   title: string;
   author: string;
@@ -322,6 +323,7 @@ export interface Article {
 }
 
 export interface Review {
+  slug?: string;
   id: number;
   title: string;
   subject: string;
