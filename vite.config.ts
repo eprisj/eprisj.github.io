@@ -14,7 +14,7 @@ const mediaRatios = {
 
 /* В бандл не кладём переводы (localizedCollections): это 10 МБ из 16, а читателю нужен один язык из семи.
    Сайт и так берёт свежий срез своего языка с API (/content?lang=XX), см. loadLiveContent. Итого главный
-   файл с ~4,6 МБ в gzip худеет до ~1,3 МБ, и первый заход из-за границы перестаёт ждать десятки секунд.
+   файл с ~4,6 МБ в gzip худеет до ~0,9 МБ, и первый заход из-за границы перестаёт ждать десятки секунд.
    Файл site-content.json на диске не меняется: им пользуются генератор страниц и бот. */
 const slimContent = {
   name: 'slim-content',
@@ -22,7 +22,17 @@ const slimContent = {
   transform(code: string, id: string) {
     if (!id.split('?')[0].endsWith('/src/content/site-content.json')) return null;
     const json = JSON.parse(code);
-    json.localizedCollections = {};
+    /* Остаются только статьи, у которых язык виден читателю (LANG_SWITCH_ARTICLES в App.tsx: 93 на испанском,
+       109 на украинском и итальянском): ссылка на итальянское интервью должна открываться сразу на итальянском,
+       а не ждать срез по медленной сети. Остальным языкам бандл не нужен: сайт английский (ENGLISH_ONLY). */
+    const keep: Record<string, number[]> = { ES: [93], UA: [109], IT: [109] };
+    const slim: Record<string, { items: unknown[]; articles: unknown[]; reviews: unknown[]; libraryItems: unknown[] }> = {};
+    for (const [lang, ids] of Object.entries(keep)) {
+      const bucket = json.localizedCollections?.[lang];
+      if (!bucket) continue;
+      slim[lang] = { items: [], reviews: [], libraryItems: [], articles: (bucket.articles || []).filter((a: { id: number }) => ids.includes(Number(a.id))) };
+    }
+    json.localizedCollections = slim;
     return { code: JSON.stringify(json), map: null };
   },
 };
