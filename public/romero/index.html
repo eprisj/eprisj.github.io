@@ -65,13 +65,13 @@ dialog.one .pg img{animation:pin .35s ease-out}@keyframes pin{from{opacity:0;tra
 <header><a class="logo" href="/" aria-label="EPRIS Journal">EPRIS</a></header>
 <main>
 <section class="hero">
-<button class="cover" type="button" data-p="1" aria-label="Abrir el número"><img width="1190" height="1684" src="pages/es-01.webp?v=5" alt="Portada del número especial EPRIS dedicado a Miguel Ángel Romero: Una caja de milagros, cajas de hierro con figuras de Miguel Ángel Romero"></button>
+<button class="cover" type="button" data-p="1" aria-label="Abrir el número"><img width="1190" height="1684" src="pages/es-01.webp?v=6" alt="Portada del número especial EPRIS dedicado a Miguel Ángel Romero: Una caja de milagros, cajas de hierro con figuras de Miguel Ángel Romero"></button>
 <div>
 <h1><span class="si">Número especial</span> Miguel Ángel<br>Romero</h1>
 <p class="sub">Esculpir lo inefable. Escultor, Barcelona y Santo Domingo</p>
 <div class="t"><p>Sus figuras se asoman desde cajas de hierro, esperan al borde de trampolines que no llevan a ninguna parte, entornan los ojos para mirar hacia dentro.</p><p>En este número, el escultor nacido en Barcelona habla del taller de su abuelo ebanista, de cómo llegó a la escultura casi al final de la carrera, de los trampolines como lugar de tránsito, del teatro silencioso de «Una caja de milagros» y del niño que ya no juega. Sus respuestas se publican tal como las escribió, en español.</p></div>
 <div class="btns"><button class="btn d" type="button" data-p="1"><b style="font-weight:500">Hojear</b></button>
-<a class="btn" href="miguel-angel-romero-epris-es.pdf?v=5" download>PDF <span>24 páginas, 5 MB</span></a></div>
+<a class="btn" href="miguel-angel-romero-epris-es.pdf?v=6" download>PDF <span>24 páginas, 5 MB</span></a></div>
 <p class="s">Entrevista de Maria Ivanova. Diciembre de 2026</p>
 </div></section>
 <section class="in"><h2>En este número</h2><div class="grid" id="g"></div></section>
@@ -83,9 +83,9 @@ dialog.one .pg img{animation:pin .35s ease-out}@keyframes pin{from{opacity:0;tra
 <script>
 (function(){
 var N=24,L='es',p=1,$=function(i){return document.getElementById(i)},d=$('d'),two=matchMedia('(min-width:760px) and (orientation:landscape)');
-var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=5'};
+var z=function(n){return('0'+n).slice(-2)},src=function(n,s){return'pages/'+L+'-'+z(n)+(s?'-s':'')+'.webp?v=6'};
 function grid(){var h='';[2,4,6,8,10,12,14,16,18,20,22].forEach(function(n){h+='<button class="sp" type="button" data-p="'+n+'" aria-label="'+('Páginas ')+n+'-'+(n+1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n,1)+'"><img loading="lazy" width="560" height="792" alt="" src="'+src(n+1,1)+'"></button>'});$('g').innerHTML=h}
-var i=0,busy=0,rm=matchMedia('(prefers-reduced-motion:reduce)'),big=function(n){return'pages/'+L+'-'+z(n)+'-l.webp?v=5'};
+var i=0,busy=0,rm=matchMedia('(prefers-reduced-motion:reduce)'),big=function(n){return'pages/'+L+'-'+z(n)+'-l.webp?v=6'};
 var S=[[0,1]];for(var k=1;k<N/2;k++)S.push([2*k,2*k+1]);S.push([N,0]);
 function lastIdx(){return two.matches?S.length-1:N-1}
 function pageOf(n){return two.matches?(n==1?0:n==N?S.length-1:Math.floor(n/2)):n-1}
