@@ -58,6 +58,7 @@ import {
   itemReviewedType,
   loadLiveContent,
   ensureArticleBody,
+  ensureAllArticleBodies,
   subscribeContent,
   isDailySite,
   siteOrigin,
@@ -2995,6 +2996,11 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
           </header>
 
           <div className="prose prose-lg prose-stone mx-auto font-serif text-[rgb(var(--c-accent-rgb)_/_0.8)]">
+            {article.content === undefined && (
+              <div aria-busy="true" aria-label="Loading" className="space-y-4 animate-pulse">
+                {[92, 100, 85, 96, 70].map((w, i) => <div key={i} className="h-4 rounded bg-black/10" style={{ width: `${w}%` }} />)}
+              </div>
+            )}
             {article.content?.map((block, index) => {
               /* Каждый блок под собственной защитой: один битый блок раньше
                  обрушивал весь материал, и читатель не видел ни текста, ни
@@ -5092,6 +5098,8 @@ export default function App() {
     : null;
   // Список статей приходит без текстов (?lite=1): у открытой статьи, если текста ещё нет, просим его сразу.
   useEffect(() => { if (selectedArticleId !== null) ensureArticleBody(selectedArticleId); }, [selectedArticleId, contentVersion]);
+  // Поиск ищет и по текстам статей, а в бандле их нет: при поиске добираем.
+  useEffect(() => { if (activeSearch) ensureAllArticleBodies(); }, [activeSearch]);
   const previewArticle = previewArticleId !== null
     ? articles.find((article) => article.id === previewArticleId)
       || (contentLoadAttempted

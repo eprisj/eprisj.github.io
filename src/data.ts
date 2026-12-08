@@ -777,7 +777,7 @@ export function applyLiveContent(json: SiteContent): void {
     return;
   }
   const previous = liveContent || content;
-  const pendingBodies = json.lite ? restoreArticleBodies(json, previous) : [];
+  if (json.lite) restoreArticleBodies(json, previous);
   const merged: SiteContent = { ...json };
   merged.localizedCollections = {
     ...(previous.localizedCollections || {}),
@@ -789,26 +789,22 @@ export function applyLiveContent(json: SiteContent): void {
   }
   liveContent = merged;
   notifyContentChanged();
-  if (pendingBodies.length) void fetchArticleBodies(pendingBodies);
 }
 
 /* ЛЁГКИЙ СРЕЗ БЕЗ ТЕКСТОВ СТАТЕЙ.
 
    /content?lang=EN&lite=1 отдаёт список статей без `content`: 1,8 МБ из 2,2 МБ английского среза (130 КБ в gzip
    вместо 710). Тексты, которые не менялись с последней сборки, берём из неё же (или из уже загруженного):
-   совпадают id и updatedAt – значит, это тот же текст. Изменённые и новые добираем отдельным запросом
-   /content/bodies, пачками, сразу после списка; читатель открывает статью уже с текстом, а не ждёт его. */
-function restoreArticleBodies(json: SiteContent, previous: SiteContent): string[] {
+   совпадают id и updatedAt – значит, это тот же текст. Остальные (а сам бандл тоже без текстов) добираем отдельным запросом
+   /content/bodies: когда статью открывают и когда пользуются поиском. */
+function restoreArticleBodies(json: SiteContent, previous: SiteContent): void {
   const old = new Map<string, Article>();
   for (const a of previous.articles || []) old.set(String(a.id), a);
-  const pending: string[] = [];
   for (const a of json.articles || []) {
     if (a.content !== undefined) continue;
     const o = old.get(String(a.id));
     if (o && o.content !== undefined && (o.updatedAt || '') === (a.updatedAt || '')) a.content = o.content;
-    else pending.push(String(a.id));
   }
-  return pending;
 }
 
 const bodiesInflight = new Set<string>();
@@ -842,6 +838,11 @@ function missingBodyIds(): string[] {
   if (!liveContent || !liveContent.lite) return [];
   return (liveContent.articles || []).filter((a) => a.content === undefined).map((a) => String(a.id));
 }
+/** Поиск ищет и по текстам: когда им пользуются, добираем недостающие (один раз, ~600 КБ в gzip). */
+export function ensureAllArticleBodies(): void {
+  const miss = missingBodyIds();
+  if (miss.length) void fetchArticleBodies(miss);
+}
 /** Открытой статье нужен текст прямо сейчас: просим его отдельно, не дожидаясь очередного обновления. */
 export function ensureArticleBody(id: number | string): void {
   const key = String(id);
@@ -872,7 +873,7 @@ export async function loadLiveContent(timeoutMs = 12000, lang?: string): Promise
     const known = liveContentEtags[etagKey];
     const headers = known ? { 'If-None-Match': known } : undefined;
     const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store', headers });
-    if (res.status === 304) { const miss = missingBodyIds(); if (miss.length) void fetchArticleBodies(miss); return true; }
+    if (res.status === 304) return true;
     if (!res.ok) return false;
     const json = await res.json();
     if (!json || typeof json !== 'object' || !json.translations || !Array.isArray(json.articles)) {

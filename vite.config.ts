@@ -33,6 +33,10 @@ const slimContent = {
       slim[lang] = { items: [], reviews: [], libraryItems: [], articles: (bucket.articles || []).filter((a: { id: number }) => ids.includes(Number(a.id))) };
     }
     json.localizedCollections = slim;
+    /* Тексты статей тоже не в бандле: это ещё ~600 КБ в gzip. Сайт берёт их с API, когда статью открывают или ищут
+       (ensureArticleBody / ensureAllArticleBodies в data.ts). Остаются тексты статей с языковым исключением. */
+    const keepBody = new Set<number>([93, 109]);
+    for (const a of json.articles || []) if (!keepBody.has(Number(a.id))) delete a.content;
     return { code: JSON.stringify(json), map: null };
   },
 };
