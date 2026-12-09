@@ -17,7 +17,7 @@
          Cousine for headings, Nunito for text (since 09.11.2026). -->
     <link rel="stylesheet" href="./styles.css?v=7.23" />
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
-    <link rel="stylesheet" href="./site-look.css?v=3.43" />
+    <link rel="stylesheet" href="./site-look.css?v=3.44" />
     <script>
       if (localStorage.getItem('epris_theme') === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
@@ -414,7 +414,7 @@
               <div class="card">
                 <div class="dash-section-head">
                   <h2 class="card-title" style="margin:0">История выпусков</h2>
-                  <button class="btn btn-sm" type="button" onclick="document.querySelector('[data-tab=issues]').click()">Конструктор →</button>
+                  <button class="btn btn-sm" type="button" onclick="document.querySelector('[data-tab=issues]').click()">Выпуски →</button>
                 </div>
                 <p class="card-desc">Все номера журнала с их статусами.</p>
                 <div id="dashIssueTimeline" class="dash-issue-timeline"><p class="dash-empty-hint">Загрузите контент.</p></div>
@@ -1003,10 +1003,6 @@
                     <label class="checkbox-label" for="autoLoadOnStart"><input id="autoLoadOnStart" type="checkbox" checked />Автозагрузка при открытии</label>
                   </div>
                 </div>
-                <div class="card">
-                  <h2 class="card-title">Информация о репозитории</h2>
-                  <div id="repoSummary" class="repo-summary"></div>
-                </div>
               </div>
               <div class="settings-row settings-row-workbench">
                 <section class="card settings-card" aria-labelledby="workSafetyTitle">
@@ -1111,12 +1107,10 @@
                   </div>
                 </div>
                 <div class="upload-results">
-                  <label class="full"><span class="field-label">Быстрый URL (работает сразу)</span><input id="uploadedImageUrl" readonly placeholder="После загрузки..." /></label>
-                  <label class="full"><span class="field-label">URL сайта (после деплоя)</span><input id="uploadedImagePagesUrl" readonly placeholder="После деплоя..." /></label>
+                  <label class="full"><span class="field-label">Ссылка на фото</span><input id="uploadedImageUrl" readonly placeholder="После загрузки..." /></label>
                 </div>
                 <div class="upload-action-row">
-                  <button id="useUploadedUrlBtn" class="btn" type="button">Подставить быстрый</button>
-                  <button id="useUploadedPagesUrlBtn" class="btn" type="button">Подставить сайт</button>
+                  <button id="useUploadedUrlBtn" class="btn" type="button">Подставить в запись</button>
                   <button id="copyUploadedUrlBtn" class="btn" type="button">Скопировать URL</button>
                 </div>
                 <p id="uploadHint" class="upload-hint">Файл загружается в папку из настроек.</p>
@@ -1635,7 +1629,7 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.12" type="module"></script>
+    <script src="./app.js?v=7.13" type="module"></script>
     <script>
       // Tab switching + page title update
       document.addEventListener('DOMContentLoaded', function () {
