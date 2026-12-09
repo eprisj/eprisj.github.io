@@ -498,3 +498,5 @@ code, kbd, pre { font-family: var(--font-display); }
   #tab-forms .forms-field-tools .btn { min-height: 44px; min-width: 44px; width: 44px; }
   #tab-forms .forms-field-body { padding-left: 8px; }
 }
+#tab-forms .forms-editor, #tab-forms .forms-editor > *, #tab-forms .forms-editor-row, #tab-forms .forms-editor-row > * { min-width: 0; max-width: 100%; }
+#tab-forms .forms-editor :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
