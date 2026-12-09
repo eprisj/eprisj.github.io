@@ -695,3 +695,9 @@ code, kbd, pre { font-family: var(--font-display); }
   .author-role { display: none; }
   .author-del { opacity: 1; }
 }
+
+/* No «saved only in the browser» strip, no status chips except errors. */
+.unpublished-banner { display: none !important; }
+body:has(.unpublished-banner.is-visible) { padding-top: 0 !important; }
+#editorState, .editor-state { display: none !important; }
+#status:not(.error) { display: none !important; }

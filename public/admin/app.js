@@ -1410,9 +1410,13 @@ function bindEvents() {
     });
   }
 
+  let editorInputTimer = null;
+  let editorStatsTimer = null;
   editor.addEventListener('input', () => {
-    updateStatsFromEditor();
-    updateEditorState();
+    clearTimeout(editorInputTimer);
+    editorInputTimer = setTimeout(updateEditorState, 150);
+    clearTimeout(editorStatsTimer);
+    editorStatsTimer = setTimeout(updateStatsFromEditor, 1200);
     scheduleDraftSave();
     scheduleVisualRefresh();
     queueMonitoringChecks(350, 'local');
@@ -1582,20 +1586,6 @@ function publishUnpublishedChanges() {
   if (typeof saveToGitHub === 'function') saveToGitHub();
 }
 
-function ensurePublishBanner() {
-  let banner = document.getElementById('unpublishedBanner');
-  if (banner) return banner;
-  banner = document.createElement('div');
-  banner.id = 'unpublishedBanner';
-  banner.className = 'unpublished-banner';
-  banner.innerHTML = '<span class="unpublished-dot"></span>'
-    + '<span class="unpublished-text">Изменения сохранены только в браузере. На сайте их пока нет.</span>'
-    + '<button type="button" class="btn btn-primary btn-sm" id="unpublishedPublish">Опубликовать</button>';
-  document.body.appendChild(banner);
-  banner.querySelector('#unpublishedPublish').addEventListener('click', publishUnpublishedChanges);
-  return banner;
-}
-
 function updateEditorState() {
   editorStateEl.className = 'editor-state';
   const dirty = isEditorDirty();
@@ -1610,7 +1600,6 @@ function updateEditorState() {
     editorStateEl.textContent = 'Всё сохранено';
     editorStateEl.title = 'Локальных изменений нет: редактор и сервер совпадают.';
   }
-  ensurePublishBanner().classList.toggle('is-visible', dirty);
   updateLastSyncedBadge();
 }
 
@@ -4606,6 +4595,7 @@ function setStatus(type, message, options = {}) {
 
 // ===== TOAST NOTIFICATIONS =====
 function showToast(type, text, duration = 4000) {
+  if (type !== 'error' && type !== 'warn') return;
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
   const icons = { success: '\u2713', error: '\u2717', info: '\u2139' };
@@ -14828,7 +14818,7 @@ function bindStudioMediaActions() {
     if (badge) badge.textContent = prefs.enabled ? `Автообновление · ${prefs.interval}с` : 'Автообновление выключено';
     if (!prefs.enabled) return;
     homepageRefreshTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') refreshHomepageFromVps({ silent: true });
+      if (document.visibilityState === 'visible' && document.getElementById('tab-homepage')?.classList.contains('active')) refreshHomepageFromVps({ silent: true });
     }, prefs.interval * 1000);
   }
 
@@ -23810,8 +23800,8 @@ document.addEventListener('click', (event) => {
   saveBtn?.addEventListener('click', () => recordVersion('Перед общим сохранением'), true);
   [visualSectionSelect, visualLangSelect, visualEntrySelect].forEach(el => el?.addEventListener('change', () => { setTimeout(() => { renderEntryHistory(); renderEditorialQueue(); }, 0); }));
   setInterval(() => {
-    const data = parseEditorJsonSafe();
-    const hash = data ? `${visualSectionSelect.value}:${visualLangSelect.value}:${visualEntrySelect.value}:${editor.value.length}:${queueList.childElementCount}` : 'empty';
+    if (document.hidden) return;
+    const hash = editor.value ? `${visualSectionSelect.value}:${visualLangSelect.value}:${visualEntrySelect.value}:${editor.value.length}:${queueList.childElementCount}` : 'empty';
     if (hash !== lastWorkbenchHash) { lastWorkbenchHash = hash; renderEditorialQueue(); renderEntryHistory(); }
   }, 1200);
   renderEditorialQueue();
