@@ -682,7 +682,6 @@ const ROUTES = {
   museum: 'EPRIS Museum',
   vitrine: 'EPRIS Museum',
   futuroshock: 'EPRIS Museum',
-  stage: 'Stage, a scene-building tool by EPRIS Bureau',
   codex: 'Как работать с машиной · мануал редакции',
   expertise: 'Машина в искусствоведческой экспертизе · курс',
   book: 'Sunset of the Midnight Sun · a novel by Vyacheslav Munister',

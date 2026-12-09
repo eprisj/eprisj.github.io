@@ -14,7 +14,6 @@ const CollaborationPage = lazy(() => import('./pages/CollaborationPage').then((m
 const CodexPage = lazy(() => import('./codex/CodexPage').then((m) => ({ default: m.CodexPage })));
 const ExpertisePage = lazy(() => import('./expertise/ExpertisePage').then((m) => ({ default: m.ExpertisePage })));
 const SunsetPage = lazy(() => import('./book/SunsetPage').then((m) => ({ default: m.SunsetPage })));
-const StagePage = lazy(() => import('./stage/StagePage').then((m) => ({ default: m.StagePage })));
 import { ratioOf, rememberRatio } from './lib/mediaRatio';
 const FormPage = lazy(() => import('./pages/FormPage').then((m) => ({ default: m.FormPage })));
 import {
@@ -4903,10 +4902,10 @@ export default function App() {
     }
     return <Suspense fallback={<div className="min-h-screen bg-[#f5f0ea]" />}><CollaborationPage /></Suspense>;
   }
-  /* Showcase, Bureau and Design were taken off the site on 09.12.2026: their
+  /* Showcase, Bureau, Stage and Design were taken off the site on 09.12.2026: their
      old addresses go to the front page (nginx answers 301 first; this covers
      a SPA fallback or a cached shell). */
-  if (/^\/(?:bureau|showcase|works|set|design)(?:\/.*)?$/i.test(window.location.pathname)) {
+  if (/^\/(?:bureau|showcase|works|set|design|stage)(?:\/.*)?$/i.test(window.location.pathname)) {
     window.location.replace('/');
     return null;
   }
@@ -4928,9 +4927,6 @@ export default function App() {
       window.history.replaceState(null, '', '/book');
     }
     return <Suspense fallback={<div className="min-h-screen bg-[#f5f0ea]" />}><SunsetPage /></Suspense>;
-  }
-  if (/^\/stage\/?$/.test(window.location.pathname)) {
-    return <Suspense fallback={<div className="min-h-screen bg-[#1a0b10]" />}><StagePage /></Suspense>;
   }
   const initialRoute = parsePath(window.location.pathname, window.location.search);
   const [activeTab, setActiveTab] = useState(initialRoute.tab || 'gallery');
