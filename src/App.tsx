@@ -11,8 +11,6 @@ const PodcastsPage = lazy(() => import('./pages/PodcastsPage').then((m) => ({ de
 const PassportPage = lazy(() => import('./pages/passport/PassportPage').then((m) => ({ default: m.PassportPage })));
 const DesignPage = lazy(() => import('./design/DesignPage').then((m) => ({ default: m.DesignPage })));
 const CollaborationPage = lazy(() => import('./pages/CollaborationPage').then((m) => ({ default: m.CollaborationPage })));
-const ShowcasePage = lazy(() => import('./showcase/ShowcasePage').then((m) => ({ default: m.ShowcasePage })));
-const BureauPage = lazy(() => import('./showcase/BureauPage').then((m) => ({ default: m.BureauPage })));
 const CodexPage = lazy(() => import('./codex/CodexPage').then((m) => ({ default: m.CodexPage })));
 const ExpertisePage = lazy(() => import('./expertise/ExpertisePage').then((m) => ({ default: m.ExpertisePage })));
 const SunsetPage = lazy(() => import('./book/SunsetPage').then((m) => ({ default: m.SunsetPage })));
@@ -4905,10 +4903,12 @@ export default function App() {
     }
     return <Suspense fallback={<div className="min-h-screen bg-[#f5f0ea]" />}><CollaborationPage /></Suspense>;
   }
-  /* Бюро – і список, і окремий розбір. Глибокі адреси віддає SPA-заглушка
-     404.html, тож посилання на конкретний розбір працює напряму. */
-  if (/^\/bureau(?:\/[^/]+)?\/?$/.test(window.location.pathname)) {
-    return <Suspense fallback={<div className="min-h-screen bg-[#1a0b10]" />}><BureauPage /></Suspense>;
+  /* Showcase, Bureau and Design were taken off the site on 09.12.2026: their
+     old addresses go to the front page (nginx answers 301 first; this covers
+     a SPA fallback or a cached shell). */
+  if (/^\/(?:bureau|showcase|works|set|design)(?:\/.*)?$/i.test(window.location.pathname)) {
+    window.location.replace('/');
+    return null;
   }
   /* Кодекс – и оглавление, и отдельная статья по своему адресу. Глубокие
      адреса отдаёт SPA-заглушка 404.html, поэтому ссылка на статью работает
@@ -4931,12 +4931,6 @@ export default function App() {
   }
   if (/^\/stage\/?$/.test(window.location.pathname)) {
     return <Suspense fallback={<div className="min-h-screen bg-[#1a0b10]" />}><StagePage /></Suspense>;
-  }
-  if (/^\/(?:showcase|works|set)\/?$/.test(window.location.pathname)) {
-    if (!/^\/showcase\/?$/.test(window.location.pathname)) {
-      window.history.replaceState(null, '', '/showcase');
-    }
-    return <Suspense fallback={<div className="min-h-screen bg-[#f5f0ea]" />}><ShowcasePage /></Suspense>;
   }
   const initialRoute = parsePath(window.location.pathname, window.location.search);
   const [activeTab, setActiveTab] = useState(initialRoute.tab || 'gallery');

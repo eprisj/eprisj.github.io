@@ -674,19 +674,14 @@ const ROUTES = {
   manifest: 'Manifesto',
   studio: 'Studio',
   issue: 'The Temperature of Time · Autumn 2026',
-  design: 'Design',
   radio: 'Radio',
   podcasts: 'Podcasts',
   collaboation: 'Collaboration Registry',
   collaboration: 'Collaboration Registry',
   collab: 'Collaboration Registry',
-  bureau: 'Bureau, how the work is put together',
   museum: 'EPRIS Museum',
   vitrine: 'EPRIS Museum',
   futuroshock: 'EPRIS Museum',
-  showcase: 'Showcase, Set Design & Conceptual Art',
-  works: 'Showcase, Set Design & Conceptual Art',
-  set: 'Showcase, Set Design & Conceptual Art',
   stage: 'Stage, a scene-building tool by EPRIS Bureau',
   codex: 'Как работать с машиной · мануал редакции',
   expertise: 'Машина в искусствоведческой экспертизе · курс',
@@ -742,7 +737,7 @@ const ROUTE_DESCRIPTIONS = {
 };
 
 // Aliases that must not compete with their canonical route in search results.
-const ALIAS_ROUTES = { collaboation: 'collaboration', collab: 'collaboration', works: 'showcase', set: 'showcase', futuroshock: 'museum', vitrine: 'museum', sunsetofthemidnightsun: 'book' };
+const ALIAS_ROUTES = { collaboation: 'collaboration', collab: 'collaboration', futuroshock: 'museum', vitrine: 'museum', sunsetofthemidnightsun: 'book' };
 
 function routeHead(route, label) {
   const canonicalRoute = ALIAS_ROUTES[route] || route;
