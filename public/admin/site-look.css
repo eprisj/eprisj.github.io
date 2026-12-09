@@ -915,3 +915,41 @@ html body #tab-content .toolbar-buttons { border: 0 !important; background: none
   #tab-content .toolbar-publication-summary { flex: 1 0 100%; margin-right: 0; }
   html body :is(#tab-settings, #tab-upload, #tab-manifest, #tab-appaccess, #tab-issues, #tab-authors, #tab-crm, #tab-forms) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { max-width: 520px !important; }
 }
+
+/* ── Quiet chrome: no sync chip, no live badge, no reach chip ──────────── */
+#lastSynced, .wys-live-badge, #visualEntryReach { display: none !important; }
+
+/* ── Visibility switches: a dot and a word, no boxes ───────────────────── */
+html body #tab-visibility .visibility-switch {
+  min-width: 0; min-height: 36px; padding: 0 10px 0 0; border: 0 !important; background: none !important;
+  color: var(--text-muted); font: 500 13px/1 var(--font-body); letter-spacing: 0; text-transform: none;
+}
+html body #tab-visibility .visibility-switch.is-on { color: var(--text); }
+html body #tab-visibility .visibility-switch:hover { color: var(--text); }
+#tab-visibility .visibility-switch-dot { width: 16px; height: 16px; }
+#tab-visibility .visibility-switch-dot::after { width: 6px; height: 6px; }
+
+/* ── Article order: flat rows, controls appear on hover ────────────────── */
+@media (min-width: 901px) {
+  html body #tab-order .order-row {
+    border: 0 !important; border-bottom: 1px solid var(--ep-line, rgba(0,0,0,.1)) !important; background: none !important; box-shadow: none !important;
+    grid-template-columns: auto 1.9rem auto auto 56px minmax(9rem, 1fr) auto auto auto;
+  }
+  #tab-order .order-handle { display: none !important; }
+  #tab-order .order-row:not(:hover):not(:focus-within) :is(.order-check, .order-move-btn, .order-pin, .order-expand) { opacity: 0; }
+  #tab-order .order-row :is(.order-check, .order-move-btn, .order-pin, .order-expand) { transition: opacity .12s; }
+  html body #tab-order .order-preview-tabs { border: 0 !important; background: none !important; padding: 0; }
+  html body #tab-order .order-preview-cards > * { border: 0 !important; border-bottom: 1px solid var(--ep-line, rgba(0,0,0,.1)) !important; background: none !important; }
+}
+@media (min-width: 901px) and (max-width: 1080px) {
+  html body #tab-order .order-row { grid-template-columns: auto 1.9rem auto auto minmax(8rem, 1fr) auto auto auto; }
+}
+
+/* ── Visibility rows and summary flat; issue pipeline explainer gone ───── */
+html body #tab-visibility :is(.visibility-section-row, .visibility-entity-row, .visibility-summary-card) {
+  border: 0 !important; border-bottom: 1px solid var(--ep-line, rgba(0,0,0,.1)) !important; background: none !important; box-shadow: none !important;
+}
+html body #tab-visibility .visibility-summary-card { border-bottom: 0 !important; padding-left: 0; }
+html body #tab-visibility .visibility-entity-tab { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--text-muted); padding-left: 0; }
+html body #tab-visibility .visibility-entity-tab:is(.is-active, [aria-selected="true"]) { color: var(--text); text-decoration: underline; text-underline-offset: 6px; }
+#tab-issues :is(.issue-pipeline, .issue-publication-destination) { display: none !important; }
