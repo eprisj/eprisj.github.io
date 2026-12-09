@@ -573,3 +573,36 @@ code, kbd, pre { font-family: var(--font-display); }
   #tab-forms .forms-row .forms-list-top em { margin-right: 0; }
   #tab-forms .forms-row:hover .forms-list-top em { visibility: visible; }
 }
+
+/* ── App access: logins and readers as a ruled register ── */
+#tab-appaccess .auth-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; margin: 18px 0; border: 1px solid var(--line); }
+#tab-appaccess .auth-pill { border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 14px 16px; gap: 4px; min-width: 0; }
+#tab-appaccess .auth-pill:last-child { border-right: 0; }
+#tab-appaccess .auth-pill b { font: 400 1.6rem/1.1 var(--font-display); }
+#tab-appaccess .auth-pill span { font: var(--ep-label); text-transform: uppercase; letter-spacing: .18em; color: var(--text-faint); opacity: 1; }
+#tab-appaccess .auth-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+#tab-appaccess .auth-tabs .btn.is-active { background: #111; border-color: #111; color: #fff; }
+#tab-appaccess .auth-table { border-top: 1px solid var(--text); }
+#tab-appaccess .auth-row {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) 150px; gap: 18px; align-items: center;
+  padding: 13px 4px; border-top: 0; border-bottom: 1px solid var(--line);
+}
+#tab-appaccess .auth-row:hover { background: var(--bg-soft); }
+#tab-appaccess .auth-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#tab-appaccess .auth-who b { font: 400 14px/1.3 var(--font-display); }
+#tab-appaccess .auth-who span { font: 400 12.5px/1.3 var(--font-body); color: var(--text-faint); opacity: 1; }
+#tab-appaccess .auth-meta { font: 400 13px/1.4 var(--font-body); color: var(--text-muted); opacity: 1; }
+#tab-appaccess .auth-when { font: 400 12.5px/1.3 var(--font-body); color: var(--text-faint); opacity: 1; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#tab-appaccess .auth-tag {
+  display: inline-block; margin-right: 6px; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: var(--ep-pill);
+  font: 600 9.5px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted);
+}
+#tab-appaccess .auth-tag.ok { background: #111; border-color: #111; color: #fff; }
+#tab-appaccess .auth-tag.wait { border-color: #111; color: #111; }
+#tab-appaccess .auth-tag.bad { border-color: #b3261e; color: #b3261e; }
+#tab-appaccess .access-h { font: var(--ep-label); letter-spacing: .2em; color: var(--text-faint); }
+@media (max-width: 720px) {
+  #tab-appaccess .auth-row { grid-template-columns: 1fr; gap: 4px; }
+  #tab-appaccess .auth-when { text-align: left; }
+  #tab-appaccess .auth-pill { border-right: 0; border-bottom: 1px solid var(--line); }
+}

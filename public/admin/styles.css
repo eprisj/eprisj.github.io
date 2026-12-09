@@ -11315,6 +11315,7 @@ textarea { min-height: 112px; }
 @media (max-width: 560px) {
   #tab-content .toolbar-field:nth-child(5),
   #tab-content .toolbar-field:nth-child(6) { grid-column: auto; }
+}
 
 /* ── Доступ к приложению ─────────────────────────────────── */
 .access-invite { align-items: stretch; margin: 14px 0 8px; }
