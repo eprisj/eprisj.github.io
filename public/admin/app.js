@@ -5121,7 +5121,12 @@ function setEditorData(data, options = {}) {
   // Re-seed Issue Builder from freshly loaded content
   if (typeof renderIssuesTab === 'function' && document.getElementById('issueArticlesList')) {
     _issues = null; // force resync of issue archive from reloaded content
-    try { renderIssuesTab(); } catch {}
+    /* Список выпуска — это сотня обложек статей (одна на 3,8 МБ). Строить его,
+       пока вкладка закрыта, значит качать их все при каждом открытии панели;
+       вкладка и так перерисовывается, когда её открывают. */
+    if (document.getElementById('tab-issues')?.classList.contains('active')) {
+      try { renderIssuesTab(); } catch {}
+    }
   }
 }
 
@@ -11671,7 +11676,7 @@ function renderIssueSwitcher() {
   listEl.innerHTML = _issues.map((issue, idx) => {
     const status = issue.status === 'published' ? 'published' : (issue.status === 'archived' ? 'archived' : 'draft');
     const thumb = issue.coverUrl
-      ? `<img class="issue-switcher-thumb" src="${escapeHtml(issue.coverUrl)}" alt="" onerror="this.style.visibility='hidden'" />`
+      ? `<img class="issue-switcher-thumb" src="${escapeHtml(issue.coverUrl)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />`
       : '<div class="issue-switcher-thumb"></div>';
     return `
       <div class="issue-switcher-card ${idx === _currentIssueIdx ? 'active' : ''}" data-idx="${idx}">
@@ -11703,7 +11708,7 @@ function renderIssueCoverPicks() {
   wrap.innerHTML = '<span style="font-family:var(--font-mono);font-size:.56rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;align-self:center;margin-right:2px">Обложка из статьи:</span>' +
     candidates.map(a => `
       <button class="issue-cover-pick" type="button" data-url="${escapeHtml(a.imageUrl)}" title="${escapeHtml(a.title)}">
-        <img src="${escapeHtml(a.imageUrl)}" alt="" />
+        <img src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" decoding="async" />
         ${escapeHtml(a.title.length > 16 ? a.title.slice(0, 16) + '…' : a.title)}
       </button>`).join('');
 
@@ -11872,7 +11877,7 @@ function renderIssueList() {
     return `<span class="issue-article-badge ${v.level}" title="${escapeHtml([...v.errors, ...v.warnings].join('; ') || 'все проверки пройдены')}">${txt}</span>`;
   };
   const thumbOf = (a) => a.imageUrl
-    ? `<img class="issue-article-thumb" src="${escapeHtml(a.imageUrl)}" alt="" />`
+    ? `<img class="issue-article-thumb" src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" decoding="async" />`
     : '<div class="issue-article-thumb"></div>';
 
   const selectedRows = order.map((id, idx) => {
@@ -12024,7 +12029,7 @@ function refreshIssueValidation() {
   if (cp) {
     const url = (document.getElementById('issueCoverUrl')?.value || '').trim();
     cp.innerHTML = /^https?:\/\//.test(url)
-      ? `<img src="${escapeHtml(url)}" alt="cover" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cover-empty',textContent:'Обложка не загрузилась'}))" />`
+      ? `<img src="${escapeHtml(url)}" alt="cover" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cover-empty',textContent:'Обложка не загрузилась'}))" />`
       : '<div class="cover-empty">Укажите URL обложки для предпросмотра</div>';
   }
 
