@@ -747,6 +747,8 @@ body:has(.unpublished-banner.is-visible) { padding-top: 0 !important; }
   #tab-content .toolbar-selects { grid-template-columns: 1fr 1fr; }
   #tab-content .toolbar-field:has(#visualEntry), #tab-content .toolbar-field:has(#visualSearch) { grid-column: 1 / -1; }
   #tab-content #saveEntryBtn { margin-left: 0; }
+  #tab-content .toolbar-publication-summary { flex: 1 0 100%; margin-right: 0; }
+  html body :is(#tab-settings, #tab-upload, #tab-manifest, #tab-appaccess, #tab-issues, #tab-authors, #tab-crm, #tab-forms) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea:not(.rich-textarea)) { max-width: 520px; }
 }
 #tab-content .toolbar-buttons { border: 0; }
 #tab-content :is(.toolbar-selects, .toolbar-publication-row, .toolbar-buttons, .entry-toolbar) { background: none !important; box-shadow: none !important; }
@@ -903,3 +905,13 @@ html body #tab-content .toolbar-buttons { border: 0 !important; background: none
 /* ── Less of everything: no helper chrome, no explainers ──────────────── */
 #copySiteBtn, #helpBtn, .sb-pin, .sb-count, .sb-pin-hint { display: none !important; }
 .tab-panel :is(.card-desc, .panel-desc, .order-hint, .issue-map-note, .settings-note, .upload-hint, .upload-drop-sub, .an-note, .visibility-note) { display: none !important; }
+
+/* ── Forms are compact blocks, not page-wide ribbons ───────────────────── */
+@media (min-width: 901px) {
+  #tab-content .entry-toolbar { max-width: 720px; }
+  #tab-content .toolbar-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #tab-content .toolbar-field:has(#visualEntry) { grid-column: span 2; }
+  #tab-content #saveEntryBtn { margin-left: 0; }
+  #tab-content .toolbar-publication-summary { flex: 1 0 100%; margin-right: 0; }
+  html body :is(#tab-settings, #tab-upload, #tab-manifest, #tab-appaccess, #tab-issues, #tab-authors, #tab-crm, #tab-forms) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { max-width: 520px !important; }
+}

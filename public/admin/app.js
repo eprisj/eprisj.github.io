@@ -19639,9 +19639,9 @@ document.addEventListener('click', (event) => {
     button?.addEventListener('click', () => recordVersion(button === applyEntryBtn ? 'Перед применением' : 'Перед сохранением'), true);
   });
   saveBtn?.addEventListener('click', () => recordVersion('Перед общим сохранением'), true);
-  [visualSectionSelect, visualLangSelect, visualEntrySelect].forEach(el => el?.addEventListener('change', () => { setTimeout(() => { renderEntryHistory(); renderEditorialQueue(); }, 0); }));
+  [visualSectionSelect, visualLangSelect, visualEntrySelect].forEach(el => el?.addEventListener('change', () => { setTimeout(() => { if (!queueList.offsetParent && !historyList.offsetParent) return; renderEntryHistory(); renderEditorialQueue(); }, 0); }));
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || (!queueList.offsetParent && !historyList.offsetParent)) return;
     const hash = editor.value ? `${visualSectionSelect.value}:${visualLangSelect.value}:${visualEntrySelect.value}:${editor.value.length}:${queueList.childElementCount}` : 'empty';
     if (hash !== lastWorkbenchHash) { lastWorkbenchHash = hash; renderEditorialQueue(); renderEntryHistory(); }
   }, 1200);
