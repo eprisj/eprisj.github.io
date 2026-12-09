@@ -24458,6 +24458,9 @@ const FORM_FIELD_TYPES = [
 ];
 
 let formsCache = [];
+const FORMS_ARCHIVE_KEY = 'epris_forms_archive_manual';
+const FORMS_ARCHIVE_SILENT_DAYS = 60;
+let formsArchiveView = null;
 /* Состояние загрузки списка анкет. Без него пустой formsCache означал сразу
    две разные вещи — «ещё не спросили сервер» и «анкет действительно нет», —
    и экран успевал сказать «пока ни одной анкеты» до того, как ответ приходил.
@@ -24576,17 +24579,81 @@ function renderFormsList() {
     return;
   }
   const statusLabel = { draft: 'черновик', open: 'открыта', closed: 'закрыта' };
-  list.innerHTML = formsCache.map((form) => `
-    <button type="button" class="forms-list-item${formsDraft && formsDraft.id === form.id ? ' is-active' : ''}" data-form-open="${escapeHtml(form.id)}">
+  const seen = formsSeenCounts();
+  const unreadOf = (form) => {
+    const before = Object.prototype.hasOwnProperty.call(seen, form.id) ? Number(seen[form.id]) || 0 : 0;
+    return Math.max(0, (Number(form.responses) || 0) - before);
+  };
+  const row = (form) => {
+    const unread = unreadOf(form);
+    return `
+    <button type="button" class="forms-list-item${formsDraft && formsDraft.id === form.id ? ' is-active' : ''}${unread ? ' has-unread' : ''}" data-form-open="${escapeHtml(form.id)}">
       <span class="forms-list-top">
         <strong>${escapeHtml(form.title)}</strong>
-        ${form.responses ? `<em title="Ответов">${form.responses}</em>` : ''}
+        ${form.responses ? `<em title="${unread ? `Новых ответов: ${unread}` : 'Ответов'}">${unread || form.responses}</em>` : ''}
       </span>
       <span class="forms-list-meta">
         <i class="forms-dot forms-dot--${escapeHtml(form.status)}"></i>${escapeHtml(statusLabel[form.status] || form.status)}
         ${form.access === 'invite' ? ` · ${form.invites} приглашений` : ''}
+        ${form.responses ? ` · ответов ${form.responses}` : ''}
       </span>
-    </button>`).join('');
+    </button>`;
+  };
+  const archived = formsCache.filter(isFormArchived);
+  const active = formsCache.filter((form) => !isFormArchived(form));
+  // An archived form that is open in the editor keeps the archive view open.
+  if (formsDraft && formsDraft.id && archived.some((form) => form.id === formsDraft.id) && formsArchiveView === null) formsArchiveView = true;
+  if (formsArchiveView) {
+    list.innerHTML = `
+      <button type="button" class="forms-archive-back" data-forms-archive="close">
+        <span aria-hidden="true">←</span><span>Архив</span><small>${archived.length}</small>
+      </button>
+      ${archived.length ? archived.map(row).join('') : '<p class="muted forms-archive-empty">В архиве пусто.</p>'}`;
+    return;
+  }
+  const archiveUnread = archived.reduce((total, form) => total + unreadOf(form), 0);
+  const archiveRow = archived.length ? `
+    <button type="button" class="forms-archive-row" data-forms-archive="open" aria-label="Архив: ${archived.length} анкет">
+      <span class="forms-archive-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/></svg></span>
+      <span class="forms-archive-text">
+        <strong>Архив</strong>
+        <span>${escapeHtml(archived.slice(0, 4).map((form) => String(form.title || '').split(/\s[–-]\s/)[0]).join(', '))}${archived.length > 4 ? '…' : ''}</span>
+      </span>
+      <em${archiveUnread ? ' class="is-unread"' : ''} title="${archiveUnread ? `Новых ответов: ${archiveUnread}` : 'Анкет в архиве'}">${archiveUnread || archived.length}</em>
+    </button>` : '';
+  list.innerHTML = archiveRow + (active.length ? active.map(row).join('') : '<p class="muted forms-archive-empty">Все анкеты в архиве.</p>');
+}
+
+/* Архив анкет, как в Telegram: свёрнутая строка сверху списка.
+   Сам уходит туда опрос, на который уже ответили, и тот, что молчит
+   больше двух месяцев. Вручную можно убрать в архив или вернуть:
+   выбор помнится в этом браузере и сильнее правила. */
+function formsArchiveManual() {
+  try { return JSON.parse(localStorage.getItem(FORMS_ARCHIVE_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
+function isFormArchivedByRule(form) {
+  if (!form) return false;
+  if ((Number(form.responses) || 0) > 0) return true;
+  const since = Date.parse(form.updatedAt || form.createdAt || '');
+  return Number.isFinite(since) && Date.now() - since > FORMS_ARCHIVE_SILENT_DAYS * 86400000;
+}
+function isFormArchived(form) {
+  if (!form) return false;
+  const manual = formsArchiveManual()[form.id];
+  if (manual === 'in') return true;
+  if (manual === 'out') return false;
+  return isFormArchivedByRule(form);
+}
+function setFormArchived(formId, archived) {
+  const manual = formsArchiveManual();
+  const form = formsCache.find((item) => item.id === formId);
+  if (form && isFormArchivedByRule(form) === archived) delete manual[formId];
+  else manual[formId] = archived ? 'in' : 'out';
+  try { localStorage.setItem(FORMS_ARCHIVE_KEY, JSON.stringify(manual)); } catch {}
+  formsArchiveView = archived ? formsArchiveView : false;
+  renderFormsList();
+  renderFormEditor();
 }
 
 /* Шаблоны — не украшение, а способ не начинать с пустого экрана. Это четыре
@@ -24813,6 +24880,7 @@ function renderFormEditor() {
     <div class="forms-editor-actions">
       <button class="btn" type="button" id="formAddField">+ Ещё вопрос</button>
       <button class="btn btn-primary" type="button" id="formSave">Сохранить</button>
+      ${saved ? `<button class="btn" type="button" data-form-archive-toggle="${escapeHtml(form.id)}">${isFormArchived(formsCache.find((item) => item.id === form.id) || form) ? 'Вернуть из архива' : 'В архив'}</button>` : ''}
       ${saved ? '<button class="btn" type="button" id="formDuplicate">Дублировать анкету</button>' : ''}
       ${saved && form.status === 'open' ? '<button class="btn" type="button" id="formPreviewToggle">Предпросмотр</button>' : ''}
       ${saved ? `<a class="btn" href="${escapeHtml(formPublicUrl(form))}" target="_blank" rel="noopener">Открыть анкету</a>` : ''}
@@ -26505,7 +26573,21 @@ document.getElementById('formsTemplates')?.addEventListener('click', (event) => 
   openFormEditor('', button.dataset.template === 'blank' ? '' : button.dataset.template);
 });
 document.getElementById('formsReloadBtn')?.addEventListener('click', () => loadForms(formsDraft?.id));
+document.getElementById('formsEditor')?.addEventListener('click', (event) => {
+  const toggle = event.target.closest('[data-form-archive-toggle]');
+  if (!toggle) return;
+  const id = toggle.dataset.formArchiveToggle;
+  const form = formsCache.find((item) => item.id === id);
+  setFormArchived(id, !isFormArchived(form));
+});
 document.getElementById('formsList')?.addEventListener('click', (event) => {
+  const archiveButton = event.target.closest('[data-forms-archive]');
+  if (archiveButton) {
+    formsArchiveView = archiveButton.dataset.formsArchive === 'open';
+    renderFormsList();
+    document.getElementById('formsList')?.querySelector(formsArchiveView ? '.forms-archive-back' : '.forms-archive-row')?.focus();
+    return;
+  }
   const button = event.target.closest('[data-form-open]');
   if (button) openFormEditor(button.dataset.formOpen);
 });
