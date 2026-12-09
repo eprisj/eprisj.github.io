@@ -283,3 +283,13 @@ progress, .bar-fill, .progress-fill, .meter-fill { accent-color: var(--text); }
   body.nav-sheet-open .sidebar .sb-state-row .editor-state { color: rgba(255,255,255,.6); }
   .toast-container .toast { border-radius: 0; }
 }
+
+/* mobile-polish.css rounds cards, fields and buttons on phones: square them like the site */
+@media (max-width: 860px) {
+  :root { --m-radius: 0px; --m-ui: var(--font-body); }
+  .btn, .tab-panel .btn { border-radius: var(--ep-pill) !important; }
+  .tab-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea),
+  .tab-panel :is(.card, .wys-media-details-grid, .hp-step, .homepage-published-now, .homepage-row-controls,
+    .homepage-composer-preview, .pl-track-row, .pl-picker-row, .transl-mode-switch, .transl-card,
+    .visibility-section-row, .visibility-entity-row, .visibility-switch) { border-radius: 0 !important; }
+}
