@@ -616,3 +616,6 @@ code, kbd, pre { font-family: var(--font-display); }
 #tab-passports .pp-table td.text-right .btn { min-height: 30px; padding: 6px 11px; font-size: 9.5px; letter-spacing: .12em; }
 #tab-passports .pp-photo { object-fit: cover; border-radius: 50%; }
 #tab-passports .btn-annul { border-color: var(--line-strong); color: #b3261e; }
+/* The side card already has every passport action: the table keeps one */
+#tab-passports .pp-table td.text-right > :not(:nth-child(2)) { display: none; }
+#tab-passports .pp-table th:last-child { text-align: right; }
