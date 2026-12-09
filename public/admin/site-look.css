@@ -899,3 +899,7 @@ html body #tab-content .toolbar-buttons { border: 0 !important; background: none
 .forms-empty :is(h3, p) { display: none !important; }
 .authors-head, #tab-visibility .visibility-hero, #tab-forms .panel-head { margin-bottom: 8px; }
 #tab-history .monitor-head, #tab-polls .monitor-head, #tab-monitor .monitor-layout > .card:first-child .monitor-head { justify-content: flex-end; }
+
+/* ── Less of everything: no helper chrome, no explainers ──────────────── */
+#copySiteBtn, #helpBtn, .sb-pin, .sb-count, .sb-pin-hint { display: none !important; }
+.tab-panel :is(.card-desc, .panel-desc, .order-hint, .issue-map-note, .settings-note, .upload-hint, .upload-drop-sub, .an-note, .visibility-note) { display: none !important; }
