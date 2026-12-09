@@ -433,6 +433,8 @@ const copySiteBtn = byId('copySiteBtn');
 
 const visualSectionSelect = byId('visualSection');
 const visualLangSelect = byId('visualLang');
+// The site is English only since 11.11.2026: no translation nags in the admin.
+const TRANSLATIONS_OFF = true;
 const visualEntrySelect = byId('visualEntry');
 const visualSearchInput = byId('visualSearch');
 const visualStatusFilter = byId('visualStatusFilter');
@@ -5234,7 +5236,7 @@ function describeEntryReach(data, section, entry) {
      У черновика переводов нет по определению — он ещё не проходил достройку
      языков. Шесть «нет» под каждым черновиком не сообщают ничего нового и
      ровно так приучают не смотреть на эту строку вообще. */
-  if (!entry.draft) {
+  if (!entry.draft && !TRANSLATIONS_OFF) {
     const gaps = [];
     for (const [lang, bucket] of Object.entries(data.localizedCollections || {})) {
       const loc = (bucket?.[section] || []).find((e) => Number(e && e.id) === Number(entry.id));
@@ -14849,7 +14851,7 @@ function bindStudioMediaActions() {
       if (item.draft) warnings.push(`${group.label}: первое изображение — черновик.`);
       if (item.publishAt && Date.parse(item.publishAt) > Date.now()) warnings.push(`${group.label}: первое изображение запланировано на будущее.`);
       const localized = data?.localizedCollections && typeof data.localizedCollections === 'object' ? data.localizedCollections : {};
-      const missingDescriptions = (typeof getTranslationLanguages === 'function' ? getTranslationLanguages(data) : ['EN', 'RU', 'UA', 'DE', 'IT', 'ES', 'TR', 'FR'])
+      const missingDescriptions = (TRANSLATIONS_OFF ? [DEFAULT_LANGUAGE] : typeof getTranslationLanguages === 'function' ? getTranslationLanguages(data) : ['EN', 'RU', 'UA', 'DE', 'IT', 'ES', 'TR', 'FR'])
         .filter((lang) => {
           if (lang === DEFAULT_LANGUAGE) return !String(item.description || '').trim();
           const localizedItem = Array.isArray(localized[lang]?.items) ? localized[lang].items.find((candidate) => Number(candidate?.id) === Number(item.id)) : null;
