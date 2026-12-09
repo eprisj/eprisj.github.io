@@ -400,3 +400,11 @@ code, kbd, pre { font-family: var(--font-display); }
 .an-site-bar > span { background: #111; }
 .an-title { font: 400 1.6rem/1.2 var(--font-display); }
 .an-card :is(.an-val, .an-value, strong) { font-family: var(--font-display); font-weight: 400; }
+
+/* Phone: the logo stays out of the bottom dock; squared fields win over
+   mobile-polish's #tab-… rules (the :is() with an id lifts specificity). */
+@media (max-width: 860px) {
+  body:not(.nav-sheet-open) .sidebar .sb-brand { display: none; }
+  :is(.tab-panel, #_ep_) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .card, .entry-toolbar, .toolbar-selects) { border-radius: 0 !important; }
+  :is(.tab-panel, #_ep_) .btn { border-radius: var(--ep-pill) !important; }
+}
