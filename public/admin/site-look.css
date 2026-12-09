@@ -1589,3 +1589,7 @@ html body .review-block-toolbar > summary :is(.review-block-toolbar-kicker, stro
 }
 html body .review-block-toolbar > summary .review-block-toolbar-kicker { color: var(--text-muted) !important; }
 html body #tab-appaccess .auth-summary > * { border: 0 !important; padding-left: 0 !important; background: none !important; }
+
+/* ══ v3.45 ═════════════════════════════════════════════════════════════ */
+html body .tab-panel .visibility-summary { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px !important; }
+html body .tab-panel .visibility-summary-label { font: 400 12px/1.35 var(--font-body) !important; color: var(--text-muted) !important; white-space: normal !important; }

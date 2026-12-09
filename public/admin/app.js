@@ -11585,7 +11585,7 @@ const _origUpdateEditorState = updateEditorState;
 
     const note = document.getElementById('accessNote');
     if (note) {
-      note.textContent = 'Если человек скрыл email в Apple («Скрыть email»), приглашение его не узнает: он придёт заявкой, и её нужно принять вручную.';
+      note.textContent = '';
     }
     renderBadge();
   }
