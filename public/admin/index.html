@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"></noscript>
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
     <link rel="stylesheet" href="./brandbook-editor.css?v=2.0" />
-    <link rel="stylesheet" href="./site-look.css?v=3.31" />
+    <link rel="stylesheet" href="./site-look.css?v=3.36" />
     <script>
       if (localStorage.getItem('epris_theme') === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
@@ -2119,21 +2119,21 @@
           });
         })();
 
-        /* Панель открывается свёрнутой: колонка иконок отдаёт экран
-           материалу, а развернуть её – один клик или «[». Сохранённый
+        /* Панель открывается развёрнутой, как оглавление журнала: пункты
+           подписаны словами. Свернуть её в колонку иконок – один клик или «[». Сохранённый
            выбор редактора уважается, но старое значение, записанное до
            смены умолчания, один раз сбрасывается – иначе те, кто уже
            открывал панель, никогда не увидели бы нового поведения. */
         applyCollapsed(function () {
           try {
-            if (localStorage.getItem('epris_admin_nav_collapsed_default') !== 'rail') {
-              localStorage.setItem('epris_admin_nav_collapsed_default', 'rail');
+            if (localStorage.getItem('epris_admin_nav_collapsed_default') !== 'journal') {
+              localStorage.setItem('epris_admin_nav_collapsed_default', 'journal');
               localStorage.removeItem(COLLAPSE_KEY);
-              return true;
+              return false;
             }
             var stored = localStorage.getItem(COLLAPSE_KEY);
-            return stored === null ? true : stored === '1';
-          } catch (e) { return true; }
+            return stored === null ? false : stored === '1';
+          } catch (e) { return false; }
         }());
         applyGroupState();
         applyPins();

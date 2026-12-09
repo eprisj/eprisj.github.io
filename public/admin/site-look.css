@@ -959,3 +959,76 @@ html body #tab-visibility .visibility-entity-tab:is(.is-active, [aria-selected="
 #tab-analytics .an-box-head .an-note, #tab-analytics .an-updated,
 #tab-analytics .an-box:has(#anHeat, #anChannels, #anChartHours, #anEntries, #anLangs, #anBotDays, #anBotCats, #anBotPaths, #anBotAgents) { display: none !important; }
 #tab-analytics #anCards > :nth-child(n+4):not(:nth-child(9)) { display: none !important; }
+
+/* ══ Journal shell ═══════════════════════════════════════════════════════
+   The site's own frame: a black EPRIS block, then white, hairlines, lowercase
+   Cousine. The menu is a table of contents (words, no icons) and every page
+   opens with a rule, a small eyebrow and a large title. */
+@media (min-width: 861px) {
+  html body .sidebar { background: var(--bg) !important; border-right: 1px solid var(--line-strong) !important; }
+  html body .sidebar .sb-brand { background: #111; border-bottom: 0; padding: 0 28px; }
+  html body .sidebar:not(.is-collapsed) :is(.sb-edition, .sb-brand-out) { display: none; }
+  html body .sidebar .sb-wordmark { font: 400 18px/1 var(--font-display); letter-spacing: .34em; }
+  html body .sidebar .sb-collapse { color: var(--text-faint); }
+
+  html body .sidebar .sb-nav { padding: 28px 0 20px; }
+  html body .sidebar .sb-group[data-group="pinned"] { display: none; }
+  html body .sidebar .sb-group { margin-bottom: 26px; }
+  html body .sidebar .sb-group-head { color: var(--text-faint); font: 600 9px/1 var(--font-body); letter-spacing: .24em; padding: 0 28px 8px; cursor: default; }
+  html body .sidebar .sb-group-head .sb-chev { display: none; }
+  html body .sidebar:not(.is-collapsed) .tab-btn {
+    min-height: 34px; padding: 0 28px; border: 0; border-radius: 0; background: none; box-shadow: none;
+    font: 400 12.5px/1.2 var(--font-display); letter-spacing: .05em; color: var(--text-muted);
+  }
+  html body .sidebar:not(.is-collapsed) .tab-btn .sb-ico { display: none; }
+  html body .sidebar .tab-btn:hover { background: none; color: var(--text); }
+  html body .sidebar:not(.is-collapsed) .tab-btn:hover .sb-label { text-decoration: underline; text-underline-offset: 5px; }
+  html body .sidebar:not(.is-collapsed) .tab-btn.active { color: var(--text); font-weight: 700; background: none; box-shadow: inset 2px 0 0 var(--text); }
+  html body .sidebar.is-collapsed .tab-btn { color: var(--text-muted); background: none; border-left: 0; }
+  html body .sidebar.is-collapsed .tab-btn.active { color: var(--text); box-shadow: inset 2px 0 0 var(--text); }
+  html body .sidebar :is(.tab-btn, button, a):focus-visible { outline-color: var(--text); }
+
+  html body .sidebar .sb-foot { background: var(--bg); border-top: 1px solid var(--line-strong); }
+  html body .sidebar .sb-save { background: #111; color: #fff; border-color: #111; }
+  html body .sidebar .sb-save:hover { background: transparent; color: var(--text); }
+  html body .sidebar .sb-foot-row { border-color: var(--line-strong); }
+  html body .sidebar .sb-foot-row .sb-mini { color: var(--text-muted); }
+  html body .sidebar .sb-foot-row .sb-mini + .sb-mini { border-left-color: var(--line-strong); }
+  html body .sidebar .sb-foot-row .sb-mini:hover { background: #111; color: #fff; }
+  html body .sidebar .sb-state-row, html body .sidebar .sb-state-row .editor-state { color: var(--text-faint); }
+
+  html body .topbar { height: auto; min-height: 88px; padding: 16px 40px; align-items: center; }
+  html body .topbar-left { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  html body .topbar-left::before {
+    content: "EPRIS / EDITORIAL"; order: -1;
+    font: 600 9px/1 var(--font-body); letter-spacing: .24em; color: var(--text-faint);
+  }
+  html body .topbar-title { font: 400 28px/1.1 var(--font-display); }
+}
+
+/* Denser menu so the whole contents list fits a laptop screen */
+@media (min-width: 861px) {
+  html body .sidebar .sb-nav { padding: 22px 0 14px; }
+  html body .sidebar .sb-group { margin-bottom: 18px; }
+  html body .sidebar .sb-group-head { padding-bottom: 6px; }
+  html body .sidebar:not(.is-collapsed) .tab-btn { min-height: 29px; }
+}
+/* Overview: hairline rows and plain numbers, no icon wells or grey chips */
+html body #tab-dashboard .dash-stat-icon { display: none; }
+html body #tab-dashboard :is(.dash-audit-row, .dash-issue-card) {
+  border: 0 !important; border-bottom: 1px solid var(--line) !important; background: none !important; padding-left: 0; padding-right: 0;
+}
+html body #tab-dashboard .dash-issue-card-status {
+  background: none !important; padding: 0; color: var(--text-muted);
+  font: 600 9px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase;
+}
+
+/* One left edge: cards in these tabs carried their own side padding */
+html body :is(#tab-issues, #tab-monitor, #tab-polls) :is(.card, .issue-statusbar) { padding-left: 0 !important; padding-right: 0 !important; }
+/* Analytics figures: a rule above, the number, no boxes */
+html body #tab-analytics :is(.an-site, .an-card) {
+  border: 0 !important; border-top: 1px solid var(--text) !important; background: none !important; padding: 14px 0 0 !important;
+}
+html body #tab-analytics :is(#anCards, #anSites) { gap: 20px 28px; }
+html body #tab-issues .issues-grid { padding-left: 0 !important; padding-right: 0 !important; }
+html body #tab-polls .monitor-card { border-left: 0 !important; padding-left: 0 !important; background: none !important; }
