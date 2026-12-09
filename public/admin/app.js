@@ -24584,20 +24584,32 @@ function renderFormsList() {
     const before = Object.prototype.hasOwnProperty.call(seen, form.id) ? Number(seen[form.id]) || 0 : 0;
     return Math.max(0, (Number(form.responses) || 0) - before);
   };
+  const archIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/></svg>';
+  const backIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>';
   const row = (form) => {
     const unread = unreadOf(form);
+    const inArchive = isFormArchived(form);
+    const showStatus = form.status !== 'open';
     return `
+    <div class="forms-row">
     <button type="button" class="forms-list-item${formsDraft && formsDraft.id === form.id ? ' is-active' : ''}${unread ? ' has-unread' : ''}" data-form-open="${escapeHtml(form.id)}">
       <span class="forms-list-top">
         <strong>${escapeHtml(form.title)}</strong>
         ${form.responses ? `<em title="${unread ? `Новых ответов: ${unread}` : 'Ответов'}">${unread || form.responses}</em>` : ''}
       </span>
-      <span class="forms-list-meta">
-        <i class="forms-dot forms-dot--${escapeHtml(form.status)}"></i>${escapeHtml(statusLabel[form.status] || form.status)}
-        ${form.access === 'invite' ? ` · ${form.invites} приглашений` : ''}
-        ${form.responses ? ` · ответов ${form.responses}` : ''}
-      </span>
-    </button>`;
+      ${showStatus || form.access === 'invite' ? `<span class="forms-list-meta">
+        ${showStatus ? `<i class="forms-dot forms-dot--${escapeHtml(form.status)}"></i>${escapeHtml(statusLabel[form.status] || form.status)}` : ''}
+        ${form.access === 'invite' ? `${showStatus ? ' · ' : ''}${form.invites} приглашений` : ''}
+      </span>` : ''}
+    </button>
+    <button type="button" class="forms-row-archive" data-form-archive-toggle="${escapeHtml(form.id)}" title="${inArchive ? 'Вернуть из архива' : 'В архив'}" aria-label="${inArchive ? 'Вернуть из архива' : 'В архив'}: ${escapeHtml(form.title)}">${inArchive ? backIcon : archIcon}</button>
+    </div>`;
+  };
+  const archiveGroups = (forms) => {
+    const answered = forms.filter((form) => (Number(form.responses) || 0) > 0);
+    const silent = forms.filter((form) => !(Number(form.responses) || 0));
+    return (answered.length ? `<p class="forms-group-head">Ответили <span>${answered.length}</span></p>${answered.map(row).join('')}` : '')
+      + (silent.length ? `<p class="forms-group-head">Без ответа <span>${silent.length}</span></p>${silent.map(row).join('')}` : '');
   };
   const archived = formsCache.filter(isFormArchived);
   const active = formsCache.filter((form) => !isFormArchived(form));
@@ -24608,7 +24620,7 @@ function renderFormsList() {
       <button type="button" class="forms-archive-back" data-forms-archive="close">
         <span aria-hidden="true">←</span><span>Архив</span><small>${archived.length}</small>
       </button>
-      ${archived.length ? archived.map(row).join('') : '<p class="muted forms-archive-empty">В архиве пусто.</p>'}`;
+      ${archived.length ? archiveGroups(archived) : '<p class="muted forms-archive-empty">В архиве пусто.</p>'}`;
     return;
   }
   const archiveUnread = archived.reduce((total, form) => total + unreadOf(form), 0);
@@ -24646,13 +24658,13 @@ function isFormArchived(form) {
   if (manual === 'out') return false;
   return isFormArchivedByRule(form);
 }
-function setFormArchived(formId, archived) {
+function setFormArchived(formId, archived, { keepView = false } = {}) {
   const manual = formsArchiveManual();
   const form = formsCache.find((item) => item.id === formId);
   if (form && isFormArchivedByRule(form) === archived) delete manual[formId];
   else manual[formId] = archived ? 'in' : 'out';
   try { localStorage.setItem(FORMS_ARCHIVE_KEY, JSON.stringify(manual)); } catch {}
-  formsArchiveView = archived ? formsArchiveView : false;
+  if (!keepView) formsArchiveView = archived ? formsArchiveView : false;
   renderFormsList();
   renderFormEditor();
 }
@@ -26582,6 +26594,15 @@ document.getElementById('formsEditor')?.addEventListener('click', (event) => {
   setFormArchived(id, !isFormArchived(form));
 });
 document.getElementById('formsList')?.addEventListener('click', (event) => {
+  const rowToggle = event.target.closest('[data-form-archive-toggle]');
+  if (rowToggle) {
+    const id = rowToggle.dataset.formArchiveToggle;
+    const form = formsCache.find((item) => item.id === id);
+    const toArchive = !isFormArchived(form);
+    setFormArchived(id, toArchive, { keepView: true });
+    showToastWithAction?.('info', toArchive ? 'Анкета в архиве' : 'Анкета вернулась в список', 'Отменить', () => setFormArchived(id, !toArchive, { keepView: true }), 5000);
+    return;
+  }
   const archiveButton = event.target.closest('[data-forms-archive]');
   if (archiveButton) {
     formsArchiveView = archiveButton.dataset.formsArchive === 'open';

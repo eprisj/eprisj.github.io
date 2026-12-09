@@ -543,3 +543,33 @@ code, kbd, pre { font-family: var(--font-display); }
 @media (max-width: 860px) {
   #tab-forms :is(.forms-archive-row, .forms-archive-back) { min-height: 56px; }
 }
+
+/* ── Forms v2: less text, archive in and out from the row itself ── */
+#tab-forms .forms-card .panel-head .card-desc { display: none; }
+#tab-forms .forms-row { position: relative; }
+#tab-forms .forms-row .forms-list-item { width: 100%; padding-right: 48px; min-height: 52px; align-content: center; }
+#tab-forms .forms-row-archive {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; display: grid; place-items: center; padding: 0;
+  background: transparent; border: 1px solid transparent; border-radius: 50%;
+  color: var(--text-faint); cursor: pointer; opacity: 0; transition: opacity .12s ease, background-color .12s ease;
+}
+#tab-forms .forms-row-archive svg { width: 17px; height: 17px; }
+#tab-forms .forms-row:hover .forms-row-archive,
+#tab-forms .forms-row-archive:focus-visible { opacity: 1; }
+#tab-forms .forms-row-archive:hover { background: #111; color: #fff; }
+#tab-forms .forms-row:has(.forms-list-item.is-active) .forms-row-archive { color: rgba(255,255,255,.7); }
+#tab-forms .forms-row:has(.forms-list-item.is-active) .forms-row-archive:hover { background: #fff; color: #111; }
+/* the count badge moves left on hover so the archive button has room */
+#tab-forms .forms-row:hover .forms-list-top em { visibility: hidden; }
+#tab-forms .forms-group-head {
+  margin: 0; padding: 18px 12px 8px; border-bottom: 1px solid var(--line);
+  font: 600 9.5px/1 var(--font-body); letter-spacing: .2em; text-transform: uppercase; color: var(--text-faint);
+}
+#tab-forms .forms-group-head span { margin-left: 6px; color: var(--text); }
+@media (hover: none) {
+  #tab-forms .forms-row-archive { opacity: 1; width: 44px; height: 44px; right: 2px; }
+  #tab-forms .forms-row .forms-list-item { padding-right: 52px; }
+  #tab-forms .forms-row .forms-list-top em { margin-right: 0; }
+  #tab-forms .forms-row:hover .forms-list-top em { visibility: visible; }
+}
