@@ -1450,3 +1450,88 @@ html body .raw-panel > summary:focus-visible { outline: 2px solid #111; outline-
   html body .wys-review-block-move:is([data-wys-act="block-top"], [data-wys-act="block-bottom"]) { display: none !important; }
 }
 html body .raw-panel > summary::before { display: none !important; content: none !important; }
+
+/* ══ Issues, v3.43 ═════════════════════════════════════════════════════ */
+html body #tab-issues .iss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+html body #tab-issues .iss-head #issuesSaveBtn { margin-left: auto; }
+html body #tab-issues .iss-dirty { font: 400 12px/1.3 var(--font-body); color: var(--text-muted); }
+html body #tab-issues .iss-list { border-top: 1px solid rgba(17,17,17,.1); }
+html body #tab-issues .iss-empty { font: 400 13px/1.45 var(--font-body); color: var(--text-muted); padding: 16px 0; margin: 0; }
+html body #tab-issues .iss-row {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; column-gap: 14px;
+  padding: 12px 0; border-bottom: 1px solid rgba(17,17,17,.1);
+}
+html body #tab-issues .iss-cover { width: 48px; height: 64px; object-fit: cover; border-radius: 4px; background: #ededeb; display: block; }
+html body #tab-issues .iss-main { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+html body #tab-issues .iss-main:focus-visible { outline: 2px solid #111; outline-offset: 4px; border-radius: 4px; }
+html body #tab-issues .iss-name { font: 600 15px/1.3 var(--font-body); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #tab-issues .iss-meta { font: 400 12px/1.35 var(--font-body); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #tab-issues .iss-tools { display: flex; gap: 6px; }
+html body #tab-issues .iss-icon {
+  width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 999px; border: 1px solid rgba(17,17,17,.16);
+  background: transparent; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+html body #tab-issues .iss-icon:hover:not(:disabled) { border-color: #111; }
+html body #tab-issues .iss-icon:disabled { opacity: .3; cursor: default; }
+html body #tab-issues .iss-icon:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+html body #tab-issues .iss-icon-quiet { border-color: transparent; color: var(--text-muted); }
+html body #tab-issues .iss-row.is-open { border-bottom-color: transparent; }
+
+html body #tab-issues .iss-form { padding: 4px 0 28px 62px; border-bottom: 1px solid rgba(17,17,17,.1); display: grid; gap: 22px; max-width: 760px; }
+html body #tab-issues .iss-form-cover { display: flex; gap: 16px; align-items: flex-start; }
+html body #tab-issues .iss-form-cover > img, html body #tab-issues .iss-cover-empty { width: 120px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #ededeb; flex: none; }
+html body #tab-issues .iss-cover-empty { display: flex; align-items: center; justify-content: center; font: 400 12px/1.3 var(--font-body); color: var(--text-muted); }
+html body #tab-issues .iss-cover-actions { display: grid; gap: 10px; align-content: start; flex: 1 1 auto; min-width: 0; }
+html body #tab-issues .iss-cover-actions .btn { justify-self: start; }
+html body #tab-issues .iss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+html body #tab-issues .iss-field { display: grid; gap: 6px; }
+html body #tab-issues .iss-field > span { font: 500 12px/1.3 var(--font-body); color: var(--text-muted); }
+html body #tab-issues :is(.iss-field, .iss-cover-actions) :is(input, textarea) {
+  width: 100%; box-sizing: border-box; font: 400 15px/1.45 var(--font-body); color: var(--text);
+  border: 0; border-bottom: 1px solid rgba(17,17,17,.2); border-radius: 0; background: transparent; padding: 8px 0; box-shadow: none;
+}
+html body #tab-issues .iss-field textarea { border: 1px solid rgba(17,17,17,.2); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+html body #tab-issues :is(.iss-field, .iss-cover-actions) :is(input, textarea):focus { outline: none; border-color: #111; }
+html body #tab-issues .iss-status { display: flex; gap: 2px; padding: 3px; border: 1px solid rgba(17,17,17,.18); border-radius: 999px; max-width: 420px; }
+html body #tab-issues .iss-status > button { flex: 1 1 0; min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); font: 500 13px/1 var(--font-body); cursor: pointer; white-space: nowrap; }
+html body #tab-issues .iss-status > button[aria-checked="true"] { background: #111; color: #fff; }
+html body #tab-issues .iss-status > button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+html body #tab-issues .iss-articles-head { font: 500 12px/1.3 var(--font-body); color: var(--text-muted); margin-bottom: 4px; }
+html body #tab-issues .iss-article {
+  display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) auto auto auto; align-items: center; column-gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid rgba(17,17,17,.08);
+}
+html body #tab-issues .iss-article > img, html body #tab-issues .iss-article-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; background: #ededeb; }
+html body #tab-issues .iss-article-num { font: 500 12px/1 var(--font-body); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+html body #tab-issues .iss-article-title { font: 400 14px/1.35 var(--font-body); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #tab-issues .iss-add { display: block; margin-top: 12px; }
+html body #tab-issues .iss-add select {
+  width: 100%; max-width: 420px; min-height: 40px; border: 1px solid rgba(17,17,17,.2); border-radius: 999px; padding: 0 16px;
+  background: transparent; font: 500 13px/1 var(--font-body); color: var(--text);
+}
+html body #tab-issues .iss-letter > summary { cursor: pointer; font: 500 13px/1 var(--font-body); color: var(--text); list-style: none; display: inline-flex; gap: 8px; align-items: center; min-height: 36px; }
+html body #tab-issues .iss-letter > summary::-webkit-details-marker { display: none; }
+html body #tab-issues .iss-letter > summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+html body #tab-issues .iss-letter[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+html body #tab-issues .iss-letter[open] { display: grid; gap: 14px; }
+html body #tab-issues .iss-form-foot { display: flex; justify-content: flex-start; }
+
+@media (max-width: 860px) {
+  html body #tab-issues .iss-head > .btn { flex: 1 1 auto; min-height: 44px; }
+  html body #tab-issues .iss-head #issuesSaveBtn { flex-basis: 100%; margin-left: 0; order: 3; }
+  html body #tab-issues .iss-dirty { flex-basis: 100%; order: 4; }
+  html body #tab-issues .iss-row { grid-template-columns: 48px minmax(0, 1fr); grid-template-areas: "cover main" "cover status" "tools tools"; row-gap: 4px; }
+  html body #tab-issues .iss-row > .iss-cover { grid-area: cover; }
+  html body #tab-issues .iss-row > .iss-main { grid-area: main; }
+  html body #tab-issues .iss-row > .order-status { grid-area: status; justify-self: start; }
+  html body #tab-issues .iss-row > .iss-tools { grid-area: tools; margin-top: 8px; }
+  html body #tab-issues .iss-icon { width: 44px; height: 44px; min-width: 44px; }
+  html body #tab-issues .iss-form { padding-left: 0; }
+  html body #tab-issues .iss-grid { grid-template-columns: 1fr; }
+  html body #tab-issues .iss-form-cover > img, html body #tab-issues .iss-cover-empty { width: 96px; }
+  html body #tab-issues .iss-status > button { min-height: 40px; }
+  html body #tab-issues .iss-add select { min-height: 44px; }
+  html body #tab-issues .iss-article { grid-template-columns: 40px minmax(0, 1fr) auto auto auto; }
+  html body #tab-issues .iss-article-num { display: none; }
+  html body #tab-issues .iss-article-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}

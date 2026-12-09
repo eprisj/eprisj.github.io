@@ -502,6 +502,8 @@ export interface Issue {
   letterHeading?: string;
   letterBody?: string;
   letterSignature?: string;
+  /** Position in the archive, set by the admin's issue list. Without it the archive goes by date. */
+  order?: number;
 }
 
 export interface SiteTheme {
@@ -1859,6 +1861,10 @@ export function getIssueArchive(lang: string = DEFAULT_LANGUAGE): { issue: Issue
   const live = getLiveIssue();
   const rest = issues
     .filter((i) => i.id !== live.id)
-    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+    .sort((a, b) => {
+      const ao = Number(a.order); const bo = Number(b.order);
+      if (a.order != null && b.order != null && Number.isFinite(ao) && Number.isFinite(bo)) return ao - bo;
+      return (b.publishedAt || '').localeCompare(a.publishedAt || '');
+    });
   return [live, ...rest].map((issue) => ({ issue, articles: resolveIssueArticles(issue, lang) }));
 }

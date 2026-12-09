@@ -5110,8 +5110,8 @@ function setEditorData(data, options = {}) {
   // ждут кнопки «Обновить»: иначе вкладка показывала бы позавчерашние цифры.
   try { renderEditorialMetrics(); } catch {}
   // Re-seed Issue Builder from freshly loaded content
-  if (typeof renderIssuesTab === 'function' && document.getElementById('issueArticlesList')) {
-    _issues = null; // force resync of issue archive from reloaded content
+  if (typeof renderIssuesTab === 'function' && document.getElementById('issuesList')) {
+    if (!_issuesDirty) resetIssuesWork(); // resync from the reloaded content
     /* Список выпуска — это сотня обложек статей (одна на 3,8 МБ). Строить его,
        пока вкладка закрыта, значит качать их все при каждом открытии панели;
        вкладка и так перерисовывается, когда её открывают. */
@@ -10320,640 +10320,288 @@ const deployBtn = document.getElementById('deployVpsBtn');
 if (deployBtn) deployBtn.addEventListener('click', deployVPS);
 
 // ═══════════════════════════════════════════════════════════
-// ──  ISSUES TAB — Issue Builder  ──────────────────────────
-//  Archive of issues + transparent collect → validate → publish.
-// ═══════════════════════════════════════════════════════════
-
-const DESIGNED_COVER_IDS = new Set([8, 9]); // articles that ship with cover art
-let _issues = null;         // working copy of data.issues (array)
-let _currentIssueIdx = 0;   // index of the issue being edited
-let _issueOrder = null;     // ordered array of selected article ids
-let _issueStatus = 'draft'; // workflow status of the current issue
-let issueDragSrcId = null;  // article drag-and-drop source id
+// ──  ISSUES TAB  ─────────────────────────────────────────────────────────
+//  A list of issues in the order the site shows them, each opening into a
+//  short form: cover, name, number, season, articles, status, editor's letter.
+//  Edits live in memory and reach the JSON on «Сохранить» (which publishes)
+//  or when the tab is left, so nothing typed here is lost.
+// ═════════════════════════════════════════════════════════════════════════
+const ISSUE_STATUS = [['draft', 'Черновик'], ['published', 'Текущий'], ['archived', 'Архив']];
+let _issuesWork = null;     // working copy of data.issues, in site order
+let _issuesDirty = false;
+let _issueOpenId = null;    // id of the issue whose form is open
 
 function issueArticlesOf(data) {
   return Array.isArray(data && data.articles) ? data.articles : [];
 }
 
-function nextIssueId(issues) {
-  return issues.reduce((max, i) => Math.max(max, Number(i.id) || 0), 0) + 1;
+/* The site's order: the current issue first, then by the saved `order`, or by
+   date when no order was ever saved (the same rule as getIssueArchive). */
+function sortIssuesForSite(list) {
+  const hasOrder = list.some((i) => Number.isFinite(Number(i.order)) && i.order !== '' && i.order != null);
+  const rank = (i) => (i.status === 'published' ? 0 : 1);
+  return list.slice().sort((a, b) => {
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    if (hasOrder) return (Number(a.order ?? 1e9)) - (Number(b.order ?? 1e9));
+    return String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
+  });
 }
 
-function defaultIssue(id) {
-  return {
-    id,
-    name: `Issue ${id}`,
-    season: '',
-    tagline: '',
-    coverUrl: '',
-    articleIds: [],
-    status: 'draft',
-    publishedAt: '',
-  };
+function loadIssuesWork(force) {
+  if (_issuesWork && _issuesDirty && !force) return _issuesWork;
+  const data = readEditorJson();
+  if (!data) { _issuesWork = null; return null; }
+  let list = Array.isArray(data.issues) ? data.issues : (data.issue ? [{ ...data.issue, id: data.issue.id || 1 }] : []);
+  _issuesWork = sortIssuesForSite(list.map((i) => JSON.parse(JSON.stringify(i))));
+  _issuesDirty = false;
+  return _issuesWork;
 }
 
-// Migrate legacy single data.issue -> data.issues array. Returns the array.
-function ensureIssuesArray(data) {
-  if (Array.isArray(data.issues) && data.issues.length) return data.issues;
-  if (data.issue) {
-    const migrated = [{ ...data.issue, id: data.issue.id || 1 }];
-    delete data.issue;
-    data.issues = migrated;
-    return migrated;
-  }
-  data.issues = [defaultIssue(1)];
-  return data.issues;
+function resetIssuesWork() { _issuesWork = null; _issuesDirty = false; }
+
+function markIssuesDirty() {
+  _issuesDirty = true;
+  const note = document.getElementById('issuesDirtyNote');
+  if (note) note.hidden = false;
 }
 
-// Save the current form + article order into _issues[_currentIssueIdx] (in memory only).
-function captureCurrentIssueFromForm() {
-  if (!_issues || !_issues[_currentIssueIdx]) return;
-  const cur = _issues[_currentIssueIdx];
-  cur.name = (document.getElementById('issueName')?.value || '').trim() || cur.name;
-  cur.season = (document.getElementById('issueSeason')?.value || '').trim();
-  cur.tagline = (document.getElementById('issueTagline')?.value || '').trim();
-  cur.coverUrl = (document.getElementById('issueCoverUrl')?.value || '').trim();
-  cur.number = (document.getElementById('issueNumber')?.value || '').trim();
-  cur.publishedAt = (document.getElementById('issuePublishedAt')?.value || '').trim();
-  cur.letterHeading = (document.getElementById('issueLetterHeading')?.value || '').trim();
-  cur.letterBody = (document.getElementById('issueLetterBody')?.value || '').trim();
-  cur.letterSignature = (document.getElementById('issueLetterSignature')?.value || '').trim();
-  cur.articleIds = (_issueOrder || []).slice();
-}
-
-// Write _issues into the editor JSON (data.issues).
-function commitIssuesToEditor() {
+/* Writes the working copy into the editor JSON. `order` is the position in the
+   list, so the site keeps the order set here. */
+function applyIssuesToEditor() {
+  if (!_issuesWork) return false;
   const data = parseEditorJsonSafe();
-  if (!data) return false;
-  data.issues = _issues;
+  if (!data) { showToast('error', 'Загрузите контент перед сохранением.'); return false; }
+  _issuesWork.forEach((issue, index) => { issue.order = index; });
+  data.issues = _issuesWork.map((i) => JSON.parse(JSON.stringify(i)));
   delete data.issue;
   editor.value = JSON.stringify(data, null, 2);
   updateEditorState();
+  _issuesDirty = false;
+  const note = document.getElementById('issuesDirtyNote');
+  if (note) note.hidden = true;
   return true;
 }
 
-// Switch the builder to a different issue by index, capturing current edits first.
-function switchToIssue(idx) {
-  if (!_issues || !_issues[idx]) return;
-  captureCurrentIssueFromForm();
-  _currentIssueIdx = idx;
-  seedIssueForm(_issues[idx]);
-  renderIssueSwitcher();
-  renderIssueList();
-  renderIssueCoverPicks();
-  refreshIssueValidation();
+function issueById(id) {
+  return (_issuesWork || []).find((i) => Number(i.id) === Number(id));
 }
 
-function seedIssueForm(issueData) {
-  const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
-  set('issueName', issueData.name);
-  set('issueSeason', issueData.season);
-  set('issueTagline', issueData.tagline);
-  set('issueCoverUrl', issueData.coverUrl);
-  set('issueNumber', issueData.number);
-  set('issuePublishedAt', issueData.publishedAt);
-  set('issueLetterHeading', issueData.letterHeading);
-  set('issueLetterBody', issueData.letterBody);
-  set('issueLetterSignature', issueData.letterSignature);
-  _issueStatus = issueData.status === 'published' ? 'published' : (issueData.status === 'archived' ? 'archived' : 'draft');
-
-  const data = parseEditorJsonSafe();
-  const articles = issueArticlesOf(data);
-  const existing = new Set(articles.map(a => Number(a.id)));
-  const seeded = Array.isArray(issueData.articleIds) ? issueData.articleIds.map(Number).filter(id => existing.has(id)) : [];
-  _issueOrder = seeded;
+function issueStatusLabel(status) {
+  return (ISSUE_STATUS.find(([key]) => key === status) || ISSUE_STATUS[0])[1];
 }
 
-function renderIssueSwitcher() {
-  const listEl = document.getElementById('issueSwitcherList');
-  if (!listEl || !_issues) return;
-  const statusLabel = { published: 'Опубликован', draft: 'Черновик', archived: 'Архив' };
-  listEl.innerHTML = _issues.map((issue, idx) => {
-    const status = issue.status === 'published' ? 'published' : (issue.status === 'archived' ? 'archived' : 'draft');
-    const thumb = issue.coverUrl
-      ? `<img class="issue-switcher-thumb" src="${escapeHtml(issue.coverUrl)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />`
-      : '<div class="issue-switcher-thumb"></div>';
-    return `
-      <div class="issue-switcher-card ${idx === _currentIssueIdx ? 'active' : ''}" data-idx="${idx}">
-        ${thumb}
-        <div class="issue-switcher-info">
-          <div class="issue-switcher-title">${escapeHtml(issue.name || 'Без названия')}</div>
-        <div class="issue-switcher-meta"><span class="issue-switcher-dot ${status}"></span>${escapeHtml(issue.season || '—')} · ${statusLabel[status]} · ${Array.isArray(issue.articleIds) ? issue.articleIds.length : 0} стат.</div>
-        </div>
-      </div>`;
-  }).join('');
-
-  listEl.querySelectorAll('.issue-switcher-card').forEach(card => {
-    card.addEventListener('click', () => switchToIssue(Number(card.dataset.idx)));
-  });
-}
-
-function renderIssueCoverPicks() {
-  const wrap = document.getElementById('issueCoverPicks');
-  if (!wrap) return;
-  const data = parseEditorJsonSafe();
-  const byId = new Map(issueArticlesOf(data).map(a => [Number(a.id), a]));
-  const order = (_issueOrder || []);
-  const candidates = order.map(id => byId.get(Number(id))).filter(a => a && a.imageUrl);
-
-  if (!candidates.length) {
-    wrap.innerHTML = '';
-    return;
-  }
-  wrap.innerHTML = '<span style="font-family:var(--font-mono);font-size:.56rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;align-self:center;margin-right:2px">Обложка из статьи:</span>' +
-    candidates.map(a => `
-      <button class="issue-cover-pick" type="button" data-url="${escapeHtml(a.imageUrl)}" title="${escapeHtml(a.title)}">
-        <img src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" decoding="async" />
-        ${escapeHtml(a.title.length > 16 ? a.title.slice(0, 16) + '…' : a.title)}
-      </button>`).join('');
-
-  wrap.querySelectorAll('.issue-cover-pick').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const input = document.getElementById('issueCoverUrl');
-      if (input) {
-        input.value = btn.dataset.url;
-        refreshIssueValidation();
-      }
-    });
-  });
-}
-
-// Validate one article against the issue rules.
-function validateIssueArticle(a) {
-  const errors = [], warnings = [];
-  if (!a.title || !String(a.title).trim()) errors.push('нет заголовка');
-  if (!a.excerpt || !String(a.excerpt).trim()) warnings.push('нет описания');
-  if (!a.category || !String(a.category).trim()) warnings.push('нет категории');
-  if (!a.author || !String(a.author).trim()) warnings.push('нет автора');
-  if (!a.date || !String(a.date).trim()) warnings.push('нет даты');
-  const hasCover = DESIGNED_COVER_IDS.has(Number(a.id)) || (a.imageUrl && String(a.imageUrl).trim());
-  if (!hasCover) warnings.push('нет обложки');
-  const totalBlocks = Array.isArray(a.content) ? a.content.length : 0;
-  if (totalBlocks < 3) warnings.push('мало контента');
-  const level = errors.length ? 'danger' : (warnings.length ? 'warn' : 'ok');
-  return { level, errors, warnings, totalBlocks };
-}
-
-// Validate the whole issue. Publishing is blocked only by errors (danger).
-function validateIssue(data, order) {
-  const articles = issueArticlesOf(data);
-  const byId = new Map(articles.map(a => [Number(a.id), a]));
-  const checks = []; // { level, text }
-
-  const name = (document.getElementById('issueName')?.value || '').trim();
-  const season = (document.getElementById('issueSeason')?.value || '').trim();
-  const cover = (document.getElementById('issueCoverUrl')?.value || '').trim();
-
-  checks.push(name ? { level: 'ok', text: 'Название выпуска задано' } : { level: 'danger', text: 'Не задано название выпуска' });
-  checks.push(season ? { level: 'ok', text: 'Сезон задан' } : { level: 'danger', text: 'Не задан сезон' });
-  checks.push(/^https?:\/\//.test(cover) ? { level: 'ok', text: 'URL обложки корректен' } : { level: 'danger', text: 'Нет/некорректный URL главной обложки' });
-  checks.push(order.length ? { level: 'ok', text: `Выбрано статей: ${order.length}` } : { level: 'danger', text: 'Не выбрано ни одной статьи' });
-
-  let articleErrors = 0, articleWarnings = 0;
-  order.forEach(id => {
-    const a = byId.get(Number(id));
-    if (!a) { checks.push({ level: 'danger', text: `Статья ID ${id} не найдена` }); articleErrors++; return; }
-    const v = validateIssueArticle(a);
-    if (v.level === 'danger') { articleErrors++; checks.push({ level: 'danger', text: `«${a.title}»: ${v.errors.join(', ')}` }); }
-    else if (v.level === 'warn') { articleWarnings++; checks.push({ level: 'warn', text: `«${a.title}»: ${v.warnings.join(', ')}` }); }
-    else { checks.push({ level: 'ok', text: `«${a.title}» — готова` }); }
-  });
-
-  const errors = checks.filter(c => c.level === 'danger').length;
-  const warnings = checks.filter(c => c.level === 'warn').length;
-  return { checks, errors, warnings, canPublish: errors === 0, articleErrors, articleWarnings };
-}
-
-// The public app has one stable issue route today. Keep this in one place so
-// the editor never makes the destination ambiguous when the routing changes.
-function issuePublicHref() {
-  return new URL('../issue', window.location.href).href;
-}
-
-function renderIssuePublicationMap(data, order, result) {
-  const issue = _issues?.[_currentIssueIdx];
-  if (!issue) return;
-  const status = issue.status === 'published' ? 'published' : (issue.status === 'archived' ? 'archived' : 'draft');
-  const isPublished = status === 'published';
-  const publicHref = issuePublicHref();
-  const destination = document.getElementById('issuePublicDestination');
-  const note = document.getElementById('issuePublicDestinationNote');
-  const openBtn = document.getElementById('issueOpenPublicBtn');
-  const outputLink = document.getElementById('issueSiteOutputLink');
-  if (openBtn) { openBtn.href = publicHref; openBtn.textContent = isPublished ? 'Открыть выпуск ↗' : 'Открыть текущий /issue ↗'; }
-  if (outputLink) outputLink.href = publicHref;
-  if (destination) {
-    destination.textContent = isPublished
-      ? `Опубликован на ${new URL(publicHref).pathname} · ${order.length} статей`
-      : `Пока только черновик · на сайте останется текущий опубликованный выпуск`;
-  }
-  if (note) {
-    note.textContent = isPublished
-      ? 'Этот выпуск виден читателям на /issue. Отмеченные статьи также остаются в общей ленте /articles.'
-      : 'Сохранение черновика не меняет сайт. После публикации именно отмеченные статьи появятся на /issue, а в /articles останутся как отдельные материалы.';
-  }
-
-  document.querySelectorAll('[data-pipeline-step]').forEach((step) => {
-    const key = step.dataset.pipelineStep;
-    step.classList.toggle('is-current', key === (isPublished ? 'publish' : (result.errors ? 'check' : 'draft')));
-    step.classList.toggle('is-complete', key === 'draft' || (key === 'check' && !result.errors) || (key === 'publish' && isPublished));
-    step.classList.toggle('has-errors', key === 'check' && result.errors > 0);
-  });
-
-  const output = document.getElementById('issueSiteOutput');
-  if (!output) return;
-  const articleList = order.length
-    ? order.map((id, index) => {
-      const article = issueArticlesOf(data).find((a) => Number(a.id) === Number(id));
-      /* slugifySeed режет строку до 48 символов ради imageSeed — здесь она
-         давала редактору неверный адрес, ведь на сайте у длинного заголовка
-         слаг не обрезается. Числовой id — единственный адрес, который сайт
-         резолвит гарантированно, независимо от длины заголовка. */
-      return article ? `<li><span class="issue-output-num">${String(index + 1).padStart(2, '0')}</span><span>${escapeHtml(article.title || `Статья #${id}`)}</span><small>/article/${id}</small></li>` : '';
-    }).join('')
-    : '<li class="is-empty">Нет выбранных статей — выпуск не пройдёт проверку.</li>';
-  output.innerHTML = `
-    <div class="issue-output-state ${isPublished ? 'is-live' : 'is-draft'}">
-      <span class="issue-output-dot"></span>
-      <strong>${isPublished ? 'Видно читателям' : 'Не опубликовано'}</strong>
-      <span>${isPublished ? 'страница выпуска активна' : 'только локальный черновик'}</span>
-    </div>
-    <div class="issue-output-route"><span>Страница выпуска</span><code>/issue</code><span class="issue-output-route-note">${isPublished ? 'активна' : 'после публикации'}</span></div>
-    <div class="issue-output-route"><span>Общая лента материалов</span><code>/articles</code><span class="issue-output-route-note">статьи не исчезают</span></div>
-    <div class="issue-output-articles"><span class="issue-map-label">В выпуск войдут в этом порядке</span><ol>${articleList}</ol></div>`;
-}
-
-// First open / content reload: seed builder state from saved issues archive.
 function renderIssuesTab() {
-  const data = parseEditorJsonSafe();
-  const listEl = document.getElementById('issueArticlesList');
-  if (!listEl || !data) return;
-
-  if (!_issues) {
-    _issues = ensureIssuesArray(data).map(i => ({ ...i, articleIds: Array.isArray(i.articleIds) ? i.articleIds.slice() : [] }));
-    window._issues = _issues;
-    // Default to the published issue, or the first one.
-    const pubIdx = _issues.findIndex(i => i.status === 'published');
-    _currentIssueIdx = pubIdx >= 0 ? pubIdx : 0;
-    seedIssueForm(_issues[_currentIssueIdx]);
-    // If no order was seeded (new/empty issue), default to all articles.
-    if (!_issueOrder || !_issueOrder.length) {
-      _issueOrder = issueArticlesOf(data).map(a => Number(a.id));
-    }
-  }
-
-  renderIssueSwitcher();
-  renderIssueList();
-  renderIssueCoverPicks();
-  refreshIssueValidation();
-}
-
-function renderIssueList() {
-  const data = parseEditorJsonSafe();
-  const listEl = document.getElementById('issueArticlesList');
+  const listEl = document.getElementById('issuesList');
   if (!listEl) return;
+  const work = loadIssuesWork(false);
+  if (!work) { listEl.innerHTML = '<p class="iss-empty">Загрузите контент.</p>'; return; }
+  if (!work.length) { listEl.innerHTML = '<p class="iss-empty">Выпусков пока нет.</p>'; return; }
+  const data = readEditorJson();
   const articles = issueArticlesOf(data);
-  const countEl = document.getElementById('issueArticlesCount');
-
-  if (!articles.length) {
-    listEl.innerHTML = '<p style="color:var(--text-muted);font-size:.82rem">Загрузите контент, чтобы увидеть список статей.</p>';
-    if (countEl) countEl.textContent = '';
-    return;
-  }
-
-  const byId = new Map(articles.map(a => [Number(a.id), a]));
-  const order = (_issueOrder || []).filter(id => byId.has(Number(id)));
-  const unselected = articles.filter(a => !order.includes(Number(a.id)));
-  if (countEl) countEl.textContent = `${order.length} из ${articles.length}`;
-
-  const badge = (a) => {
-    const v = validateIssueArticle(a);
-    const txt = v.level === 'ok' ? 'готова' : v.level === 'warn' ? `${v.warnings.length} замеч.` : 'ошибка';
-    return `<span class="issue-article-badge ${v.level}" title="${escapeHtml([...v.errors, ...v.warnings].join('; ') || 'все проверки пройдены')}">${txt}</span>`;
-  };
-  const thumbOf = (a) => a.imageUrl
-    ? `<img class="issue-article-thumb" src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" decoding="async" />`
-    : '<div class="issue-article-thumb"></div>';
-
-  const selectedRows = order.map((id, idx) => {
-    const a = byId.get(Number(id));
+  const byId = new Map(articles.map((a) => [Number(a.id), a]));
+  const movable = work.filter((i) => i.status !== 'published');
+  listEl.innerHTML = work.map((issue) => {
+    const id = Number(issue.id);
+    const open = _issueOpenId === id;
+    const status = ['published', 'archived'].includes(issue.status) ? issue.status : 'draft';
+    const mi = movable.indexOf(issue);
+    const count = (issue.articleIds || []).filter((aid) => byId.has(Number(aid))).length;
+    const meta = [issue.number, issue.season, `${count} ст.`].filter(Boolean).map(escapeHtml).join(' · ');
     return `
-      <div class="issue-article-row selected" data-id="${id}" draggable="true">
-        <span class="issue-drag-handle" title="Перетащить для изменения порядка">⠿</span>
-        <div class="issue-article-order">
-          <button class="issue-order-btn" data-act="up" data-id="${id}" type="button" ${idx === 0 ? 'disabled' : ''}>▲</button>
-          <button class="issue-order-btn" data-act="down" data-id="${id}" type="button" ${idx === order.length - 1 ? 'disabled' : ''}>▼</button>
+      <div class="iss-row${open ? ' is-open' : ''}" data-issue="${id}">
+        ${issue.coverUrl ? `<img class="iss-cover" src="${escapeHtml(issue.coverUrl)}" alt="" loading="lazy" decoding="async" />` : '<div class="iss-cover"></div>'}
+        <button class="iss-main" type="button" data-iss-act="toggle" data-id="${id}" aria-expanded="${open}">
+          <span class="iss-name">${escapeHtml(issue.name || 'Без названия')}</span>
+          <span class="iss-meta">${meta}</span>
+        </button>
+        <span class="order-status order-status--${status === 'published' ? 'live' : status === 'draft' ? 'draft' : 'nodate'}">${issueStatusLabel(status)}</span>
+        <div class="iss-tools">
+          ${status === 'published' ? '' : `
+          <button class="iss-icon" type="button" data-iss-act="up" data-id="${id}" aria-label="Выше" title="Выше" ${mi <= 0 ? 'disabled' : ''}>${ORDER_ICON.up}</button>
+          <button class="iss-icon" type="button" data-iss-act="down" data-id="${id}" aria-label="Ниже" title="Ниже" ${mi === movable.length - 1 ? 'disabled' : ''}>${ORDER_ICON.down}</button>`}
+          <button class="iss-icon" type="button" data-iss-act="toggle" data-id="${id}" aria-label="${open ? 'Свернуть' : 'Открыть'}" title="${open ? 'Свернуть' : 'Открыть'}">${open ? ORDER_ICON.up : ORDER_ICON.more}</button>
         </div>
-        <span class="issue-order-num">${String(idx + 1).padStart(2, '0')}</span>
-        <input type="checkbox" class="issue-art-check" data-id="${id}" checked />
-        ${thumbOf(a)}
-        <div class="issue-article-info">
-          <div class="issue-article-title">${escapeHtml(a.title)}</div>
-          <div class="issue-article-meta">${escapeHtml(a.category || '—')} · ID ${id}</div>
-        </div>
-        ${badge(a)}
-      </div>`;
+      </div>
+      ${open ? renderIssueForm(issue, articles, byId) : ''}`;
   }).join('');
-
-  const divider = unselected.length && order.length
-    ? '<div style="font-family:var(--font-mono);font-size:.56rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin:6px 0 2px">Не в выпуске</div>'
-    : '';
-
-  const unselectedRows = unselected.map(a => `
-      <div class="issue-article-row" data-id="${a.id}">
-        <span class="issue-order-num" style="opacity:.3">—</span>
-        <input type="checkbox" class="issue-art-check" data-id="${a.id}" />
-        ${thumbOf(a)}
-        <div class="issue-article-info">
-          <div class="issue-article-title">${escapeHtml(a.title)}</div>
-          <div class="issue-article-meta">${escapeHtml(a.category || '—')} · ID ${a.id}</div>
-        </div>
-        ${badge(a)}
-      </div>`).join('');
-
-  listEl.innerHTML = selectedRows + divider + unselectedRows;
-
-  // Checkbox toggle
-  listEl.querySelectorAll('.issue-art-check').forEach(cb => {
-    cb.addEventListener('change', () => {
-      const id = Number(cb.dataset.id);
-      if (cb.checked) { if (!_issueOrder.includes(id)) _issueOrder.push(id); }
-      else { _issueOrder = _issueOrder.filter(x => x !== id); }
-      renderIssueList();
-      renderIssueCoverPicks();
-      refreshIssueValidation();
-    });
+  bindUploadButton('issueCoverUploadBtn', 'issueCoverFileInput', 'issueCoverUrl', (url) => {
+    const issue = issueById(_issueOpenId);
+    if (issue) { issue.coverUrl = url; markIssuesDirty(); renderIssuesTab(); }
   });
-  // Reorder arrows
-  listEl.querySelectorAll('.issue-order-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+}
+
+function renderIssueForm(issue, articles, byId) {
+  const id = Number(issue.id);
+  const ids = (issue.articleIds || []).map(Number).filter((aid) => byId.has(aid));
+  const inIssue = new Set(ids);
+  const options = articles
+    .filter((a) => !inIssue.has(Number(a.id)))
+    .sort((a, b) => Number(b.id) - Number(a.id))
+    .map((a) => `<option value="${Number(a.id)}">#${Number(a.id)} ${escapeHtml(String(a.title || 'Без заголовка').slice(0, 70))}</option>`).join('');
+  const field = (key, label, placeholder = '', type = 'text') => `
+    <label class="iss-field"><span>${label}</span><input type="${type}" data-iss-field="${key}" value="${escapeHtml(issue[key] || '')}" placeholder="${escapeHtml(placeholder)}"></label>`;
+  return `
+    <div class="iss-form" data-issue-form="${id}">
+      <div class="iss-form-cover">
+        ${issue.coverUrl ? `<img src="${escapeHtml(issue.coverUrl)}" alt="">` : '<div class="iss-cover-empty">Нет обложки</div>'}
+        <div class="iss-cover-actions">
+          <button class="btn btn-sm" id="issueCoverUploadBtn" type="button">Загрузить обложку</button>
+          <input id="issueCoverFileInput" type="file" accept="image/*" hidden>
+          <input id="issueCoverUrl" type="url" data-iss-field="coverUrl" value="${escapeHtml(issue.coverUrl || '')}" placeholder="или ссылка на картинку" aria-label="Ссылка на обложку">
+        </div>
+      </div>
+      <div class="iss-grid">
+        ${field('name', 'Название', 'EPRIS No. 19')}
+        ${field('number', 'Номер', 'Vol. I · No. 19')}
+        ${field('season', 'Сезон', 'Winter 2026')}
+        ${field('publishedAt', 'Дата', '', 'date')}
+        ${field('tagline', 'Подзаголовок', 'The … Issue')}
+      </div>
+      <div class="iss-status" role="radiogroup" aria-label="Статус выпуска">
+        ${ISSUE_STATUS.map(([key, label]) => `<button type="button" role="radio" aria-checked="${(issue.status || 'draft') === key}" data-iss-act="status" data-status="${key}" data-id="${id}">${label}</button>`).join('')}
+      </div>
+      <div class="iss-articles">
+        <div class="iss-articles-head"><span>Статьи · ${ids.length}</span></div>
+        ${ids.map((aid, index) => {
+          const a = byId.get(aid);
+          return `<div class="iss-article">
+            <span class="iss-article-num">${String(index + 1).padStart(2, '0')}</span>
+            ${a.imageUrl ? `<img src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" decoding="async">` : '<div class="iss-article-thumb"></div>'}
+            <span class="iss-article-title">${escapeHtml(a.title || 'Без заголовка')}</span>
+            <button class="iss-icon" type="button" data-iss-act="a-up" data-aid="${aid}" aria-label="Выше" ${index === 0 ? 'disabled' : ''}>${ORDER_ICON.up}</button>
+            <button class="iss-icon" type="button" data-iss-act="a-down" data-aid="${aid}" aria-label="Ниже" ${index === ids.length - 1 ? 'disabled' : ''}>${ORDER_ICON.down}</button>
+            <button class="iss-icon iss-icon-quiet" type="button" data-iss-act="a-remove" data-aid="${aid}" aria-label="Убрать из выпуска">${ORDER_ICON.close}</button>
+          </div>`;
+        }).join('') || '<p class="iss-empty">В выпуске пока нет статей.</p>'}
+        <label class="iss-add"><span class="sr-only">Добавить статью</span>
+          <select data-iss-act="a-add" aria-label="Добавить статью"><option value="">+ Добавить статью</option>${options}</select>
+        </label>
+      </div>
+      <details class="iss-letter">
+        <summary>Письмо редактора</summary>
+        ${field('letterHeading', 'Заголовок')}
+        <label class="iss-field"><span>Текст</span><textarea data-iss-field="letterBody" rows="6">${escapeHtml(issue.letterBody || '')}</textarea></label>
+        ${field('letterSignature', 'Подпись', 'Mariia Ivanova')}
+      </details>
+      <div class="iss-form-foot">
+        <button class="btn btn-sm btn-danger-text" type="button" data-iss-act="delete" data-id="${id}">Удалить выпуск</button>
+      </div>
+    </div>`;
+}
+
+function bindIssuesTab() {
+  const panel = document.getElementById('tab-issues');
+  if (!panel) return;
+  const rerender = () => renderIssuesTab();
+
+  panel.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-iss-act]');
+    if (!btn || btn.tagName === 'SELECT') return;
+    const act = btn.dataset.issAct;
+    const work = _issuesWork;
+    if (!work) return;
+    if (act === 'toggle') {
       const id = Number(btn.dataset.id);
-      const i = _issueOrder.indexOf(id);
-      if (i < 0) return;
-      const j = btn.dataset.act === 'up' ? i - 1 : i + 1;
-      if (j < 0 || j >= _issueOrder.length) return;
-      [_issueOrder[i], _issueOrder[j]] = [_issueOrder[j], _issueOrder[i]];
-      renderIssueList();
-      renderIssueCoverPicks();
-      refreshIssueValidation();
-    });
-  });
-  // Drag & drop reordering of selected articles
-  listEl.querySelectorAll('.issue-article-row.selected[draggable]').forEach(row => {
-    row.addEventListener('dragstart', () => {
-      issueDragSrcId = Number(row.dataset.id);
-      row.classList.add('dragging');
-    });
-    row.addEventListener('dragend', () => {
-      row.classList.remove('dragging');
-      listEl.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
-    });
-    row.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (Number(row.dataset.id) !== issueDragSrcId) row.classList.add('drag-over');
-    });
-    row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
-    row.addEventListener('drop', (e) => {
-      e.preventDefault();
-      row.classList.remove('drag-over');
-      const targetId = Number(row.dataset.id);
-      if (issueDragSrcId === null || targetId === issueDragSrcId) return;
-      const from = _issueOrder.indexOf(issueDragSrcId);
-      const to = _issueOrder.indexOf(targetId);
-      if (from < 0 || to < 0) return;
-      const [moved] = _issueOrder.splice(from, 1);
-      _issueOrder.splice(to, 0, moved);
-      issueDragSrcId = null;
-      renderIssueList();
-      renderIssueCoverPicks();
-      refreshIssueValidation();
-    });
-  });
-}
-
-// Recompute validation, status bar, publish gate, cover preview, PDF structure.
-function refreshIssueValidation() {
-  const data = parseEditorJsonSafe();
-  if (!data) return;
-  const order = (_issueOrder || []);
-  const result = validateIssue(data, order);
-
-  // Validation chips + checks
-  const sumEl = document.getElementById('issueValidationSummary');
-  if (sumEl) {
-    const ok = result.checks.filter(c => c.level === 'ok').length;
-    sumEl.innerHTML = `
-      <span class="issue-val-chip ok"><span class="n">${ok}</span> пройдено</span>
-      <span class="issue-val-chip warn"><span class="n">${result.warnings}</span> предупр.</span>
-      <span class="issue-val-chip danger"><span class="n">${result.errors}</span> ошибок</span>`;
-  }
-  const checksEl = document.getElementById('issueValidationChecks');
-  if (checksEl) {
-    const icon = { ok: '✓', warn: '!', danger: '✕' };
-    checksEl.innerHTML = result.checks.map(c =>
-      `<div class="issue-check-row ${c.level} ${c.level === 'ok' ? 'muted' : ''}">
-        <span class="issue-check-icon">${icon[c.level]}</span>
-        <span class="issue-check-text">${escapeHtml(c.text)}</span>
-      </div>`).join('');
-  }
-
-  // Status bar
-  const badgeEl = document.getElementById('issueStatusBadge');
-  const titleEl = document.getElementById('issueStatusTitle');
-  const subEl = document.getElementById('issueStatusSub');
-  if (badgeEl) {
-    badgeEl.className = `issue-status-badge ${_issueStatus}`;
-    badgeEl.textContent = _issueStatus === 'published' ? 'Опубликован' : (_issueStatus === 'archived' ? 'В архиве' : 'Черновик');
-  }
-  if (titleEl) titleEl.textContent = (document.getElementById('issueName')?.value || 'Выпуск');
-  if (subEl) {
-    subEl.textContent = result.canPublish
-      ? `Готов к публикации · ${order.length} статей · ${result.warnings} предупреждений`
-      : `Публикация заблокирована · ${result.errors} ошибок`;
-  }
-
-  // Publish gate
-  const pubBtn = document.getElementById('publishIssueBtn');
-  if (pubBtn) {
-    pubBtn.disabled = !result.canPublish;
-    pubBtn.title = result.canPublish ? 'Опубликовать выпуск' : 'Сначала исправьте ошибки';
-  }
-
-  // Cover preview
-  const cp = document.getElementById('issueCoverPreview');
-  if (cp) {
-    const url = (document.getElementById('issueCoverUrl')?.value || '').trim();
-    cp.innerHTML = /^https?:\/\//.test(url)
-      ? `<img src="${escapeHtml(url)}" alt="cover" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cover-empty',textContent:'Обложка не загрузилась'}))" />`
-      : '<div class="cover-empty">Укажите URL обложки для предпросмотра</div>';
-  }
-
-  renderIssuePdfStructure(data, order);
-  renderIssuePublicationMap(data, order, result);
-}
-
-function renderIssuePdfStructure(data, order) {
-  const structEl = document.getElementById('issuePdfStructure');
-  if (!structEl) return;
-  const byId = new Map(issueArticlesOf(data).map(a => [Number(a.id), a]));
-  const sel = order.map(id => byId.get(Number(id))).filter(Boolean);
-  if (!sel.length) {
-    structEl.innerHTML = '<p style="color:var(--text-muted);font-size:.82rem">Выберите статьи, чтобы увидеть структуру.</p>';
-    return;
-  }
-  const short = (s) => (s.length > 11 ? s.slice(0, 11) + '…' : s);
-  const pages = [
-    { label: 'Обложка', type: 'cover' },
-    { label: 'Письмо', type: 'letter' },
-    { label: 'Содерж.', type: 'toc' },
-    ...sel.flatMap(a => [
-      { label: short(a.title), type: 'cover' },
-      { label: short(a.title), type: 'article' },
-    ]),
-    { label: 'Колофон', type: 'colophon' },
-  ];
-  structEl.innerHTML = pages.map((p, i) => {
-    const dark = p.type === 'cover' || p.type === 'colophon';
-    return `<div class="issue-pdf-page">
-        <div class="issue-pdf-rect ${dark ? 'cover-rect' : ''}"><span>${escapeHtml(p.label)}</span></div>
-        <div class="issue-pdf-label">${p.type}</div>
-        <div class="issue-pdf-num">${String(i + 1).padStart(2, '0')}</div>
-      </div>`;
-  }).join('');
-}
-
-// Write the current issue's config into _issues + editor JSON. status: 'draft' | 'published'.
-function writeIssueConfig(status) {
-  const data = parseEditorJsonSafe();
-  if (!data || !_issues || !_issues[_currentIssueIdx]) { showToast('error', 'Загрузите JSON перед сохранением.'); return false; }
-  const order = (_issueOrder || []);
-  if (status === 'published') {
-    const result = validateIssue(data, order);
-    if (!result.canPublish) { showToast('error', `Нельзя опубликовать: ${result.errors} ошибок.`); return false; }
-  }
-  captureCurrentIssueFromForm();
-  const cur = _issues[_currentIssueIdx];
-  cur.articleIds = order;
-  cur.status = status;
-  // Respect a manually entered publish date; default to today only when
-  // publishing without one set.
-  if (!cur.publishedAt && status === 'published') {
-    cur.publishedAt = new Date().toISOString().slice(0, 10);
-  }
-
-  // Only one issue can be 'published' at a time — archive the previous one.
-  if (status === 'published') {
-    _issues.forEach((iss, idx) => {
-      if (idx !== _currentIssueIdx && iss.status === 'published') iss.status = 'archived';
-    });
-  }
-
-  commitIssuesToEditor();
-  _issueStatus = status;
-  renderIssueSwitcher();
-  refreshIssueValidation();
-  return true;
-}
-
-// Buttons
-function bindIssueBuilder() {
-  const onClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-
-  onClick('saveDraftBtn', () => {
-    if (writeIssueConfig('draft')) showToast('success', 'Черновик сохранён в редакторе. Нажмите общий «Сохранить», чтобы он ушёл на VPS.');
-  });
-  onClick('publishIssueBtn', () => {
-    if (writeIssueConfig('published')) showToast('success', 'Выпуск подготовлен к публикации. Нажмите общий «Сохранить», чтобы он появился на /issue.');
-  });
-  onClick('validateIssueBtn', () => {
-    refreshIssueValidation();
-    document.getElementById('issueValidationCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    const data = parseEditorJsonSafe();
-    const result = data ? validateIssue(data, _issueOrder || []) : null;
-    if (result?.canPublish) showToast('success', `Проверка пройдена: выпуск готов, ${result.warnings} предупреждений.`);
-    else if (result) showToast('error', `Проверка остановлена: ${result.errors} ошибок.`);
-  });
-  onClick('collectAllBtn', () => {
-    const data = parseEditorJsonSafe();
-    _issueOrder = issueArticlesOf(data).map(a => Number(a.id));
-    renderIssueList(); renderIssueCoverPicks(); refreshIssueValidation();
-    showToast('info', `Собраны все статьи: ${_issueOrder.length}.`);
-  });
-  onClick('collectValidBtn', () => {
-    const data = parseEditorJsonSafe();
-    _issueOrder = issueArticlesOf(data).filter(a => validateIssueArticle(a).level !== 'danger').map(a => Number(a.id));
-    renderIssueList(); renderIssueCoverPicks(); refreshIssueValidation();
-    showToast('info', `Собраны готовые статьи: ${_issueOrder.length}.`);
-  });
-  onClick('clearSelectionBtn', () => {
-    _issueOrder = [];
-    renderIssueList(); renderIssueCoverPicks(); refreshIssueValidation();
-  });
-
-  onClick('newIssueBtn', () => {
-    if (!_issues) return;
-    captureCurrentIssueFromForm();
-    const issue = defaultIssue(nextIssueId(_issues));
-    _issues.push(issue);
-    if (!commitIssuesToEditor()) return;
-    switchToIssue(_issues.length - 1);
-    showToast('success', `Создан новый выпуск «${issue.name}».`);
-  });
-
-  onClick('duplicateIssueBtn', () => {
-    if (!_issues || !_issues[_currentIssueIdx]) return;
-    captureCurrentIssueFromForm();
-    const src = _issues[_currentIssueIdx];
-    const copy = { ...src, id: nextIssueId(_issues), name: `${src.name} (копия)`, status: 'draft', publishedAt: '', articleIds: (src.articleIds || []).slice() };
-    _issues.splice(_currentIssueIdx + 1, 0, copy);
-    if (!commitIssuesToEditor()) return;
-    switchToIssue(_currentIssueIdx + 1);
-    showToast('success', `Выпуск продублирован как «${copy.name}».`);
-  });
-
-  onClick('deleteIssueBtn', () => {
-    if (!_issues || _issues.length <= 1) { showToast('error', 'Должен остаться хотя бы один выпуск.'); return; }
-    const cur = _issues[_currentIssueIdx];
-    if (!window.confirm(`Удалить выпуск «${cur.name}»? Это действие сразу применится к JSON.`)) return;
-    _issues.splice(_currentIssueIdx, 1);
-    if (_currentIssueIdx >= _issues.length) _currentIssueIdx = _issues.length - 1;
-    if (!commitIssuesToEditor()) return;
-    seedIssueForm(_issues[_currentIssueIdx]);
-    renderIssueSwitcher();
-    renderIssueList();
-    renderIssueCoverPicks();
-    refreshIssueValidation();
-    showToast('success', `Выпуск «${cur.name}» удалён.`);
-  });
-
-  // Live-update validation as parameters change
-  ['issueName', 'issueSeason', 'issueTagline', 'issueCoverUrl', 'issueNumber', 'issuePublishedAt'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('input', refreshIssueValidation);
-  });
-
-  // Cover upload → drops the URL into issueCoverUrl and refreshes the preview.
-  bindUploadButton('issueCoverUploadBtn', 'issueCoverFileInput', 'issueCoverUrl', () => refreshIssueValidation());
-
-  // Live PDF preview: stash the current (unsaved) draft and open the site issue
-  // page in preview mode for the issue being edited.
-  onClick('previewPdfBtn', () => {
-    const data = parseEditorJsonSafe();
-    if (!data || !_issues || !_issues[_currentIssueIdx]) { showToast('error', 'Загрузите JSON.'); return; }
-    captureCurrentIssueFromForm();
-    if (!commitIssuesToEditor()) return;
-    const cur = _issues[_currentIssueIdx];
-    try {
-      localStorage.setItem('epris_preview', editor.value);
-      localStorage.setItem('epris_preview_issue', String(cur.id));
-      window.open('../issue?preview=1', '_blank');
-      showToast('info', 'Открыт предпросмотр текущего черновика на странице выпуска. Он ещё не виден читателям.');
-    } catch (e) {
-      showToast('error', `Не удалось открыть предпросмотр: ${e.message}`);
+      _issueOpenId = _issueOpenId === id ? null : id;
+      rerender();
+      return;
+    }
+    if (act === 'up' || act === 'down') {
+      const issue = issueById(btn.dataset.id);
+      const movable = work.filter((i) => i.status !== 'published');
+      const mi = movable.indexOf(issue);
+      const other = movable[mi + (act === 'up' ? -1 : 1)];
+      if (!issue || !other) return;
+      const a = work.indexOf(issue); const b = work.indexOf(other);
+      work[a] = other; work[b] = issue;
+      markIssuesDirty(); rerender();
+      return;
+    }
+    const issue = issueById(_issueOpenId);
+    if (act === 'status') {
+      const target = issueById(btn.dataset.id);
+      if (!target) return;
+      const status = btn.dataset.status;
+      if (status === 'published') {
+        if (!(target.articleIds || []).length) { showToast('error', 'Добавьте в выпуск хотя бы одну статью.'); return; }
+        work.forEach((i) => { if (i !== target && i.status === 'published') i.status = 'archived'; });
+        if (!target.publishedAt) target.publishedAt = new Date().toISOString().slice(0, 10);
+      }
+      target.status = status;
+      _issuesWork = sortIssuesForSite(work.map((i, index) => ({ ...i, order: index })));
+      markIssuesDirty(); rerender();
+      return;
+    }
+    if (!issue) return;
+    const ids = (issue.articleIds || []).map(Number);
+    const aid = Number(btn.dataset.aid);
+    if (act === 'a-up' || act === 'a-down') {
+      const i = ids.indexOf(aid); const j = i + (act === 'a-up' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      issue.articleIds = ids; markIssuesDirty(); rerender();
+      return;
+    }
+    if (act === 'a-remove') {
+      issue.articleIds = ids.filter((x) => x !== aid); markIssuesDirty(); rerender();
+      return;
+    }
+    if (act === 'delete') {
+      if (!window.confirm(`Удалить выпуск «${issue.name || issue.id}»?\n\nСтатьи останутся на сайте, исчезнет только выпуск. На сервере это случится после «Сохранить».`)) return;
+      _issuesWork = work.filter((i) => i !== issue);
+      _issueOpenId = null;
+      markIssuesDirty(); rerender();
     }
   });
+
+  panel.addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-iss-act="a-add"]');
+    if (sel) {
+      const issue = issueById(_issueOpenId);
+      const aid = Number(sel.value);
+      if (issue && aid) { issue.articleIds = [...(issue.articleIds || []).map(Number), aid]; markIssuesDirty(); rerender(); }
+      return;
+    }
+    const input = e.target.closest('[data-iss-field]');
+    if (!input) return;
+    const issue = issueById(_issueOpenId);
+    if (!issue) return;
+    const value = String(input.value || '').trim();
+    if (value) issue[input.dataset.issField] = value; else delete issue[input.dataset.issField];
+    if (!issue.name) issue.name = `Выпуск ${issue.id}`;
+    markIssuesDirty();
+    if (['name', 'number', 'season', 'coverUrl'].includes(input.dataset.issField)) rerender();
+  });
+
+  document.getElementById('issuesNewBtn')?.addEventListener('click', () => {
+    const work = loadIssuesWork(false);
+    if (!work) { showToast('error', 'Загрузите контент.'); return; }
+    const id = work.reduce((max, i) => Math.max(max, Number(i.id) || 0), 0) + 1;
+    const lastNo = work.reduce((max, i) => Math.max(max, Number((String(i.name || '').match(/No\.\s*(\d+)/) || [])[1]) || 0), 0);
+    const issue = { id, name: lastNo ? `EPRIS No. ${lastNo + 1}` : `Выпуск ${id}`, season: '', tagline: '', coverUrl: '', articleIds: [], status: 'draft', publishedAt: '' };
+    const firstNotCurrent = work.findIndex((i) => i.status !== 'published');
+    work.splice(firstNotCurrent < 0 ? work.length : firstNotCurrent, 0, issue);
+    _issueOpenId = id;
+    markIssuesDirty(); rerender();
+  });
+
+  document.getElementById('issuesSaveBtn')?.addEventListener('click', () => {
+    if (!_issuesWork) loadIssuesWork(true);
+    if (!applyIssuesToEditor()) return;
+    const globalSave = byId('saveBtn');
+    if (!globalSave) { showToast('error', 'Не найдена кнопка публикации — сохраните вручную.'); return; }
+    globalSave.click();
+  });
+
+  // Leaving the tab keeps the edits: they go into the JSON, and the general
+  // save sends them with everything else.
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab !== 'issues' && _issuesDirty) applyIssuesToEditor();
+    });
+  });
 }
-bindIssueBuilder();
+bindIssuesTab();
 
 // Wire tab rendering
 document.querySelectorAll('.tab-btn').forEach(btn => {
