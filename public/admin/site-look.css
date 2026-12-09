@@ -881,3 +881,21 @@ html body #tab-analytics.tab-panel { padding: 34px 40px 56px !important; }
 html body #tab-order :is(.order-bar, .order-filters, .order-list, .order-bulk, .order-empty, .order-home-controls) { border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; }
 html body #tab-order .order-filters :is(input, select) { background: transparent !important; }
 html body #tab-content .toolbar-buttons { border: 0 !important; background: none !important; }
+
+/* ── No title that only repeats the top bar ───────────────────────────── */
+#tab-analytics .an-title,
+#tab-appaccess .card-highlight > .card-title,
+#tab-authors .authors-head .card-title,
+#tab-crm .card-highlight > .card-title,
+#tab-issues .card-highlight > .card-title,
+#tab-manifest .card-highlight > .card-title,
+#tab-passports .pp-admin-title,
+#tab-forms .panel-head .card-title,
+#tab-history .monitor-head .card-title,
+#tab-polls .monitor-head .card-title,
+#tab-upload .upload-layout > .card:first-child > .card-title,
+#tab-visibility .visibility-hero .card-title,
+#tab-monitor .monitor-layout > .card:first-child .monitor-head .card-title,
+.forms-empty :is(h3, p) { display: none !important; }
+.authors-head, #tab-visibility .visibility-hero, #tab-forms .panel-head { margin-bottom: 8px; }
+#tab-history .monitor-head, #tab-polls .monitor-head, #tab-monitor .monitor-layout > .card:first-child .monitor-head { justify-content: flex-end; }
