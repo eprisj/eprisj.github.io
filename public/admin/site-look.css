@@ -1042,3 +1042,76 @@ html body #tab-polls .monitor-card { border-left: 0 !important; padding-left: 0 
 .registry-coauthor-add select { width: auto; min-width: 160px; }
 
 .registry-lead-toggle { display: inline-flex; align-items: center; gap: 8px; flex-basis: 100%; font-size: .86rem; margin-top: 4px; cursor: pointer; }
+
+/* ── Phone, v3.39: one pass over every screen at 375 px ─────────────────
+   mobile-polish.css (server only) lays the phone out; these rules come
+   after it and fix what it left: the editor bar falling apart into a
+   column, stacked sub-tabs, a title off the content's edge, text under
+   11 px and controls smaller than a finger. */
+@media (max-width: 860px) {
+  /* the page title sits on the same edge as the content under it */
+  .topbar { padding-left: 20px !important; padding-right: 8px !important; }
+  #pageTitle { font-size: clamp(16px, 4.8vw, 20px) !important; letter-spacing: -.01em; max-width: none !important; flex: 1 1 auto; min-width: 0; }
+
+  /* the editor bar: status on one line, all actions on the next, one row */
+  #tab-content .wys-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 0 !important; margin-bottom: 8px; border: 0 !important; background: var(--bg) !important; }
+  #tab-content .wys-bar-left { width: 100%; justify-content: flex-start; }
+  #tab-content .wys-bar-left:not(:has(> :not(.wys-live-badge, .wys-editor-hint, .wys-save-state))) { display: none; }
+  #tab-content .wys-bar-right { display: flex !important; flex-wrap: nowrap; gap: 6px; width: 100%; }
+  #tab-content .wys-bar-right .btn { flex: 0 0 44px; width: 44px !important; height: 44px; min-height: 44px; padding: 0 !important; justify-content: center; }
+  #tab-content .wys-bar-right .btn[id$="MetaBtn"] { flex: 1 1 auto; width: auto !important; padding: 0 12px !important; }
+  #tab-content .wys-bar-right .btn:not([id$="MetaBtn"]) > span { display: none; }
+
+  /* "insert a block": the label on its own line, the choices in an even grid */
+  #tab-content .entry-inserts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+  #tab-content .entry-inserts > :first-child:not(button) { grid-column: 1 / -1; }
+  #tab-content .entry-inserts .btn { width: 100%; min-height: 44px; justify-content: center; margin: 0; }
+
+  /* sub-tabs and small toolbars stay in a row instead of a column */
+  .tab-panel .studio-toolbar { display: flex !important; flex-wrap: wrap; gap: 8px; }
+  .tab-panel .studio-toolbar .crm-subtab { flex: 1 1 0 !important; min-width: 0; min-height: 44px; padding: 0 8px; justify-content: center; }
+  .tab-panel .studio-toolbar > .btn-primary { flex: 1 1 100% !important; min-height: 44px; }
+
+  /* manifest formatting: equal 44 px keys that wrap without gaps */
+  #manifestFmtBar { display: flex !important; flex-wrap: wrap; gap: 6px; }
+  #manifestFmtBar button { flex: 0 0 auto; min-width: 44px; height: 44px !important; padding: 0 12px !important; }
+  #manifestFmtBar :is(.sep, span:empty, hr) { display: none; }
+
+  /* issue actions: an even two-column grid, labels on one line */
+  #issueStatusBar .issue-statusbar-actions .btn { min-height: 44px; justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
+
+  /* overview: the current issue reads as text, not a headline */
+  #tab-dashboard .dash-stat-card--wide .dash-stat-value { font-size: 18px !important; line-height: 1.3; }
+  #tab-dashboard .dash-audit-badge { justify-self: start; width: auto; }
+
+  /* passports: indicator, copy and time on one line */
+  #passportSyncStatus { grid-template-columns: auto minmax(0, 1fr) auto !important; align-items: center; column-gap: 10px; }
+  #passportSyncStatus .pp-sync-copy { text-align: left; }
+  #passportSyncStatus .pp-sync-retry { grid-column: 1 / -1; justify-self: start; }
+
+  /* nothing on a phone is set below 11 px */
+  .tab-panel :is(.pulse-state, .pulse-ms, .pulse-cell-foot, .tl-label, .metrics-cadence-title, .pp-sync-time, .monitor-timestamp, .access-h, .checkbox-label, small, .pp-sync-copy, .pp-sync-copy *) { font-size: 11px !important; }
+  :is(#tab-content .registry-author-grid label > span, #tab-content .toolbar-field-label,
+      #tab-visibility .visibility-row-meta,
+      #tab-dashboard :is(.dash-stat-label, .dash-audit-num, .dash-audit-badge, .dash-issue-card-status),
+      #tab-issues :is(.issue-statusbar-sub, .issue-switcher-meta, .issue-cover-picks > span, .issue-cover-pick, .issue-val-chip, .n, .issue-check-icon, .issue-articles-count, .issue-article-meta, .issue-article-badge, .issue-articles-list > div, .issue-output-state > *, .issue-output-route > code, .issue-output-route-note, .issue-output-num),
+      #tab-appaccess .auth-pill > span,
+      #tab-passports :is(.pp-list-meta > span, .pp-list-meta strong, th),
+      #tab-monitor :is(.tl-head > span, .metric-label, .metric-hint, .cadence-n, .cadence-m, .metrics-block-title, .metrics-why, .monitor-link, .monitor-pill, .monitor-card-link)) { font-size: 11px !important; }
+  #tab-monitor .tl-label { flex: 0 0 72px; width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+  #passportSyncStatus .pp-sync-time { font-family: inherit; }
+  #issueStatusBar :is(#issuePublishBtn, .btn-primary) { width: 100%; justify-content: center; white-space: nowrap; }
+
+  /* links and checkboxes get a finger-sized target */
+  .tab-panel :is(a.authors-link, a.monitor-card-link) { display: inline-flex; align-items: center; min-height: 44px; }
+  #tab-settings .checkbox-label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  #tab-settings a { display: inline-flex; align-items: center; min-height: 44px; }
+  .tab-panel input[type="checkbox"] { width: 20px; height: 20px; }
+  #tab-passports label:has(> #passportSelectAll) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+
+  /* co-authors row in the article footer */
+  .registry-coauthors { gap: 8px; }
+  .registry-coauthor-chip { min-height: 40px; }
+  .registry-coauthor-add { flex: 1 1 160px; }
+  .registry-lead-toggle { min-height: 44px; font: 400 14px/1.4 var(--font-body, inherit) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text) !important; }
+}
