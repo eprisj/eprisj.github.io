@@ -619,3 +619,4 @@ code, kbd, pre { font-family: var(--font-display); }
 /* The side card already has every passport action: the table keeps one */
 #tab-passports .pp-table td.text-right > :not(:nth-child(2)) { display: none; }
 #tab-passports .pp-table th:last-child { text-align: right; }
+#tab-passports .pp-table { min-width: 0; }
