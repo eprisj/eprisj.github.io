@@ -5109,9 +5109,10 @@ function setEditorData(data, options = {}) {
   }
   saveSettings();
   queueMonitoringChecks(120);
-  // Auto-update polls when data changes
-  if (typeof renderPollResults === 'function') {
-    try { renderPollResults(); } catch {}
+  // Auto-update polls when data changes (only if that tab is on screen:
+  // opening it renders anyway)
+  if (typeof renderPollResultsIfOpen === 'function') {
+    try { renderPollResultsIfOpen(); } catch {}
   }
   try { window._renderVisibility?.(); } catch {}
   try { window._renderHomepageTab?.(); } catch {}
@@ -8784,7 +8785,8 @@ async function saveEntityToServer(section, lang, entity, options = {}) {
     event.preventDefault();
     event.returnValue = '';
   });
-  refresh(true);
+  /* Архив интервью нужен только самой вкладке: клик по ней его и загружает. */
+  if (location.hash === '#transcripts' || document.getElementById('tab-transcripts')?.classList.contains('active')) refresh(true);
 })();
 
 function getLanguageSyncFailures(syncResult) {
@@ -11392,18 +11394,25 @@ if (pollRefreshBtn) {
 // Expose for cross-script access (tab switching in index.html)
 window._renderPollResults = renderPollResults;
 
+/* Опросы — это полный разбор документа сайта плюс запрос на сервер за каждым
+   опросом. Пока вкладка закрыта, делать это незачем: при открытии она и так
+   перерисовывается. */
+function renderPollResultsIfOpen() {
+  if (document.getElementById('tab-polls')?.classList.contains('active')) return renderPollResults();
+}
+
 // Auto-render polls when content is loaded
 const origLoadBtn = loadBtn;
 if (origLoadBtn) {
   const origClickHandlers = origLoadBtn.onclick;
   origLoadBtn.addEventListener('click', () => {
-    setTimeout(renderPollResults, 2000);
+    setTimeout(renderPollResultsIfOpen, 2000);
   });
 }
 
 // Auto-render polls on initial load if data is already present
 setTimeout(() => {
-  try { renderPollResults(); } catch {}
+  try { renderPollResultsIfOpen(); } catch {}
 }, 500);
 
 // ===== AI GENERATION (via api.eprisjournal.com proxy) =====
