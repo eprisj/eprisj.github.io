@@ -1678,7 +1678,9 @@ async function idbDelete(key) {
 }
 
 async function packText(text) {
-  if (typeof CompressionStream !== 'function') return { text };
+  /* Сжатие 15 МБ занимает главный поток на четверть секунды — дороже, чем
+     положить строку в IndexedDB как есть. Сжимаем только небольшие документы. */
+  if (typeof CompressionStream !== 'function' || text.length > 2000000) return { text };
   try {
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
     return { gzip: await new Response(stream).arrayBuffer() };
@@ -1698,7 +1700,23 @@ async function unpackValue(value) {
   return '';
 }
 
+/* Копия черновика в IndexedDB — страховка на случай, если вкладка закроется.
+   Сжимать и класть 15 МБ после каждой паузы в наборе незачем: правка и так
+   уходит на сервер через пару секунд. Для больших документов пишем не чаще
+   раза в три секунды и сбрасываем отложенное, когда страницу закрывают. */
+let _draftDebounce = null;
 function saveDraft() {
+  if (editor.textLength > 2000000) {
+    clearTimeout(_draftDebounce);
+    _draftDebounce = setTimeout(() => { _draftDebounce = null; saveDraftNow(); }, 3000);
+    return;
+  }
+  saveDraftNow();
+}
+window.addEventListener('pagehide', () => {
+  if (_draftDebounce) { clearTimeout(_draftDebounce); _draftDebounce = null; try { saveDraftNow(); } catch { /* страница уходит */ } }
+});
+function saveDraftNow() {
   if (!isEditorDirty() || !editor.value.trim()) {
     clearStoredDraft();
     return;
@@ -3009,7 +3027,12 @@ function scheduleStatsUpdate(data) {
 }
 
 function updateStats(data) {
-  const bytes = new Blob([editor.value || '']).size;
+  /* Точный размер — это копирование всей строки (15 МБ). На большом документе
+     считаем его, только если панель со статистикой сейчас на экране; иначе —
+     длина в символах, она ничего не стоит. */
+  const bytes = (editor.textLength < 2000000 || statsEl.offsetParent)
+    ? new Blob([editor.value || '']).size
+    : editor.textLength;
   const localized = data.localizedCollections && typeof data.localizedCollections === 'object'
     ? Object.keys(data.localizedCollections).length
     : 0;
@@ -15954,6 +15977,31 @@ async function flushModernEditor() {
      чужие мутации ему не грозят. */
   let _flushDocText = null;
   let _flushDocData = null;
+  let _lastFlushedModel = null;
+  /* Документ сайта весит 15 МБ, из них около 13 — переводы, которые между
+     правками не меняются. Собирать их заново на каждую паузу в наборе стоило
+     четверть секунды. Строка каждого верхнего ключа запоминается вместе с
+     объектом, из которого она собрана: тот же объект — та же строка. Заново
+     собирается только ключ, который правит эта запись (`dirtyKey`). Результат
+     байт в байт равен JSON.stringify(data). */
+  const _serCache = new Map();
+  function stringifyDoc(data, dirtyKey) {
+    const parts = [];
+    for (const key of Object.keys(data)) {
+      const value = data[key];
+      if (value === undefined || typeof value === 'function' || typeof value === 'symbol') continue;
+      let str;
+      const hit = _serCache.get(key);
+      if (hit && hit.obj === value && key !== dirtyKey) {
+        str = hit.str;
+      } else {
+        str = JSON.stringify(value);
+        _serCache.set(key, { obj: value, str });
+      }
+      parts.push(JSON.stringify(key) + ':' + str);
+    }
+    return '{' + parts.join(',') + '}';
+  }
   /* Возврат отступов после паузы в наборе. Пишем только если textarea всё ещё
      содержит ровно ту строку, которую оставили мы: иначе за это время документ
      подменили (загрузка с сервера, откат версии, ручная правка), и наш красивый
@@ -15961,6 +16009,9 @@ async function flushModernEditor() {
   let _prettyTimer = null;
   function schedulePrettyReflow(data) {
     clearTimeout(_prettyTimer);
+    /* Красивый вид нужен только тому, кто откроет сырой JSON. На документе в
+       несколько мегабайт две лишние сборки стоят больше, чем это даёт. */
+    if (_flushDocText && _flushDocText.length > 2000000) return;
     _prettyTimer = setTimeout(() => {
       if (editor.value !== _flushDocText) return;
       try {
@@ -15974,6 +16025,10 @@ async function flushModernEditor() {
   }
   function flushLocal() {
     if (!_model) return false;
+    /* Ничего не менялось с прошлого раза (автопубликация зовёт это ещё раз
+       после коммита): запись та же, текст в textarea тот же. */
+    const modelKey = JSON.stringify(_model) + '|' + _ctx.section + '|' + _ctx.lang + '|' + _ctx.id;
+    if (_flushDocText !== null && modelKey === _lastFlushedModel && editor.value === _flushDocText) return true;
     let data;
     if (_flushDocData && editor.value === _flushDocText) {
       data = _flushDocData;
@@ -15993,7 +16048,8 @@ async function flushModernEditor() {
        Поэтому красивый вид возвращается, когда набор прекратился: для всего
        остального кода это тот же самый JSON. Заодно компактная строка сама себе
        нормализованный вид, и ближайший `isEditorDirty()` не считает ничего. */
-    const flushed = JSON.stringify(data);
+    const flushed = stringifyDoc(data, _ctx.lang !== DEFAULT_LANGUAGE ? 'localizedCollections' : _ctx.section);
+    _lastFlushedModel = modelKey;
     _flushDocText = flushed;
     _flushDocData = data;
     editor.value = flushed;
