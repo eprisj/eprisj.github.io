@@ -24625,7 +24625,7 @@ function renderFormsList() {
 }
 
 /* Архив анкет, как в Telegram: свёрнутая строка сверху списка.
-   Сам уходит туда опрос, на который уже ответили, и тот, что молчит
+   Сам уходит туда опрос, на который уже ответили, закрытый и тот, что молчит
    больше двух месяцев. Вручную можно убрать в архив или вернуть:
    выбор помнится в этом браузере и сильнее правила. */
 function formsArchiveManual() {
@@ -24635,6 +24635,7 @@ function formsArchiveManual() {
 function isFormArchivedByRule(form) {
   if (!form) return false;
   if ((Number(form.responses) || 0) > 0) return true;
+  if (form.status === 'closed') return true;
   const since = Date.parse(form.updatedAt || form.createdAt || '');
   return Number.isFinite(since) && Date.now() - since > FORMS_ARCHIVE_SILENT_DAYS * 86400000;
 }
