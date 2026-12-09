@@ -14375,7 +14375,57 @@ async function flushModernEditor() {
         <label><span>Имя в публикации</span><input data-wys-author-footer-name value="${esc(_model.author || '')}" placeholder="Имя автора"></label>
         <label><span>Роль / credit</span><input data-wys-author-footer-role value="${esc(_model.role || '')}" placeholder="Автор, фотограф, contributing editor…"></label>
       </div>
+      ${renderCoAuthorField(arr)}
     </section>`;
+  }
+
+  /* Соавторы из реестра (coAuthorIds): на сайте каждый получает свою карточку
+     под статьёй с подписью «Co-written with», а имя встаёт в байлайн
+     «A & B». Автор подписи и герой материала (contributorId) сюда не входят. */
+  function coAuthorIdsOfModel() {
+    return Array.isArray(_model.coAuthorIds) ? _model.coAuthorIds.filter(Boolean) : [];
+  }
+  function renderCoAuthorField(arr) {
+    const ids = coAuthorIdsOfModel();
+    const byIdMap = new Map(arr.map((author) => [author.id, author]));
+    const chips = ids.map((id) => {
+      const name = byIdMap.get(id)?.name || id;
+      return `<button type="button" class="registry-coauthor-chip" data-wys-coauthor-remove="${esc(id)}" aria-label="Убрать соавтора ${esc(name)}">${esc(name)} <span aria-hidden="true">×</span></button>`;
+    }).join('');
+    const options = arr
+      .filter((author) => author.id !== _model.authorId && author.id !== _model.contributorId && !ids.includes(author.id) && author.active !== false)
+      .map((author) => `<option value="${esc(author.id)}">${esc(author.name || author.id)}</option>`)
+      .join('');
+    return `<div class="registry-coauthors">
+        <span class="registry-coauthors-label">Соавторы</span>
+        ${chips}
+        ${options ? `<label class="registry-coauthor-add"><span class="sr-only">Добавить соавтора</span><select data-wys-coauthor-add><option value="">+ Соавтор</option>${options}</select></label>` : ''}
+      </div>`;
+  }
+  function bylineMentions(byline, name) {
+    const hay = String(byline || '').toLocaleLowerCase();
+    const needle = String(name || '').trim().toLocaleLowerCase();
+    return Boolean(needle) && hay.includes(needle);
+  }
+  function addCoAuthorToModel(author) {
+    if (!author) return;
+    const ids = coAuthorIdsOfModel();
+    if (ids.includes(author.id)) return;
+    _model.coAuthorIds = [...ids, author.id];
+    if (author.name && !bylineMentions(_model.author, author.name)) {
+      _model.author = _model.author ? `${_model.author} & ${author.name}` : author.name;
+    }
+    scheduleCommit();
+  }
+  function removeCoAuthorFromModel(id, arr) {
+    const ids = coAuthorIdsOfModel().filter((other) => other !== id);
+    if (ids.length) _model.coAuthorIds = ids; else delete _model.coAuthorIds;
+    const name = arr.find((author) => author.id === id)?.name;
+    if (name && _model.author) {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      _model.author = _model.author.replace(new RegExp(`\\s*(?:&|,|and)\\s*${escaped}`, 'i'), '').trim() || _model.author;
+    }
+    scheduleCommit();
   }
 
   function bindArticleAuthorFooter() {
@@ -14397,6 +14447,18 @@ async function flushModernEditor() {
     role?.addEventListener('input', () => {
       _model.role = role.value;
       scheduleCommit();
+    });
+    const addCo = footer.querySelector('[data-wys-coauthor-add]');
+    addCo?.addEventListener('change', () => {
+      const arr = readEditorAuthors();
+      addCoAuthorToModel(arr.find((author) => author.id === addCo.value) || null);
+      render();
+    });
+    footer.querySelectorAll('[data-wys-coauthor-remove]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        removeCoAuthorFromModel(chip.dataset.wysCoauthorRemove, readEditorAuthors());
+        render();
+      });
     });
   }
 
@@ -15589,6 +15651,14 @@ async function flushModernEditor() {
       _model.authorId = author.id;
       _model.author = author.name || '';
       if (author.role) _model.role = author.role; else delete _model.role;
+      // A co-author who becomes the byline author is no longer a co-author;
+      // the rest stay in the byline after the new name.
+      const coIds = (Array.isArray(_model.coAuthorIds) ? _model.coAuthorIds : []).filter((id) => id && id !== author.id);
+      if (coIds.length) {
+        _model.coAuthorIds = coIds;
+        const names = readEditorAuthors().filter((a) => coIds.includes(a.id)).map((a) => a.name).filter(Boolean);
+        if (names.length) _model.author = [author.name || '', ...names].filter(Boolean).join(' & ');
+      } else delete _model.coAuthorIds;
     } else {
       delete _model.authorId;
     }

@@ -409,6 +409,8 @@ function personSchema(id, name, origin) {
     sameAs: sameAs.length ? sameAs : undefined,
   };
 }
+const coAuthorIdsOf = (entry) => (Array.isArray(entry.coAuthorIds) ? entry.coAuthorIds : [])
+  .filter((id, i, all) => id && id !== entry.authorId && id !== entry.contributorId && authorsById.has(id) && all.indexOf(id) === i);
 const imagesOf = (entry) => Array.from(new Set([
   resolveImage(entry),
   ...(Array.isArray(entry.content) ? entry.content.flatMap((block) => blockImages(block, { origin: SITE_ORIGIN, title: entry.title }).map((i) => i.src)) : []),
@@ -466,7 +468,11 @@ for (const article of [...mainArticles, ...dailyArticles]) {
     image: imagesOf(article).slice(0, 8),
     datePublished: formatDate(article.publishedAt || article.publishAt) || formatDate(article.date),
     dateModified: formatDate(article.updatedAt) || formatDate(article.publishedAt) || formatDate(article.date),
-    author: personSchema(article.authorId, article.author, ORIGIN),
+    // Co-authors from the editorial team (coAuthorIds) are authors too: one
+    // Person per name, the byline's author first.
+    author: coAuthorIdsOf(article).length
+      ? [personSchema(article.authorId, article.author, ORIGIN), ...coAuthorIdsOf(article).map((id) => personSchema(id, '', ORIGIN))]
+      : personSchema(article.authorId, article.author, ORIGIN),
     contributor: article.contributorId && authorsById.has(article.contributorId)
       ? personSchema(article.contributorId, '', ORIGIN) : undefined,
     isAccessibleForFree: true,
