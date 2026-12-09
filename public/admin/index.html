@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
     <link rel="stylesheet" href="./brandbook-editor.css?v=2.0" />
-    <link rel="stylesheet" href="./site-look.css?v=3.10" />
+    <link rel="stylesheet" href="./site-look.css?v=3.12" />
     <script>
       if (localStorage.getItem('epris_theme') === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
@@ -1953,18 +1953,17 @@
           </section>
 
           <section class="tab-panel" id="tab-authors">
-            <div class="studio-layout">
-              <div class="card card-highlight">
-                <h2 class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> About / Команда</h2>
-                <p class="card-desc">Управляйте блоком Team на странице About: имя, роль, биография, фото, ссылки, порядок и видимость. Роль и био нового члена команды можно сразу перевести на все языки.</p>
-                <div class="studio-toolbar">
-                  <button id="authorAddBtn" class="btn btn-primary btn-sm" type="button"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span>Новый член команды</span></button>
+            <div class="studio-layout authors-simple">
+              <div class="authors-head">
+                <h2 class="card-title">Команда</h2>
+                <div class="authors-toolbar">
+                  <button id="authorAddBtn" class="btn btn-sm" type="button"><span>Добавить</span></button>
                   <button id="authorsApplyBtn" class="btn btn-primary btn-sm" type="button">Опубликовать</button>
-                  <a class="btn btn-sm" href="../about" target="_blank" rel="noreferrer">Открыть About ↗</a>
+                  <a class="authors-link" href="../about" target="_blank" rel="noreferrer">About ↗</a>
                 </div>
               </div>
-              <div id="authorsList" class="studio-grid"></div>
-              <div id="authorEditorCard" class="card" hidden></div>
+              <div id="authorsList" class="authors-list"></div>
+              <div id="authorEditorCard" class="authors-editor" hidden></div>
             </div>
           </section>
 

@@ -16167,31 +16167,27 @@ function bindStudioMediaActions() {
     if (!data) { wrap.innerHTML = '<p class="form-hint">Сначала загрузите контент (вкладка «Контент» → «Загрузить»).</p>'; return; }
     const authors = authorsArray(data);
     if (!authors.length) {
-      wrap.innerHTML = '<p class="form-hint">Пока нет участников. Нажмите «＋ Новый член команды».</p>';
+      wrap.innerHTML = '<p class="author-empty">Пока никого.</p>';
       return;
     }
     const ordered = authors.slice().sort((a, b) =>
       (Number.isFinite(Number(a.teamOrder)) ? Number(a.teamOrder) : 9999) -
       (Number.isFinite(Number(b.teamOrder)) ? Number(b.teamOrder) : 9999));
-    wrap.innerHTML = ordered.map((a) => `
-      <div class="card team-admin-card">
-        ${a.photoUrl
-          ? `<img src="${esc(a.photoUrl)}" alt="" class="team-admin-avatar">`
-          : `<div class="team-admin-avatar team-admin-avatar-placeholder">${esc((a.name || '?').charAt(0))}</div>`}
-        <div class="team-admin-copy">
-          <div class="team-admin-name">${esc(a.name || '(без имени)')}</div>
-          <div class="team-status-badges">
-            ${a.showOnTeam !== false ? `<span class="team-badge">About · № ${esc(a.teamOrder || '—')}</span>` : '<span class="team-badge is-muted">Не в About</span>'}
-            ${a.active === false ? '<span class="team-badge is-hidden">Скрыт на сайте</span>' : '<span class="team-badge is-active">Активен</span>'}
-          </div>
-          <div class="team-admin-role">${esc(a.role || 'Роль не заполнена')}</div>
-          ${a.bio ? `<div class="team-admin-bio">${esc(a.bio)}</div>` : ''}
-          <div class="team-admin-actions">
-            <button class="btn btn-sm" type="button" data-author-edit="${esc(a.id)}">${adminIcon('edit')}<span class="btn-label">Редактировать</span></button>
-            <button class="btn btn-sm btn-danger-text" type="button" data-author-del="${esc(a.id)}">🗑 Удалить</button>
-          </div>
-        </div>
-      </div>`).join('');
+    wrap.innerHTML = ordered.map((a) => {
+      const off = a.active === false ? 'скрыт' : (a.showOnTeam === false ? 'не в About' : '');
+      return `
+      <div class="author-row${off ? ' is-off' : ''}">
+        <button class="author-open" type="button" data-author-edit="${esc(a.id)}">
+          ${a.photoUrl
+            ? `<img src="${esc(a.photoUrl)}" alt="" class="author-ava">`
+            : `<span class="author-ava author-ava-empty" aria-hidden="true">${esc((a.name || '?').charAt(0))}</span>`}
+          <span class="author-name">${esc(a.name || '(без имени)')}</span>
+          <span class="author-role">${esc(a.role || '')}</span>
+          ${off ? `<span class="author-off">${off}</span>` : ''}
+        </button>
+        <button class="author-del" type="button" data-author-del="${esc(a.id)}" aria-label="Удалить ${esc(a.name || '')}" title="Удалить">×</button>
+      </div>`;
+    }).join('');
     wrap.querySelectorAll('[data-author-edit]').forEach((b) =>
       b.addEventListener('click', () => openEditor(authors.find((a) => String(a.id) === b.getAttribute('data-author-edit')))));
     wrap.querySelectorAll('[data-author-del]').forEach((b) =>
@@ -16231,27 +16227,26 @@ function bindStudioMediaActions() {
     const field = (label, key, ph) => `<label><span class="field-label">${label}</span><input data-af="${key}" value="${esc(a[key] || '')}" placeholder="${ph || ''}"></label>`;
     card.hidden = false;
     card.innerHTML =
-      `<h2 class="card-title">${existing ? 'Редактирование участника' : 'Новый член команды'}</h2>` +
+      `<h3 class="authors-editor-title">${esc(existing ? (a.name || 'Участник') : 'Новый участник')}</h3>` +
       `<div class="form-grid">` +
-        field('Имя', 'name', 'Имя автора') +
-        field('Роль на странице About', 'role', 'Редактор, фотограф, дизайнер…') +
-        `<label class="full"><span class="field-label">Биография</span><textarea data-af="bio" rows="5" placeholder="Короткая биография для страницы About">${esc(a.bio || '')}</textarea></label>` +
-        `<label><span class="field-label">Website</span><input data-af="website" value="${esc(a.website || '')}" placeholder="https://…"></label>` +
-        `<label><span class="field-label">Instagram</span><input data-af="instagram" value="${esc(a.instagram || '')}" placeholder="@handle"></label>` +
-        `<label><span class="field-label">Порядок в команде</span><input type="number" min="1" step="1" data-af="teamOrder" value="${esc(a.teamOrder || nextOrder)}"></label>` +
+        field('Имя', 'name', '') +
+        field('Роль', 'role', '') +
+        `<label class="full"><span class="field-label">Биография</span><textarea data-af="bio" rows="4">${esc(a.bio || '')}</textarea></label>` +
         `<div class="full team-photo-editor">` +
           `<div data-af-photo class="team-admin-avatar team-admin-avatar-placeholder">${a.photoUrl ? `<img src="${esc(a.photoUrl)}" alt="">` : esc((a.name || '?').charAt(0))}</div>` +
-          `<button type="button" class="btn btn-sm" data-af-upload>Загрузить фото</button>` +
-          `<input data-af="photoUrl" value="${esc(a.photoUrl || '')}" placeholder="URL фото" style="flex:1">` +
+          `<button type="button" class="btn btn-sm" data-af-upload>Фото</button>` +
+          `<input data-af="photoUrl" value="${esc(a.photoUrl || '')}" placeholder="URL фото" aria-label="URL фото" style="flex:1">` +
         `</div>` +
+        `<label><span class="field-label">Сайт</span><input data-af="website" value="${esc(a.website || '')}" placeholder="https://"></label>` +
+        `<label><span class="field-label">Instagram</span><input data-af="instagram" value="${esc(a.instagram || '')}" placeholder="@"></label>` +
+        `<label><span class="field-label">Порядок</span><input type="number" min="1" step="1" data-af="teamOrder" value="${esc(a.teamOrder || nextOrder)}"></label>` +
         `<div class="full team-editor-options">` +
-          `<label class="checkbox-label"><input type="checkbox" data-af-team ${a.showOnTeam !== false ? 'checked' : ''}><span>Показывать в About / Команда</span></label>` +
-          `<label class="checkbox-label"><input type="checkbox" data-af-active ${a.active !== false ? 'checked' : ''}><span>Активен на сайте</span></label>` +
-          `<label class="checkbox-label"><input type="checkbox" data-af-translate checked><span>Перевести роль и биографию на все языки</span></label>` +
+          `<label class="checkbox-label"><input type="checkbox" data-af-team ${a.showOnTeam !== false ? 'checked' : ''}><span>В About</span></label>` +
+          `<label class="checkbox-label"><input type="checkbox" data-af-active ${a.active !== false ? 'checked' : ''}><span>Виден на сайте</span></label>` +
         `</div>` +
       `</div>` +
-      `<div style="display:flex;gap:8px;margin-top:12px">` +
-        `<button type="button" class="btn btn-primary btn-sm" data-af-save>Сохранить участника</button>` +
+      `<div class="authors-editor-actions">` +
+        `<button type="button" class="btn btn-primary btn-sm" data-af-save>Сохранить</button>` +
         `<button type="button" class="btn btn-sm" data-af-cancel>Отмена</button>` +
         `<span class="team-editor-progress" data-af-progress aria-live="polite"></span>` +
       `</div>`;
@@ -16271,7 +16266,7 @@ function bindStudioMediaActions() {
       fi.onchange = async () => {
         const file = fi.files && fi.files[0];
         if (!file) return;
-        upBtn.disabled = true; upBtn.textContent = 'Загрузка…';
+        upBtn.disabled = true; upBtn.textContent = '…';
         try {
           const url = await uploadImageReturnUrl(file);
           a.photoUrl = url;
@@ -16280,7 +16275,7 @@ function bindStudioMediaActions() {
           const box = card.querySelector('[data-af-photo]');
           if (box) box.innerHTML = `<img src="${esc(url)}" alt="">`;
         } catch (err) { showToast('error', 'Не удалось загрузить фото: ' + err.message); }
-        finally { upBtn.disabled = false; upBtn.textContent = 'Загрузить фото'; }
+        finally { upBtn.disabled = false; upBtn.textContent = 'Фото'; }
       };
       fi.click();
     });
@@ -16323,7 +16318,7 @@ function bindStudioMediaActions() {
       } catch (error) {
         showToast?.('error', 'Не удалось завершить переводы: ' + error.message);
         saveButton.disabled = false;
-        saveButton.textContent = 'Сохранить участника';
+        saveButton.textContent = 'Сохранить';
         return;
       }
       const arr = authorsArray(data);
@@ -16332,7 +16327,7 @@ function bindStudioMediaActions() {
       persist(data);
       card.hidden = true; card.innerHTML = '';
       renderAuthorsTab();
-      if (typeof showToast === 'function') showToast('success', 'Участник и переводы сохранены — нажмите «Опубликовать».');
+      if (typeof showToast === 'function') showToast('success', 'Сохранено. Нажмите «Опубликовать».');
     });
   }
 
