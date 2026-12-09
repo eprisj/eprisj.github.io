@@ -2814,7 +2814,10 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
   // contributorFirst: the person the piece is about leads the credits, above
   // the author's card, with no label of its own.
   const leadContributor = article.contributorFirst ? contributor : null;
-  const coAuthorCards = contributorIsCoauthor && contributor && !leadContributor ? [...coAuthors, contributor] : coAuthors;
+  // With the person the piece is about leading, the co-authors follow them
+  // and the byline's author closes the block: guest, co-authors, author.
+  const leadCards = leadContributor ? [leadContributor, ...coAuthors] : [];
+  const coAuthorCards = leadContributor ? [] : (contributorIsCoauthor && contributor ? [...coAuthors, contributor] : coAuthors);
   const separateContributor = leadContributor || contributorIsCoauthor ? null : contributor;
   // В интервью h3 – это всегда вопрос (в эссе – подзаголовок). Вопрос в три-
   // четыре предложения, набранный заголовочным шрифтом, читался как стена:
@@ -3315,9 +3318,9 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
               border-[1.5px] на пилюлях, тексты на ступень темнее и жирнее -
               подвал читается одним куском, а не остатком после статьи. */}
           <footer className="mt-10 sm:mt-16 pt-8 sm:pt-12 border-t-2 border-[rgb(var(--c-accent-rgb)_/_0.14)]">
-            {leadContributor && (
-              <div className="mb-4 sm:mb-5">
-                <CreditCard person={leadContributor} currentLang={currentLang} />
+            {leadCards.length > 0 && (
+              <div className="mb-4 sm:mb-5 flex flex-col gap-4 sm:gap-5">
+                {leadCards.map((person) => <CreditCard key={person.id} person={person} currentLang={currentLang} />)}
               </div>
             )}
             <div className="flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">

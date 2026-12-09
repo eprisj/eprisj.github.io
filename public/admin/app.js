@@ -14400,6 +14400,7 @@ async function flushModernEditor() {
         <span class="registry-coauthors-label">Соавторы</span>
         ${chips}
         ${options ? `<label class="registry-coauthor-add"><span class="sr-only">Добавить соавтора</span><select data-wys-coauthor-add><option value="">+ Соавтор</option>${options}</select></label>` : ''}
+        ${_model.contributorId ? `<label class="registry-lead-toggle"><input type="checkbox" data-wys-contributor-first${_model.contributorFirst ? ' checked' : ''}> Герой первым: ${esc(byIdMap.get(_model.contributorId)?.name || 'герой')}, соавторы, автор</label>` : ''}
       </div>`;
   }
   function bylineMentions(byline, name) {
@@ -14453,6 +14454,11 @@ async function flushModernEditor() {
       const arr = readEditorAuthors();
       addCoAuthorToModel(arr.find((author) => author.id === addCo.value) || null);
       render();
+    });
+    const leadToggle = footer.querySelector('[data-wys-contributor-first]');
+    leadToggle?.addEventListener('change', () => {
+      if (leadToggle.checked) _model.contributorFirst = true; else delete _model.contributorFirst;
+      scheduleCommit();
     });
     footer.querySelectorAll('[data-wys-coauthor-remove]').forEach((chip) => {
       chip.addEventListener('click', () => {

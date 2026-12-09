@@ -1040,3 +1040,5 @@ html body #tab-polls .monitor-card { border-left: 0 !important; padding-left: 0 
 .registry-coauthor-chip:hover span, .registry-coauthor-chip:focus-visible span { color: #b3261e; }
 .registry-coauthor-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .registry-coauthor-add select { width: auto; min-width: 160px; }
+
+.registry-lead-toggle { display: inline-flex; align-items: center; gap: 8px; flex-basis: 100%; font-size: .86rem; margin-top: 4px; cursor: pointer; }

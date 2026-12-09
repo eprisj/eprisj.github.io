@@ -224,7 +224,8 @@ export interface Article {
   /**
    * Puts the `contributorId` card above the author's card, without a label.
    * For a profile where the person the piece is about should lead the
-   * credits and the writer follows.
+   * credits and the writer follows. Co-authors (`coAuthorIds`) then stand
+   * between the two: guest, co-authors, author.
    */
   contributorFirst?: boolean;
   /**
