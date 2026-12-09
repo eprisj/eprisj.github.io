@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
     <link rel="stylesheet" href="./brandbook-editor.css?v=2.0" />
-    <link rel="stylesheet" href="./site-look.css?v=3.6" />
+    <link rel="stylesheet" href="./site-look.css?v=3.7" />
     <script>
       if (localStorage.getItem('epris_theme') === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
@@ -197,32 +197,11 @@
             </button>
             <div class="sb-group-items">
             <div class="sb-item" data-home="media">
-              <button class="tab-btn" data-tab="studio" data-nav-label="Студия" data-keywords="генерация ai изображения" type="button">
-                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z"/><path d="M18 16.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/></svg>
-                <span class="sb-label" data-i18n="nav.studio">Studio</span>
-              </button>
-              <button class="sb-pin" type="button" data-pin="studio" title="Pin to Pinned" aria-label="Pin section “Studio” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
-            </div>
-            <div class="sb-item" data-home="media">
-              <button class="tab-btn tab-btn--transcription" data-tab="transcripts" data-nav-label="Транскрипция" data-keywords="расшифровка субтитры аудио видео" type="button">
-                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="2.8" width="5.6" height="10.4" rx="2.8"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.7V21M9 21h6"/></svg>
-                <span class="sb-copy"><span class="sb-label" data-i18n="nav.transcripts">Transcription</span><small data-i18n="nav.transcriptsSub">Audio & video to text</small></span><span class="sb-badge" aria-hidden="true">LOCAL</span>
-              </button>
-              <button class="sb-pin" type="button" data-pin="transcripts" title="Pin to Pinned" aria-label="Pin section “Transcription” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
-            </div>
-            <div class="sb-item" data-home="media">
               <button class="tab-btn" data-tab="upload" data-nav-label="Загрузка фото" data-keywords="картинки изображения медиа файлы" type="button">
                 <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 4.6-4.3 3.4 3 2.4-2.2L20 18"/><path d="M17 3.5v5M14.5 6h5"/></svg>
                 <span class="sb-label" data-i18n="nav.upload">Photo upload</span>
               </button>
               <button class="sb-pin" type="button" data-pin="upload" title="Pin to Pinned" aria-label="Pin section “Photo upload” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
-            </div>
-            <div class="sb-item" data-home="media">
-              <button class="tab-btn" data-tab="translations" data-nav-label="Переводы" data-keywords="локализация языки перевод" type="button">
-                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h9"/><path d="M7.2 3.2v2.3"/><path d="M9.8 5.5c-.4 3.6-2.9 6.6-6.3 8"/><path d="M6 9.4c.9 1.9 2.6 3.3 4.7 3.9"/><path d="m12.6 21 4-9 4 9"/><path d="M14 18h5.2"/></svg>
-                <span class="sb-label" data-i18n="nav.translations">Translations</span>
-              </button>
-              <button class="sb-pin" type="button" data-pin="translations" title="Pin to Pinned" aria-label="Pin section “Translations” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
             </div>
             <div class="sb-item" data-home="media">
               <button class="tab-btn" data-tab="polls" data-nav-label="Опросы" data-keywords="голосования анкетирование" type="button">
@@ -285,39 +264,9 @@
               </button>
               <button class="sb-pin" type="button" data-pin="passports" title="Pin to Pinned" aria-label="Pin section “Passports” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
             </div>
-            <div class="sb-item" data-home="journal">
-              <button class="tab-btn" data-tab="showcase" data-nav-label="Витрина" data-keywords="шоукейс магазин продукты" type="button">
-                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5 5.4 4h13.2L20 8.5"/><path d="M4 8.5h16v10.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19.1Z"/><path d="M9.5 12.5h5"/></svg>
-                <span class="sb-label" data-i18n="nav.showcase">Showcase</span>
-              </button>
-              <button class="sb-pin" type="button" data-pin="showcase" title="Pin to Pinned" aria-label="Pin section “Showcase” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
-            </div>
             </div>
           </section>
 
-          <section class="sb-group" data-group="brand">
-            <button class="sb-group-head" type="button" data-toggle-group="brand" aria-expanded="true">
-              <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-              <span data-i18n="sb.group.brand">Brand & design</span>
-              <em class="sb-count" aria-hidden="true">3</em>
-            </button>
-            <div class="sb-group-items">
-            <div class="sb-item" data-home="brand">
-              <button class="tab-btn" data-tab="design" data-nav-label="Дизайн" data-keywords="шоп мудборд макеты" type="button">
-                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3.5 4.2 7.2H3.8Z"/><circle cx="17.2" cy="6.8" r="3.3"/><rect x="4" y="14" width="7.5" height="7" rx="1.4"/><path d="M14 21v-7h7v7Z"/></svg>
-                <span class="sb-label" data-i18n="nav.design">Design</span>
-              </button>
-              <button class="sb-pin" type="button" data-pin="design" title="Pin to Pinned" aria-label="Pin section “Design” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
-            </div>
-            <div class="sb-item" data-home="brand">
-              <button class="tab-btn" data-tab="appearance" data-nav-label="Оформление" data-keywords="тема цвета шрифты внешний вид" type="button">
-                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 1.6 1.6 0 0 0 1.3-2.6 1.6 1.6 0 0 1 1.3-2.5h1.6A4.8 4.8 0 0 0 21 11.1C21 6.6 17 3 12 3Z"/><circle cx="8" cy="9" r="1.1"/><circle cx="12.5" cy="6.8" r="1.1"/><circle cx="16.4" cy="9.8" r="1.1"/></svg>
-                <span class="sb-label" data-i18n="nav.appearance">Appearance</span>
-              </button>
-              <button class="sb-pin" type="button" data-pin="appearance" title="Pin to Pinned" aria-label="Pin section “Appearance” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
-            </div>
-            </div>
-          </section>
 
           <section class="sb-group" data-group="system">
             <button class="sb-group-head" type="button" data-toggle-group="system" aria-expanded="true">
@@ -464,24 +413,12 @@
                   <div class="dash-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
                   <div><div class="dash-stat-value" id="dashCountIssues">–</div><div class="dash-stat-label">Выпуски</div></div>
                 </div>
-                <div class="dash-stat-card">
-                  <div class="dash-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></div>
-                  <div><div class="dash-stat-value" id="dashCountLangs">–</div><div class="dash-stat-label">Языков</div></div>
-                </div>
                 <div class="dash-stat-card dash-stat-card--wide">
                   <div class="dash-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div>
                   <div><div class="dash-stat-value" id="dashIssueStatus">–</div><div class="dash-stat-label">Текущий выпуск</div></div>
                 </div>
               </div>
               <div class="dash-main-grid">
-                <div class="card">
-                  <div class="dash-section-head">
-                    <h2 class="card-title" style="margin:0">Покрытие переводов</h2>
-                    <button class="btn btn-sm" type="button" onclick="document.querySelector('[data-tab=translations]').click()">Открыть →</button>
-                  </div>
-                  <p class="card-desc">Заполненность переводов интерфейса по каждому языку.</p>
-                  <div id="dashTranslCoverage" class="dash-transl-coverage"><p class="dash-empty-hint">Загрузите контент.</p></div>
-                </div>
                 <div class="card">
                   <div class="dash-section-head">
                     <h2 class="card-title" style="margin:0">Качество контента</h2>
@@ -1617,45 +1554,6 @@
           </section>
 
           <!-- ===== MONITOR ===== -->
-          <section class="tab-panel" id="tab-showcase">
-            <div class="card">
-              <div class="monitor-head">
-                <div>
-                  <h2 class="card-title" style="margin-bottom:4px">Витрина и бюро</h2>
-                  <p class="card-desc">Публичный музей работает отдельно: <a href="https://museum.eprisjournal.com/" target="_blank" rel="noreferrer">museum.eprisjournal.com ↗</a></p>
-                  <details style="margin-top:10px">
-                    <summary class="card-desc" style="cursor:pointer">3D музей: заготовки</summary>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-                      <a class="btn btn-sm" href="/admin/futuroshock.html">Работы авторов ↗</a>
-                      <a class="btn btn-sm" href="/admin/museum.html">Расстановка залов ↗</a>
-                    </div>
-                  </details>
-                </div>
-                <button id="showcaseReloadBtn" class="btn btn-primary" type="button">Обновить</button>
-              </div>
-              <div class="monitor-grid" style="margin-top:16px">
-                <div>
-                  <h3 class="card-title" style="font-size:16px;margin-bottom:4px">Работы в витрину</h3>
-                  <p id="showcaseStatus" class="card-desc"></p>
-                  <div class="sc-toolbar">
-                    <div class="sc-filters" role="tablist" id="showcaseFilters">
-                      <button class="sc-filter" type="button" role="tab" data-sc-filter="queue" aria-selected="true">В очереди</button>
-                      <button class="sc-filter" type="button" role="tab" data-sc-filter="live" aria-selected="false">На сайте</button>
-                      <button class="sc-filter" type="button" role="tab" data-sc-filter="archived" aria-selected="false">Архив</button>
-                      <button class="sc-filter" type="button" role="tab" data-sc-filter="all" aria-selected="false">Все</button>
-                    </div>
-                    <span class="sc-count" id="showcaseCount"></span>
-                  </div>
-                  <div id="showcaseQueue"></div>
-                </div>
-                <div>
-                  <h3 class="card-title" style="font-size:16px;margin-bottom:4px">Заявки бюро</h3>
-                  <p id="showcaseEnquiryStatus" class="card-desc"></p>
-                  <div id="showcaseEnquiries" style="margin-top:12px"></div>
-                </div>
-              </div>
-            </div>
-          </section>
 
           <section class="tab-panel" id="tab-monitor">
             <div class="monitor-layout">
