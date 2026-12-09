@@ -1225,7 +1225,7 @@ async function init(options = {}) {
     await loadAutosaveHistory();
     await restoreDraftIfAny();
   }
-  queueMonitoringChecks(320, 'full');
+  queueMonitoringChecks(320, 'local');
 }
 
 function bindEvents() {
@@ -1348,6 +1348,15 @@ function bindEvents() {
   copyUploadedUrlBtn.addEventListener('click', copyUploadedUrl);
   imageFileInput.addEventListener('change', onImageFileChange);
   monitorRunBtn.addEventListener('click', () => runMonitoringChecks({ mode: 'full' }));
+  /* Внешние проверки (GitHub, деплой, сайт, папка загрузок) больше не бегут при
+     каждом открытии панели и не отбирают канал у загрузки документа: один раз
+     за сеанс они запускаются, когда открывают «Мониторинг». */
+  let monitorFullRan = false;
+  document.addEventListener('click', (event) => {
+    if (monitorFullRan || !event.target.closest('[data-tab="monitor"]')) return;
+    monitorFullRan = true;
+    queueMonitoringChecks(150, 'full');
+  });
 
   uploadDropZone.addEventListener('click', pickImageFile);
   uploadDropZone.addEventListener('keydown', (event) => {
@@ -2823,14 +2832,76 @@ async function loadFromGitHub() {
 }
 
 let liveContentRequest = null;
+/* Документ сайта по сети — около 4,6 МБ даже сжатый: на слабом интернете это
+   десятки секунд, пока вся панель ждёт. Поэтому копия лежит в IndexedDB вместе
+   с версией сервера. Сначала спрашиваем версию (сто байт): если она та же, что
+   у копии, документ берётся с диска. Если связи нет вовсе — открывается копия.
+   Версия записывается ту, что была ДО скачивания: если документ успел
+   измениться, копия окажется «старее» сервера и в следующий раз скачается
+   заново, а не будет выдана за свежую. */
+const CONTENT_CACHE_KEY = 'content-cache-v1';
+/* Версия документа, который реально лежит в редакторе (не та, что сейчас на сервере). */
+let contentVersionOfLoad = '';
+async function fetchWithTimeout(url, options, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try { return await fetch(url, { ...options, signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+}
+async function readContentCache() {
+  try {
+    const stored = await idbGet(CONTENT_CACHE_KEY);
+    if (!stored || !stored.version || !stored.packed) return null;
+    const text = await unpackValue(stored.packed);
+    return text ? { version: stored.version, savedAt: stored.savedAt || 0, text } : null;
+  } catch { return null; }
+}
+async function writeContentCache(version, text) {
+  if (!version) return;
+  try {
+    let packed = { text };
+    if (typeof CompressionStream === 'function') {
+      try {
+        const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+        packed = { gzip: await new Response(stream).arrayBuffer() };
+      } catch { packed = { text }; }
+    }
+    await idbPut(CONTENT_CACHE_KEY, { version, savedAt: Date.now(), packed });
+  } catch { /* кэш — только ускорение */ }
+}
 async function requestLiveContent() {
   if (!liveContentRequest) {
-    liveContentRequest = fetch(CONTENT_API, { cache: 'no-store' })
-      .then(async (response) => {
+    liveContentRequest = (async () => {
+      let version = '';
+      try {
+        const metaResponse = await fetchWithTimeout(CONTENT_META_API, { cache: 'no-store' }, 8000);
+        const meta = await metaResponse.json().catch(() => null);
+        version = (meta && meta.version) || '';
+      } catch { /* нет связи с сервером версий */ }
+      const cached = await readContentCache();
+      if (cached && version && cached.version === version) {
+        try { contentVersionOfLoad = version; return JSON.parse(cached.text); } catch { /* копия повреждена — качаем заново */ }
+      }
+      try {
+        const response = await fetchWithTimeout(CONTENT_API, { cache: 'no-store' }, 180000);
         if (!response.ok) throw new Error('VPS вернул статус ' + response.status);
-        return response.json();
-      })
-      .finally(() => { liveContentRequest = null; });
+        const text = await response.text();
+        const parsed = JSON.parse(text);
+        contentVersionOfLoad = version;
+        void writeContentCache(version, text);
+        return parsed;
+      } catch (error) {
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached.text);
+            contentVersionOfLoad = cached.version;
+            showToast('warn', 'Нет связи с сервером: открыта копия от ' + new Date(cached.savedAt || Date.now()).toLocaleString('ru-RU') + '. При сохранении панель сверит версию с сервером.', 15000);
+            return parsed;
+          } catch { /* копия повреждена — отдаём исходную ошибку */ }
+        }
+        throw error;
+      }
+    })().finally(() => { liveContentRequest = null; });
   }
   return liveContentRequest;
 }
@@ -7483,11 +7554,20 @@ let loadedContentModified = null;
 const ownEntityStamps = new Map();
 
 async function rememberLoadedVersion() {
+  if (contentVersionOfLoad) loadedContentVersion = contentVersionOfLoad;
   try {
     const res = await fetch(CONTENT_META_API, { cache: 'no-store' });
     const meta = await res.json().catch(() => null);
-    if (meta && meta.version) loadedContentVersion = meta.version;
-    if (meta && meta.modified) loadedContentModified = meta.modified;
+    /* Версия берётся от самой загруженной копии: если открыта копия с диска, а
+       на сервере уже новее, панель обязана это знать, а не принять серверную
+       версию за свою. */
+    if (contentVersionOfLoad) {
+      loadedContentVersion = contentVersionOfLoad;
+      if (meta && meta.version === contentVersionOfLoad && meta.modified) loadedContentModified = meta.modified;
+    } else {
+      if (meta && meta.version) loadedContentVersion = meta.version;
+      if (meta && meta.modified) loadedContentModified = meta.modified;
+    }
     ownEntityStamps.clear();
     hideStaleContentBanner();
   } catch { /* нет сети — просто не обновляем отметку */ }
@@ -15677,6 +15757,14 @@ function mountModernEditor(blocks) {
   if (!holder) return;
   __bindPlainPasteGuard(holder);
   // Graceful fallback to the classic block editor if Editor.js didn't load.
+  clearTimeout(mountModernEditor.__timer);
+  if (typeof window.EditorJS === 'undefined' && window.__editorLibsPending) {
+    // Библиотеки ещё в пути (слабая сеть) – ждём, а не уходим на простой редактор.
+    holder.innerHTML = '<p class="muted" style="padding:12px 0">Загружаю редактор…</p>';
+    const waited = (mountModernEditor.__waited = (mountModernEditor.__waited || 0) + 1);
+    if (waited < 60) { mountModernEditor.__timer = setTimeout(() => mountModernEditor(blocks), 500); return; }
+  }
+  mountModernEditor.__waited = 0;
   if (typeof window.EditorJS === 'undefined') {
     window.__modernEditorActive = false;
     const quick = document.getElementById('vf-insert-photo');
@@ -22632,7 +22720,16 @@ function anArea(host, rows, prevRows) {
   if (!rows.some(r => r.hits)) { host.innerHTML = '<p class="an-empty">Пока нет данных.</p>'; return; }
   const W = 1000, H = 280, padL = 44, padR = 14, padT = 16, padB = 30;
   const prev = prevRows && prevRows.length === rows.length ? prevRows : null;
-  const scale = anScale(Math.max(4, ...rows.map(r => r.hits), ...(prev ? prev.map(r => r.hits) : [])));
+  /* Линия — среднее за несколько дней (иначе график рвётся на выходных), точные
+     числа за день остаются в подсказке. */
+  const win = rows.length >= 21 ? 7 : 3;
+  const smooth = (list) => list.map((r, i) => {
+    const part = list.slice(Math.max(0, i - win + 1), i + 1);
+    return { hits: part.reduce((n, q) => n + q.hits, 0) / part.length, unique: part.reduce((n, q) => n + q.unique, 0) / part.length };
+  });
+  const sm = smooth(rows);
+  const smPrev = prev ? smooth(prev) : null;
+  const scale = anScale(Math.max(4, ...sm.map(r => r.hits), ...(smPrev ? smPrev.map(r => r.hits) : [])));
   const nice = scale.top;
   const x = (i) => padL + (rows.length === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (rows.length - 1));
   const y = (v) => H - padB - (v / nice) * (H - padT - padB);
@@ -22644,19 +22741,20 @@ function anArea(host, rows, prevRows) {
   const dateTicks = anDateTicks(rows.length);
   const labels = rows.map((r, i) => dateTicks.has(i)
     ? `<text class="an-axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${r.date.slice(8)}.${r.date.slice(5, 7)}</text>` : '').join('');
-  const area = `${x(0)},${H - padB} ${pts(rows, 'hits')} ${x(rows.length - 1)},${H - padB}`;
+  const area = `${x(0)},${H - padB} ${pts(sm, 'hits')} ${x(rows.length - 1)},${H - padB}`;
   host.innerHTML = `<div class="an-legend-row">
       <span><i class="an-key" style="--k:var(--an-s1)"></i>просмотры</span>
       <span><i class="an-key" style="--k:var(--an-s2)"></i>посетители</span>
+      <span class="an-key-note">среднее за ${win} дн.</span>
       ${prev ? '<span><i class="an-key is-dashed" style="--k:var(--an-s1)"></i>просмотры, прошлый период</span>' : ''}
     </div>
     <svg viewBox="0 0 ${W} ${H}" class="an-area-svg" preserveAspectRatio="none" role="img"
       aria-label="Просмотры и посетители по дням">
       ${ticks}
       <polygon points="${area}" class="an-fill-s1"/>
-      ${prev ? `<polyline points="${pts(prev, 'hits')}" class="an-line an-line--prev"/>` : ''}
-      <polyline points="${pts(rows, 'hits')}" class="an-line an-line--s1"/>
-      <polyline points="${pts(rows, 'unique')}" class="an-line an-line--s2"/>
+      ${prev ? `<polyline points="${pts(smPrev, 'hits')}" class="an-line an-line--prev"/>` : ''}
+      <polyline points="${pts(sm, 'hits')}" class="an-line an-line--s1"/>
+      <polyline points="${pts(sm, 'unique')}" class="an-line an-line--s2"/>
       ${labels}
       <line class="an-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" visibility="hidden"/>
       <circle class="an-cross-dot an-cross-dot--s1" r="5" visibility="hidden"/>
@@ -22672,15 +22770,15 @@ function anArea(host, rows, prevRows) {
     current = i;
     const r = rows[i];
     cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
-    d1.setAttribute('cx', x(i)); d1.setAttribute('cy', y(r.hits)); d1.setAttribute('visibility', 'visible');
-    d2.setAttribute('cx', x(i)); d2.setAttribute('cy', y(r.unique)); d2.setAttribute('visibility', 'visible');
+    d1.setAttribute('cx', x(i)); d1.setAttribute('cy', y(sm[i].hits)); d1.setAttribute('visibility', 'visible');
+    d2.setAttribute('cx', x(i)); d2.setAttribute('cy', y(sm[i].unique)); d2.setAttribute('visibility', 'visible');
     const box = svg.getBoundingClientRect(), hb = host.getBoundingClientRect();
     const items = [
       { color: 'var(--an-s1)', value: anNum(r.hits), label: 'просмотров' },
       { color: 'var(--an-s2)', value: anNum(r.unique), label: 'посетителей' },
     ];
     if (prev) items.push({ color: 'var(--an-s1)', dashed: true, value: anNum(prev[i].hits), label: 'просмотров ' + anDateLabel(prev[i].date) });
-    tip.show(box.left - hb.left + x(i) / W * box.width, box.top - hb.top + y(Math.max(r.hits, r.unique)) / H * box.height,
+    tip.show(box.left - hb.left + x(i) / W * box.width, box.top - hb.top + y(Math.max(sm[i].hits, sm[i].unique)) / H * box.height,
       anDateLabel(r.date), items);
   };
   const hide = () => { current = -1; tip.hide(); [cross, d1, d2].forEach(el => el.setAttribute('visibility', 'hidden')); };
@@ -22993,9 +23091,14 @@ async function loadAnalytics() {
   const note = byId('anPathsNote');
   if (note) note.textContent = 'за ' + data.span_days + ' дней';
 
-  const filled = anFillDays(days, data.span_days || anDays);
-  const filledPrev = anFillDays(data.prev_by_day || [], data.span_days || anDays, data.span_days || anDays);
-  anArea(byId('anArea'), filled, (data.prev_by_day || []).length ? filledPrev : null);
+  let filled = anFillDays(days, data.span_days || anDays);
+  let filledPrev = anFillDays(data.prev_by_day || [], data.span_days || anDays, data.span_days || anDays);
+  /* Дни до начала подсчёта заливаются нулями, и линия падает «обрывом» у левого
+     края. Начало без данных на графике не показываем (не меньше двух недель). */
+  let lead = 0;
+  while (lead < filled.length - 14 && !filled[lead].hits) lead++;
+  if (lead) { filled = filled.slice(lead); filledPrev = filledPrev.slice(lead); }
+  anArea(byId('anArea'), filled, (data.prev_by_day || []).length && filledPrev.some(r => r.hits) ? filledPrev : null);
   const sitesBox = byId('anSitesBox');
   if (sitesBox) {
     sitesBox.hidden = anSite !== 'all';
