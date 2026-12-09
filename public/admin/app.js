@@ -22509,11 +22509,11 @@ document.getElementById('formsList')?.addEventListener('click', (event) => {
    Графики рисуются вручную (SVG и сетка div'ов): панель отдаётся
    статикой, тянуть ради неё графическую библиотеку незачем. */
 const ANALYTICS_API = 'https://api.eprisjournal.com/analytics/stats';
-let anDays = 30;
+let anDays = 90;
 /* all — eprisjournal.com и daily.eprisjournal.com вместе, main / daily — одно издание. */
 let anSite = IS_DAILY_ADMIN ? 'daily' : 'all';
 /* human — читатели (по умолчанию), bot — роботы, all — все записи. */
-let anWho = 'human';
+let anWho = 'all';
 
 const anNum = (n) => (n || 0).toLocaleString('ru-RU');
 /* Секунды читаются плохо: 515 с это «8 мин 35 с». */
