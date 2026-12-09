@@ -7593,6 +7593,12 @@ async function adoptVersionAfterOwnSave() {
   } catch { /* сеть отвалилась — сверится при следующей проверке */ }
 }
 
+/* A picture that fails to load shows a neutral tile, not the browser's broken icon. */
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (img && img.tagName === 'IMG' && !img.classList.contains('img-broken')) img.classList.add('img-broken');
+}, true);
+
 function hideStaleContentBanner() {
   const el = document.getElementById('staleContentBanner');
   if (el) el.remove();
@@ -8991,6 +8997,17 @@ async function translateCurrentSectionToAvailableLanguages() {
 
 
 // ===== IMPROVED BLOCK EDITOR FOR ARTICLES =====
+const ORDER_ICON = (() => {
+  const svg = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return {
+    up: svg('<path d="m6 15 6-6 6 6"/>'),
+    down: svg('<path d="m6 9 6 6 6-6"/>'),
+    pin: svg('<path d="M12 17v5M8 3h8l-1 7 3 4H6l3-4z"/>'),
+    more: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+    grip: svg('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),
+  };
+})();
+
 const BLOCK_TYPES = [
   { type: 'text', label: 'Текст', icon: '\u270E' },
   { type: 'quote', label: 'Цитата', icon: '\u201C' },
@@ -17565,21 +17582,21 @@ function safeHttpUrl(value) {
       return `
         <div class="order-row${pinned.has(id) ? ' pinned' : ''}${expanded.has(id) ? ' expanded' : ''}" data-id="${id}" draggable="${manual ? 'true' : 'false'}">
           <input type="checkbox" class="order-check" data-id="${id}" ${selected.has(id) ? 'checked' : ''} title="Выбрать для массового действия" />
-          <span class="order-handle" title="${manual ? 'Перетащить' : 'Перетаскивание работает в ручном режиме'}">⠿</span>
+          <span class="order-handle" title="${manual ? 'Перетащить' : 'Перетаскивание работает в ручном режиме'}" aria-hidden="true">${ORDER_ICON.grip}</span>
           <span class="order-num">${String(position).padStart(2, '0')}</span>
-          <div class="order-move">
-            <button class="order-move-btn" data-act="up" data-id="${id}" type="button" ${idx === 0 ? 'disabled' : ''}>▲</button>
-            <button class="order-move-btn" data-act="down" data-id="${id}" type="button" ${idx === visible.length - 1 ? 'disabled' : ''}>▼</button>
-          </div>
-          <button class="order-pin" data-act="pin" data-id="${id}" type="button" title="${pinned.has(id) ? 'Открепить' : 'Закрепить вверху'}">${pinned.has(id) ? '📌' : '📍'}</button>
-          ${a.imageUrl ? `<img class="order-thumb" src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : '<div class="order-thumb"></div>'}
+          ${a.imageUrl ? `<img class="order-thumb" src="${escapeHtml(a.imageUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />` : '<div class="order-thumb"></div>'}
           <div class="order-info">
             <div class="order-title">${escapeHtml(a.title || 'Без заголовка')}</div>
-            <div class="order-meta">${escapeHtml(a.category || '—')}${a.subcategory ? ' / ' + escapeHtml(a.subcategory) : ''} · ID ${id} · ${escapeHtml(a.author || 'без автора')}</div>
+            <div class="order-meta">${escapeHtml(a.category || '—')}${a.subcategory ? ' / ' + escapeHtml(a.subcategory) : ''} · #${id} · ${escapeHtml(a.author || 'без автора')}</div>
           </div>
-          <input class="order-date" type="date" value="${escapeHtml(isoOf(a))}" data-id="${id}" title="publishedAt — по нему строится хронология" />
           <span class="order-status order-status--${st.key}">${st.label}</span>
-          <button class="order-expand" data-act="expand" data-id="${id}" type="button" title="Настройки карточки">${expanded.has(id) ? '▴' : '▾'}</button>
+          <div class="order-tools">
+            <button class="order-move-btn" data-act="up" data-id="${id}" type="button" aria-label="Выше" title="Выше" ${idx === 0 ? 'disabled' : ''}>${ORDER_ICON.up}</button>
+            <button class="order-move-btn" data-act="down" data-id="${id}" type="button" aria-label="Ниже" title="Ниже" ${idx === visible.length - 1 ? 'disabled' : ''}>${ORDER_ICON.down}</button>
+            <button class="order-pin" data-act="pin" data-id="${id}" type="button" aria-pressed="${pinned.has(id) ? 'true' : 'false'}" aria-label="${pinned.has(id) ? 'Открепить' : 'Закрепить вверху'}" title="${pinned.has(id) ? 'Открепить' : 'Закрепить вверху'}">${ORDER_ICON.pin}</button>
+            <input class="order-date" type="date" value="${escapeHtml(isoOf(a))}" data-id="${id}" aria-label="Дата публикации" title="Дата публикации: по ней строится хронология" />
+            <button class="order-expand" data-act="expand" data-id="${id}" type="button" aria-expanded="${expanded.has(id) ? 'true' : 'false'}" aria-label="Настройки карточки" title="Настройки карточки">${ORDER_ICON.more}</button>
+          </div>
         </div>
         ${expanded.has(id) ? cardSettings(a) : ''}`;
     }).join('') || '<div class="order-empty">Ничего не найдено по текущим фильтрам.</div>';
