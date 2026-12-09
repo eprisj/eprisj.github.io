@@ -416,6 +416,26 @@ const workspaceCheckResult = byId('workspaceCheckResult');
 const exportRecoveryBtn = byId('exportRecoveryBtn');
 const clearRecoveryBtn = byId('clearRecoveryBtn');
 const editor = byId('editor');
+/* Документ сайта — 16 МБ текста в скрытом поле. Каждое чтение editor.value
+   заново копирует весь текст из поля (15–20 мс), а панель читает его десятки
+   раз подряд: проверка «есть ли несохранённое», черновик, статистика, разборы.
+   Держим одну копию строки: она сбрасывается при любой записи в поле и при
+   любом вводе (событие input приходит и от набора, и от вставки, и от отмены).
+   Заодно все читатели получают один и тот же объект строки, и сравнение
+   «текст не изменился» становится мгновенным, а кэш разбора readEditorJson
+   срабатывает по-настоящему. */
+(() => {
+  const native = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  if (!editor || !native || !native.get || !native.set) return;
+  editor.setAttribute('autocomplete', 'off'); // см. index.html: без этого каждый клик по меню стоил ~100 мс
+  let cached = null;
+  Object.defineProperty(editor, 'value', {
+    configurable: true,
+    get() { if (cached === null) cached = native.get.call(this); return cached; },
+    set(v) { native.set.call(this, v); cached = null; },
+  });
+  editor.addEventListener('input', () => { cached = null; }, true);
+})();
 const statusEl = byId('status');
 const editorStateEl = byId('editorState');
 const statsEl = byId('stats');
@@ -3086,7 +3106,7 @@ function formatJson() {
 }
 
 function updateStatsFromEditor() {
-  const parsed = parseEditorJsonSafe();
+  const parsed = readEditorJson();
   if (!parsed) {
     const bytes = new Blob([editor.value || '']).size;
     statsEl.innerHTML = [
@@ -4171,7 +4191,7 @@ function collectEditorialMetrics(data) {
 function renderEditorialMetrics() {
   const row = byId('metricsRow');
   if (!row) return;
-  const data = parseEditorJsonSafe();
+  const data = readEditorJson();
   const m = collectEditorialMetrics(data);
   if (!m) {
     row.innerHTML = '<p class="dash-empty-hint">Загрузите контент с VPS.</p>';
@@ -4233,7 +4253,7 @@ async function runMonitoringChecks(options = {}) {
   try { renderEditorialMetrics(); } catch (e) { console.warn('[metrics]', e.message); }
   const mode = options.mode === 'full' ? 'full' : 'local';
   const cfg = getConfig();
-  const content = parseEditorJsonSafe();
+  const content = readEditorJson();
 
   if (mode === 'full') {
     monitorRunBtn.disabled = true;
@@ -4515,7 +4535,7 @@ async function downloadArticleOriginals(allArticles = false) {
 /* Что стоит сказать редактору перед публикацией — и стоит ли вообще.
    Возвращает текст предупреждения либо null, если публиковать безопасно. */
 function describePublishRisk() {
-  const data = parseEditorJsonSafe();
+  const data = readEditorJson();
   if (!data) return null;
   const warnings = [];
   const pics = data?.homepage?.picsOfWeek || {};
@@ -5125,8 +5145,10 @@ function deepClone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function getVisualData() {
-  const parsed = parseEditorJsonSafe();
+/* readOnly: общий разбор документа (readEditorJson), без копии на 15 МБ. Только
+   для тех, кто ничего не меняет в данных: список записей, сводки, подсказки. */
+function getVisualData(readOnly = false) {
+  const parsed = readOnly ? readEditorJson() : parseEditorJsonSafe();
   if (!parsed) {
     setVisualNotice('JSON сейчас некорректный. Исправьте его, чтобы открыть визуальный редактор.', 'error');
     visualFormEl.innerHTML = '';
@@ -6285,7 +6307,7 @@ function buildQualityEntryFromForm(section, fallback = {}) {
 }
 
 function refreshCreatorQualityFromForm(fallback = {}) {
-  const data = getVisualData();
+  const data = getVisualData(true);
   if (!data) {
     return;
   }
@@ -6616,7 +6638,7 @@ function renderVisualLanguageOptions(data) {
 }
 
 function refreshVisualEditor() {
-  const data = getVisualData();
+  const data = getVisualData(true);
   if (!data) {
     return;
   }
@@ -6780,7 +6802,7 @@ function resolvePreviewImageSource(imageUrl, imageSeed) {
 function countMediaUsage(url) {
   const norm = String(url || '').trim();
   if (!norm) return { count: 0, refs: [] };
-  const data = parseEditorJsonSafe();
+  const data = readEditorJson();
   if (!data) return { count: 0, refs: [] };
   const matches = (v) => typeof v === 'string' && v.trim() === norm;
   const refs = [];
@@ -10731,7 +10753,7 @@ historyRefreshBtn?.addEventListener('click', refreshVersionHistory);
 // ═══════════════════════════════════════════════════════════
 
 function renderDashboard() {
-  const data = parseEditorJsonSafe();
+  const data = readEditorJson();
 
   // ── Stats row ──
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -11994,7 +12016,7 @@ const _origUpdateEditorState = updateEditorState;
   }
 
   function previewLanguageOptions() {
-    const data = parseEditorJsonSafe();
+    const data = readEditorJson();
     const langs = data ? getLanguageOptions(data) : [DEFAULT_LANGUAGE];
     if (!languageSelect) return langs;
     const current = languageSelect.value || _previewLanguage || 'current';
@@ -17309,7 +17331,7 @@ function safeHttpUrl(value) {
   }
 
   function renderPreview(ordered) {
-    const limitRaw = Number((parseEditorJsonSafe()?.homepage?.articles || {}).limit);
+    const limitRaw = Number((readEditorJson()?.homepage?.articles || {}).limit);
     const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 0;
     homeLimitEl.textContent = limit ? `· первые ${limit}` : '· все';
     const card = (a, i) => `

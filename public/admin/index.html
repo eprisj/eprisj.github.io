@@ -969,7 +969,10 @@
                   <button id="downloadBtn" class="btn btn-sm" type="button">Скачать</button>
                   <span class="raw-shortcuts">Ctrl+S · Ctrl+Shift+L · Ctrl+Shift+F</span>
                 </div>
-                <textarea id="editor" spellcheck="false"></textarea>
+                <!-- autocomplete="off" не про подсказки: без него браузер при каждой смене
+                     адреса (а она идёт на каждый клик по меню) сохранял для кнопки
+                     «Назад» содержимое этого поля – 16 МБ, ~100 мс на клик. -->
+                <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
               </details>
             </div>
           </section>
@@ -1629,7 +1632,7 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.14" type="module"></script>
+    <script src="./app.js?v=7.15" type="module"></script>
     <script>
       // Tab switching + page title update
       document.addEventListener('DOMContentLoaded', function () {
