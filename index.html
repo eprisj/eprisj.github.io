@@ -79,7 +79,7 @@
            replaceState, и раньше это давало два просмотра вместо одного. */
         var ua = navigator.userAgent || "";
         if (navigator.webdriver || /bot|crawl|spider|headless|lighthouse|pagespeed|preview/i.test(ua)) return;
-        var API = "https://api.eprisjournal.com/analytics/";
+        var API = "https://api.eprisjournal.com/rd/";
         var post = function (route, data) {
           try {
             var body = JSON.stringify(data);
@@ -115,7 +115,7 @@
           if (!cur) return;
           if (cur.since) { cur.ms += Date.now() - cur.since; cur.since = 0; }
           if (cur.ms >= 1000 && !isPreview()) {
-            post("engage", { path: cur.path, host: cur.host, sid: sid, ms: Math.round(cur.ms), depth: Math.round(cur.depth) });
+            post("e", { path: cur.path, host: cur.host, sid: sid, ms: Math.round(cur.ms), depth: Math.round(cur.depth) });
           }
           cur.ms = 0;
         };
@@ -151,7 +151,7 @@
              ширине показывает, с чего на самом деле читают. Заголовок
              берём чуть позже: приложение ставит его после смены адреса. */
           setTimeout(function () {
-            post("hit", {
+            post("p", {
               path: path,
               /* eprisjournal.com или daily.eprisjournal.com: одна сборка
                  обслуживает оба сайта, статистика общая с разбивкой. */
