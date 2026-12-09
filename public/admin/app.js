@@ -2857,6 +2857,9 @@ let liveContentRequest = null;
 const CONTENT_CACHE_KEY = 'content-cache-v1';
 /* Версия документа, который реально лежит в редакторе (не та, что сейчас на сервере). */
 let contentVersionOfLoad = '';
+/* Ответ /content/meta, полученный прямо перед загрузкой: rememberLoadedVersion
+   берёт его, а не спрашивает сервер второй раз через секунду. */
+let lastLoadMeta = null;
 async function fetchWithTimeout(url, options, ms) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -2892,6 +2895,7 @@ async function requestLiveContent() {
         const metaResponse = await fetchWithTimeout(CONTENT_META_API, { cache: 'no-store' }, 8000);
         const meta = await metaResponse.json().catch(() => null);
         version = (meta && meta.version) || '';
+        lastLoadMeta = meta ? { meta, at: Date.now() } : null;
       } catch { /* нет связи с сервером версий */ }
       const cached = await readContentCache();
       if (cached && version && cached.version === version) {
@@ -7586,8 +7590,9 @@ const ownEntityStamps = new Map();
 async function rememberLoadedVersion() {
   if (contentVersionOfLoad) loadedContentVersion = contentVersionOfLoad;
   try {
-    const res = await fetch(CONTENT_META_API, { cache: 'no-store' });
-    const meta = await res.json().catch(() => null);
+    const recent = lastLoadMeta && Date.now() - lastLoadMeta.at < 15000 ? lastLoadMeta.meta : null;
+    lastLoadMeta = null;
+    const meta = recent || await fetch(CONTENT_META_API, { cache: 'no-store' }).then((res) => res.json()).catch(() => null);
     /* Версия берётся от самой загруженной копии: если открыта копия с диска, а
        на сервере уже новее, панель обязана это знать, а не принять серверную
        версию за свою. */
@@ -10465,7 +10470,7 @@ function renderIssueForm(issue, articles, byId) {
   return `
     <div class="iss-form" data-issue-form="${id}">
       <div class="iss-form-cover">
-        ${issue.coverUrl ? `<img src="${escapeHtml(issue.coverUrl)}" alt="">` : '<div class="iss-cover-empty">Нет обложки</div>'}
+        ${issue.coverUrl ? `<img loading="lazy" decoding="async" src="${escapeHtml(issue.coverUrl)}" alt="">` : '<div class="iss-cover-empty">Нет обложки</div>'}
         <div class="iss-cover-actions">
           <button class="btn btn-sm" id="issueCoverUploadBtn" type="button">Загрузить обложку</button>
           <input id="issueCoverFileInput" type="file" accept="image/*" hidden>
@@ -11051,7 +11056,7 @@ const _origUpdateEditorState = updateEditorState;
       <div class="author-row${off ? ' is-off' : ''}">
         <button class="author-open" type="button" data-author-edit="${esc(a.id)}">
           ${a.photoUrl
-            ? `<img src="${esc(a.photoUrl)}" alt="" class="author-ava">`
+            ? `<img loading="lazy" decoding="async" src="${esc(a.photoUrl)}" alt="" class="author-ava">`
             : `<span class="author-ava author-ava-empty" aria-hidden="true">${esc((a.name || '?').charAt(0))}</span>`}
           <span class="author-name">${esc(a.name || '(без имени)')}</span>
           <span class="author-role">${esc(a.role || '')}</span>
@@ -11105,7 +11110,7 @@ const _origUpdateEditorState = updateEditorState;
         field('Роль', 'role', '') +
         `<label class="full"><span class="field-label">Биография</span><textarea data-af="bio" rows="4">${esc(a.bio || '')}</textarea></label>` +
         `<div class="full team-photo-editor">` +
-          `<div data-af-photo class="team-admin-avatar team-admin-avatar-placeholder">${a.photoUrl ? `<img src="${esc(a.photoUrl)}" alt="">` : esc((a.name || '?').charAt(0))}</div>` +
+          `<div data-af-photo class="team-admin-avatar team-admin-avatar-placeholder">${a.photoUrl ? `<img loading="lazy" decoding="async" src="${esc(a.photoUrl)}" alt="">` : esc((a.name || '?').charAt(0))}</div>` +
           `<button type="button" class="btn btn-sm" data-af-upload>Фото</button>` +
           `<input data-af="photoUrl" value="${esc(a.photoUrl || '')}" placeholder="URL фото" aria-label="URL фото" style="flex:1">` +
         `</div>` +
@@ -13818,7 +13823,7 @@ async function flushModernEditor() {
     // Hero
     h += '<div class="wys-hero" data-wys-act="hero">';
     h += hero
-      ? `<img src="${esc(hero)}" referrerpolicy="no-referrer" alt="">`
+      ? `<img loading="lazy" decoding="async" src="${esc(hero)}" referrerpolicy="no-referrer" alt="">`
       : '<div class="wys-hero-empty">Нажмите, чтобы добавить обложку</div>';
     h += '<span class="wys-hero-edit">✎ Обложка</span></div>';
 
@@ -14043,7 +14048,7 @@ async function flushModernEditor() {
         ${align !== 'full' ? `<span class="wys-fig-width-wrap"><input type="range" min="30" max="100" step="5" value="${width}" class="wys-fig-width" data-wys="img-width" data-i="${i}"><span class="wys-fig-width-val">${width}%</span></span>` : ''}
       </div>
       <figure class="wys-fig wys-fig-align-${align}"${align !== 'full' && width !== 100 ? ` style="width:${width}%"` : ''}>
-        <div class="wys-fig-img" data-wys-act="img" data-i="${i}">${src ? `<img src="${esc(src)}" referrerpolicy="no-referrer" alt="${esc(block.alt || block.caption || '')}">` : '<div class="wys-fig-empty">Нажмите, чтобы добавить фото</div>'}<span class="wys-fig-edit">✎</span></div>
+        <div class="wys-fig-img" data-wys-act="img" data-i="${i}">${src ? `<img loading="lazy" decoding="async" src="${esc(src)}" referrerpolicy="no-referrer" alt="${esc(block.alt || block.caption || '')}">` : '<div class="wys-fig-empty">Нажмите, чтобы добавить фото</div>'}<span class="wys-fig-edit">✎</span></div>
         <figcaption class="wys-ce wys-figcap" contenteditable="true" data-wys="caption" data-i="${i}" data-empty="Подпись к фото">${esc(block.caption || '')}</figcaption>
         <details class="wys-media-details">
           <summary>Доступность и права</summary>
@@ -14063,7 +14068,7 @@ async function flushModernEditor() {
         const s = imgUrl(it, 400, 400);
         const key = `${i}:${gi}`;
         const hasAlt = !!(alts[gi] && alts[gi].trim());
-        inner += `<div class="wys-gal-item${_galSelected.has(key) ? ' is-picked' : ''}" draggable="true" data-gal-i="${i}" data-gal-gi="${gi}">${s ? `<img src="${esc(s)}" referrerpolicy="no-referrer" alt="">` : ''}
+        inner += `<div class="wys-gal-item${_galSelected.has(key) ? ' is-picked' : ''}" draggable="true" data-gal-i="${i}" data-gal-gi="${gi}">${s ? `<img loading="lazy" decoding="async" src="${esc(s)}" referrerpolicy="no-referrer" alt="">` : ''}
           <label class="wys-gal-pick" title="Выбрать"><input type="checkbox" data-wys-act="gal-select-toggle" data-i="${i}" data-gi="${gi}" ${_galSelected.has(key) ? 'checked' : ''}></label>
           <button class="wys-gal-x" data-wys-act="gal-del" data-i="${i}" data-gi="${gi}" title="Удалить">×</button>
           <button class="wys-gal-alt${hasAlt ? ' has-alt' : ''}" data-wys-act="gal-alt" data-i="${i}" data-gi="${gi}" title="${hasAlt ? esc(alts[gi]) : 'Подпись к этому фото — показывается на сайте под снимком, в лайтбоксе, и как alt-текст (SEO/для незрячих)'}">ℹ</button>
@@ -14106,7 +14111,7 @@ async function flushModernEditor() {
                показывался картинкой-заглушкой: редактор не видел, что именно
                он вставил, и узнавал о неудаче уже с сайта. */
             ? videoPreviewHtml(url, block.videoWebm, isGif ? '' : block.poster, 'width:100%;height:100%;object-fit:cover')
-            : thumb ? `<img src="${esc(thumb)}" referrerpolicy="no-referrer" alt="">` : `<div class="wys-video-ph">${isGif ? '◉' : (provider || '▶')}</div>`
+            : thumb ? `<img loading="lazy" decoding="async" src="${esc(thumb)}" referrerpolicy="no-referrer" alt="">` : `<div class="wys-video-ph">${isGif ? '◉' : (provider || '▶')}</div>`
         }</div>
         <div class="wys-video-fields">
           <div class="wys-video-actions">
@@ -15215,7 +15220,7 @@ async function flushModernEditor() {
       html +=
         `<div style="margin-top:8px;display:flex;align-items:center;gap:10px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:0">` +
         (selected.photoUrl
-          ? `<img src="${esc(selected.photoUrl)}" alt="" style="width:40px;height:40px;object-fit:cover;flex:0 0 auto">`
+          ? `<img loading="lazy" decoding="async" src="${esc(selected.photoUrl)}" alt="" style="width:40px;height:40px;object-fit:cover;flex:0 0 auto">`
           : `<div style="width:40px;height:40px;background:#d6d6d6;display:flex;align-items:center;justify-content:center;flex:0 0 auto">${esc((selected.name || '?').charAt(0))}</div>`) +
         `<div style="flex:1;min-width:0"><div style="font-weight:600">${esc(selected.name || '')}</div><div style="opacity:.6;font-size:12px">${esc(selected.role || '')}</div></div>` +
         `<button type="button" class="btn btn-sm" data-author-edit>✎</button>` +
@@ -15700,7 +15705,7 @@ async function flushModernEditor() {
     let h = '<article class="wys-article wys-review">';
 
     h += `<div class="wys-hero wys-review-hero" data-wys-act="hero">`;
-    h += img ? `<img src="${esc(img)}" referrerpolicy="no-referrer" alt="">` : '<div class="wys-hero-empty">Нажмите, чтобы добавить обложку</div>';
+    h += img ? `<img loading="lazy" decoding="async" src="${esc(img)}" referrerpolicy="no-referrer" alt="">` : '<div class="wys-hero-empty">Нажмите, чтобы добавить обложку</div>';
     h += '<span class="wys-hero-edit">✎ Обложка</span></div>';
 
     h += '<div class="wys-review-top">';
