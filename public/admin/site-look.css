@@ -500,3 +500,7 @@ code, kbd, pre { font-family: var(--font-display); }
 }
 #tab-forms .forms-editor, #tab-forms .forms-editor > *, #tab-forms .forms-editor-row, #tab-forms .forms-editor-row > * { min-width: 0; max-width: 100%; }
 #tab-forms .forms-editor :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
+#tab-forms .forms-field-bar { min-width: 0; }
+#tab-forms .forms-field-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tab-forms :is(.forms-field-kind, .forms-field-tools, .forms-field-index, .forms-field-grip) { flex: 0 0 auto; }
+#tab-forms .forms-field.is-open .forms-field-name { white-space: normal; }
