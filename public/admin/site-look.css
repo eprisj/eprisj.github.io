@@ -391,3 +391,12 @@ code, kbd, pre { font-family: var(--font-display); }
   background: #fff !important; color: #111 !important; border-radius: var(--ep-pill);
   font: 600 10px/1 var(--font-body); padding: 3px 6px;
 }
+
+/* Analytics: square tiles, ink switches */
+.an-card, .an-box, .an-site { border-radius: 0; border-color: var(--line); background: var(--bg); }
+.an-range { border-radius: var(--ep-pill); border-color: var(--line-strong); overflow: hidden; }
+.an-range button { font: 600 11px/1.2 var(--font-body); }
+.an-range button.is-on { background: #111; color: #fff; }
+.an-site-bar > span { background: #111; }
+.an-title { font: 400 1.6rem/1.2 var(--font-display); }
+.an-card :is(.an-val, .an-value, strong) { font-family: var(--font-display); font-weight: 400; }
