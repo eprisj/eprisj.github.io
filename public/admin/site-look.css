@@ -293,3 +293,79 @@ progress, .bar-fill, .progress-fill, .meter-fill { accent-color: var(--text); }
     .homepage-composer-preview, .pl-track-row, .pl-picker-row, .transl-mode-switch, .transl-card,
     .visibility-section-row, .visibility-entity-row, .visibility-switch) { border-radius: 0 !important; }
 }
+
+/* ── v2 (09.12.2026): nothing the site no longer shows ─────────────────
+   The site is English only since 11.11.2026: translations, language
+   sync and coverage are gone from the admin too. Hidden, not deleted, so
+   the scripts behind them keep working and can be brought back. */
+.sb-item:has(> .tab-btn:is([data-tab="translations"], [data-tab="transcripts"], [data-tab="studio"], [data-tab="showcase"])),
+.dash-stat-card:has(#dashCountLangs),
+#tab-dashboard .card:has(#dashTranslCoverage),
+#tab-content .toolbar-field:has(#visualLang),
+#tab-content #entryLangBar,
+#tab-content .toolbar-sync-panel:not(.toolbar-media-panel),
+#homepageCardEditorSync { display: none !important; }
+#tab-dashboard .dash-main-grid { grid-template-columns: 1fr; }
+
+/* ── Brand: EPRIS + editorial, in the black block, 64px like the site header ── */
+.sb-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 14px;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 22px;
+  align-content: center;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(255,255,255,.14);
+  text-decoration: none;
+}
+.sb-brand { align-items: center; }
+.sb-wordmark {
+  font: 400 21px/1 var(--font-display);
+  letter-spacing: .3em;
+  color: #fff;
+  margin: 0;
+}
+.sb-edition {
+  font: 400 13px/1 var(--font-display);
+  letter-spacing: .02em;
+  text-transform: lowercase;
+  color: rgba(255,255,255,.62);
+  margin: 0;
+}
+.sb-brand:hover .sb-edition { color: #fff; }
+.sb-brand-out { width: 13px; height: 13px; margin-left: auto; color: rgba(255,255,255,.45); align-self: center; }
+
+/* Menu reads like the site's nav: lowercase Cousine */
+.sidebar .tab-btn .sb-label { text-transform: lowercase; }
+.sb-group-head, .sb-group-head .sb-label { text-transform: uppercase; }
+
+/* Topbar: hairline like the site header; title in Cousine */
+.topbar { border-bottom: 1px solid var(--text); }
+.topbar-title { font: 400 20px/1.1 var(--font-display); }
+
+/* Dashboard tiles: plain hairline boxes, no gradient bars, no tinted icon wells */
+.dash-stat-card { border: 1px solid var(--line); box-shadow: none; background: var(--bg); }
+.dash-stat-card::after { display: none; }
+.dash-stat-card:hover { border-color: var(--text); box-shadow: none; }
+.dash-stat-icon { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.dash-stat-value { font: 400 1.6rem/1.1 var(--font-display); letter-spacing: 0; }
+.dash-stat-label { font: var(--ep-label); text-transform: uppercase; letter-spacing: .2em; color: var(--text-faint); }
+.card-desc { font-size: 13px; line-height: 1.6; }
+.dash-section-head .card-title, .card > .card-title, .tab-panel h2 { font: 400 1.25rem/1.25 var(--font-display); }
+
+/* Leftover mono pieces → site fonts */
+.i18n-lang-toggle .auth-role-btn, .tsys-lang-chip, #visualLang { font-family: var(--font-body); }
+code, kbd, pre { font-family: var(--font-display); }
+
+/* Tables and list rows: hairlines, small caps headers like the site's labels */
+.tab-panel :is(table, .table) { border-collapse: collapse; }
+.tab-panel :is(td, th) { border-bottom: 1px solid var(--line); }
+
+/* Small screen brand */
+@media (max-width: 860px) {
+  .sb-brand { height: auto; }
+}
