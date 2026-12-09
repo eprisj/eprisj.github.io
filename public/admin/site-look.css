@@ -710,22 +710,20 @@ body:has(.unpublished-banner.is-visible) { padding-top: 0 !important; }
 }
 #tab-content .toolbar-selects {
   display: grid; gap: 12px 12px; align-items: end;
-  grid-template-columns: 140px minmax(0, 1.3fr) minmax(0, 1fr) 150px 190px;
+  grid-template-columns: 150px minmax(0, 1.3fr) minmax(0, 1fr) 160px 220px;
 }
 #tab-content .toolbar-field { min-width: 0; flex: none; gap: 6px; }
-#tab-content .toolbar-field :is(select, input) { width: 100%; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; }
+#tab-content .toolbar-field :is(select, input) { width: 100%; box-sizing: border-box; }
 #tab-content .toolbar-field-label { font: var(--ep-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 
 #tab-content .toolbar-publication-row,
 #tab-content .toolbar-buttons {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0;
 }
-#tab-content .toolbar-publication-row { padding-top: 20px; border-top: 1px solid var(--line); }
+#tab-content .toolbar-publication-row { padding-top: 4px; }
 #tab-content .toolbar-publication-summary { margin-right: auto; color: var(--text-muted); font-size: 13px; }
 #tab-content .toolbar-publication-summary:empty { display: none; }
 #tab-content :is(.toolbar-publication-row, .toolbar-buttons) .btn { min-height: 36px; padding: 0 18px; white-space: nowrap; }
-#tab-content #addEntryBtn { background: transparent; color: var(--text); border-color: var(--line-strong); }
-#tab-content #addEntryBtn:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
 #tab-content #saveEntryBtn { margin-left: auto; }
 #tab-content .btn-danger-text { border-color: transparent; background: none; color: var(--text-muted); }
 #tab-content .btn-danger-text:hover { background: none; color: #b3261e; border-color: transparent; text-decoration: underline; }
@@ -733,9 +731,9 @@ body:has(.unpublished-banner.is-visible) { padding-top: 0 !important; }
 #tab-content :is(.toolbar-sep, #mediaExportMeta, .toolbar-media-panel .toolbar-sync-label, #languageSyncScope, #mediaExportProgress) { display: none !important; }
 
 /* the editor surface: one hairline frame, a quiet bar */
-#tab-content .wys-shell { border: 1px solid var(--line); background: var(--bg); box-shadow: none; margin: 0; }
+#tab-content .wys-shell { border: 0; background: var(--bg); box-shadow: none; margin: 0; }
 #tab-content .wys-bar {
-  min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line);
+  min-height: 52px; padding: 0; border: 0;
   background: var(--bg); box-shadow: none; display: flex; align-items: center; justify-content: space-between;
 }
 #tab-content .wys-bar-left, #tab-content .wys-bar-right { display: flex; align-items: center; gap: 8px; }
@@ -753,13 +751,133 @@ body:has(.unpublished-banner.is-visible) { padding-top: 0 !important; }
 #tab-content .toolbar-buttons { border: 0; }
 #tab-content :is(.toolbar-selects, .toolbar-publication-row, .toolbar-buttons, .entry-toolbar) { background: none !important; box-shadow: none !important; }
 #tab-content .toolbar-selects { border: 0 !important; padding: 0 !important; }
-#tab-content .toolbar-publication-row { border: 0 !important; border-top: 1px solid var(--line) !important; padding: 20px 0 0 !important; }
+#tab-content .toolbar-publication-row { border: 0 !important; padding: 4px 0 0 !important; }
 @media (max-width: 560px) {
   #tab-content .toolbar-selects { grid-template-columns: 1fr 1fr; }
   #tab-content .toolbar-field:has(#visualSection), #tab-content .toolbar-field:has(#visualEntry), #tab-content .toolbar-field:has(#visualSearch) { grid-column: 1 / -1; }
   #tab-content :is(.toolbar-publication-row, .toolbar-buttons) .btn { flex: 1 1 auto; justify-content: center; }
   #tab-content #saveEntryBtn { flex: 1 0 100%; }
 }
-#tab-content .toolbar-field :is(select, input) { border: 1px solid var(--line-strong) !important; background: var(--bg) !important; border-radius: 0 !important; }
-#tab-content :is(.toolbar-publication-row, .toolbar-buttons) .btn:not(.btn-primary):not(.btn-danger-text) { border: 1px solid var(--line-strong) !important; background: transparent; }
-#tab-content :is(.toolbar-publication-row, .toolbar-buttons) .btn:not(.btn-primary):not(.btn-danger-text):hover { background: var(--text); color: var(--bg); border-color: var(--text) !important; }
+
+/* ── Fields: one soft look everywhere ─────────────────────────────────── */
+:root {
+  --ep-field-r: 12px;
+  --ep-field-line: rgba(17,17,17,.2);
+  --ep-field-line-hover: rgba(17,17,17,.42);
+  --ep-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23111' stroke-opacity='.62' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.75 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] {
+  --ep-field-line: rgba(245,245,244,.22);
+  --ep-field-line-hover: rgba(245,245,244,.45);
+  --ep-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23f5f5f4' stroke-opacity='.7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.75 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ep-field-line) !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+  box-shadow: none;
+  transition: border-color .12s, box-shadow .12s;
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) textarea {
+  min-height: 96px; padding: 10px 2px; line-height: 1.6; resize: vertical;
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) select {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 28px;
+  background-image: var(--ep-chevron);
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  background-size: 12px 8px;
+  text-overflow: ellipsis;
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) :is(input, select, textarea):hover:not(:disabled):not(:focus) {
+  border-bottom-color: var(--ep-field-line-hover) !important;
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) :is(input, select, textarea):focus,
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-bottom-color: var(--text) !important;
+  box-shadow: 0 1px 0 var(--text);
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) :is(input, select, textarea):disabled {
+  background-color: transparent !important; color: var(--text-muted); opacity: .6; cursor: not-allowed;
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) :is(input, textarea)::placeholder { color: var(--text-faint); opacity: 1; }
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) input[type="file"] {
+  font: 400 13px/1.4 var(--font-body); color: var(--text-muted);
+}
+html body :is(.tab-panel, #_ep_, .modal-card, .auth-card, body) input[type="file"]::file-selector-button {
+  margin-right: 12px; min-height: 36px; padding: 0 16px; border: 1px solid var(--ep-field-line); border-radius: var(--ep-pill);
+  background: var(--bg); color: var(--text); font: 600 11px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+}
+/* labels over fields: readable, not shouted */
+.field-label, .toolbar-field-label, .tab-panel label > .field-label {
+  display: block; margin: 0 0 6px; font: 600 12px/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-muted);
+}
+#tab-content .toolbar-field-label { letter-spacing: 0; text-transform: none; font: 600 12px/1.3 var(--font-body); }
+.form-grid { gap: 16px 16px; }
+
+/* ── Every tab starts the same way ────────────────────────────────────── */
+:is(.content-layout, .dashboard-layout, .settings-layout, .studio-layout, .upload-layout, .monitor-layout) { max-width: 1120px; }
+.tab-panel .card-highlight {
+  border: 0 !important; background: none !important; box-shadow: none !important;
+  padding: 0 0 4px !important; margin: 0 !important;
+}
+.tab-panel .card-highlight .card-desc, .visibility-kicker, .tab-panel .panel-kicker { display: none !important; }
+.tab-panel .card-title svg { display: none; }
+.tab-panel :is(.card-title, .tab-panel > h2) { display: block; margin: 0 0 14px; }
+.tab-panel .card-highlight .card-title { margin-bottom: 16px; }
+.tab-panel .studio-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+
+/* cards: one radius, one hairline */
+html body .tab-panel .card:not(.card-highlight) { border: 0; border-radius: 0 !important; background: none; box-shadow: none; padding-left: 0; padding-right: 0; }
+html body .tab-panel .card:not(.card-highlight) > .card-title:first-child { margin-top: 0; }
+
+/* ── Flat: no grey fills, no outlines ─────────────────────────────────── */
+html body .tab-panel :is(
+  .card, .an-box, .an-range, .dash-stat-card, .visibility-card, .visibility-note, .visibility-empty, .settings-card,
+  .settings-toggle, .settings-diagnostics, .forms-empty, .forms-list, .panel-head, .pp-sync-status, .pp-search-field,
+  .pp-select-field, .pp-preview, .table-wrap, .monitor-summary, .pulse-row, .order-home-controls, .order-preview-tabs,
+  .upload-dropzone, .upload-preview-box, .issue-statusbar, .issue-pipeline, .issue-pipeline-step, .issue-publication-destination,
+  .issue-switcher-list, .issue-switcher-card, .issue-cover-preview, .issue-validation-summary, .issue-pdf-structure,
+  .issue-site-output-card, .issue-output-route, .authors-list, .entry-inserts, .raw-panel, .raw-actions, .manifest-editor
+) {
+  border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important;
+}
+html body .tab-panel :is(.card, .an-box, .settings-card, .visibility-card) { margin-bottom: 36px; }
+html body .tab-panel .card + .card { margin-top: 0; }
+/* a quiet rule only between rows of lists */
+.author-row, .pulse-row, .issue-pipeline-step { border-bottom: 1px solid var(--line) !important; }
+.authors-list { border-top: 1px solid var(--line) !important; }
+/* secondary buttons: no outline */
+html body :is(.tab-panel, .modal-card) .btn:not(.btn-primary):not(.btn-dark):not(.btn-accent):not(.btn-danger) { border-color: transparent !important; background: transparent; }
+html body :is(.tab-panel, .modal-card) .btn:not(.btn-primary):not(.btn-dark):not(.btn-accent):not(.btn-danger):hover { background: var(--text); color: var(--bg); }
+.pp-admin-kicker, .pp-admin-sub, .forms-empty .eyebrow, .forms-empty [class*="kicker"] { display: none !important; }
+.pp-admin-intro { margin-bottom: 4px; }
+
+/* ── One left edge for every tab ──────────────────────────────────────── */
+.tab-panel > :is(.content-layout, .dashboard-layout, .settings-layout, .studio-layout, .upload-layout, .monitor-layout,
+  .order-layout, .issues-layout, .visibility-admin, .pp-admin, .translations-layout),
+#tab-analytics {
+  box-sizing: border-box; width: 100%; max-width: 1200px; margin: 0 !important; padding: 34px 40px 56px !important;
+}
+@media (max-width: 860px) {
+  .tab-panel > :is(.content-layout, .dashboard-layout, .settings-layout, .studio-layout, .upload-layout, .monitor-layout,
+    .order-layout, .issues-layout, .visibility-admin, .pp-admin, .translations-layout),
+  #tab-analytics { padding: 22px 20px 44px !important; }
+}
+.pp-admin > *, .pp-admin-head { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+html body #tab-analytics .an-box { padding-left: 0; padding-right: 0; }
+html body :is(#tab-analytics, #tab-order, #tab-passports).tab-panel { padding-top: 0; padding-bottom: 0; }
+html body :is(#tab-order, #tab-passports).tab-panel { padding-left: 0; padding-right: 0; }
+html body #tab-analytics.tab-panel { padding: 34px 40px 56px !important; }
+@media (max-width: 860px) { html body #tab-analytics.tab-panel { padding: 22px 20px 44px !important; } }
+html body #tab-order :is(.order-bar, .order-filters, .order-list, .order-bulk, .order-empty, .order-home-controls) { border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; }
+html body #tab-order .order-filters :is(input, select) { background: transparent !important; }
+html body #tab-content .toolbar-buttons { border: 0 !important; background: none !important; }
