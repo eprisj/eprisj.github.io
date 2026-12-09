@@ -620,3 +620,5 @@ code, kbd, pre { font-family: var(--font-display); }
 #tab-passports .pp-table td.text-right > :not(:nth-child(2)) { display: none; }
 #tab-passports .pp-table th:last-child { text-align: right; }
 #tab-passports .pp-table { min-width: 0; }
+/* Row click opens the side card with all actions: no actions column at all */
+#tab-passports .pp-table :is(th:last-child, td.text-right) { display: none; }
