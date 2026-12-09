@@ -857,9 +857,11 @@ html body .tab-panel .card + .card { margin-top: 0; }
 /* a quiet rule only between rows of lists */
 .author-row, .pulse-row, .issue-pipeline-step { border-bottom: 1px solid var(--line) !important; }
 .authors-list { border-top: 1px solid var(--line) !important; }
-/* secondary buttons: no outline */
-html body :is(.tab-panel, .modal-card) .btn:not(.btn-primary):not(.btn-dark):not(.btn-accent):not(.btn-danger) { border-color: transparent !important; background: transparent; }
-html body :is(.tab-panel, .modal-card) .btn:not(.btn-primary):not(.btn-dark):not(.btn-accent):not(.btn-danger):hover { background: var(--text); color: var(--bg); }
+/* secondary buttons: a hairline pill; text-only for delete and ghost */
+html body :is(.tab-panel, .modal-card) .btn:not(.btn-primary):not(.btn-dark):not(.btn-accent):not(.btn-danger):not(.is-active):not(.active) { border-color: rgba(17,17,17,.22) !important; background: transparent !important; color: var(--text) !important; }
+html body :is(.tab-panel, .modal-card) .btn:not(.btn-primary):not(.btn-dark):not(.btn-accent):not(.btn-danger):not(.is-active):not(.active):hover { border-color: #111 !important; }
+html body :is(.tab-panel, .modal-card) .btn:is(.btn-danger-text, .btn-ghost):not(.is-active) { border-color: transparent !important; color: var(--text-muted) !important; }
+html body :is(.tab-panel, .modal-card) .btn.btn-danger-text:hover { color: #b3261e !important; }
 .pp-admin-kicker, .pp-admin-sub, .forms-empty .eyebrow, .forms-empty [class*="kicker"] { display: none !important; }
 .pp-admin-intro { margin-bottom: 4px; }
 
@@ -1114,4 +1116,99 @@ html body #tab-polls .monitor-card { border-left: 0 !important; padding-left: 0 
   .registry-coauthor-chip { min-height: 40px; }
   .registry-coauthor-add { flex: 1 1 160px; }
   .registry-lead-toggle { min-height: 44px; font: 400 14px/1.4 var(--font-body, inherit) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text) !important; }
+}
+
+/* ══ One system, v3.40 ═════════════════════════════════════════════════
+   Before: Arial on half the buttons, pills of four heights, a grey square
+   status block, a grey segmented control, the browser's blue autofill, a
+   blur under the header and a fade over the bottom of every screen.
+   Now every control is drawn from the same few rules, at every width. */
+.admin-layout :is(button, input, select, textarea),
+.auth-overlay :is(button, input, select, textarea),
+:is(.modal-card, .wys-meta-drawer, .wys-pop, .block-insert-popup) :is(button, input, select, textarea) { font-family: var(--font-body); }
+
+/* the EPRIS mark instead of the word, everywhere */
+html body :is(.auth-logo-epris, .sidebar .sb-wordmark, .sidebar .sb-wordmark-short) {
+  display: inline-block; font-size: 0 !important; letter-spacing: 0 !important; line-height: 0;
+  background: currentColor;
+  -webkit-mask: url('../daily-flower.svg') center / contain no-repeat;
+          mask: url('../daily-flower.svg') center / contain no-repeat;
+}
+html body .auth-logo-epris { width: 64px; height: 64px; color: var(--text); }
+html body .sidebar .sb-wordmark { width: 30px; height: 30px; }
+html body .sidebar .sb-wordmark-short { width: 26px; height: 26px; }
+html body .sb-brand { align-items: center; gap: 10px; }
+.auth-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* buttons: one pill, three weights */
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn {
+  border-radius: 999px !important; min-height: 40px; padding: 0 18px;
+  font: 500 14px/1.2 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important;
+  border: 1px solid rgba(17,17,17,.22) !important; background: transparent; color: var(--text);
+  box-shadow: none !important; gap: 8px; justify-content: center;
+}
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn.btn-sm { min-height: 36px; padding: 0 14px; font-size: 13px !important; }
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn:is(.btn-primary, .is-active, .active) {
+  background: #111 !important; color: #fff !important; border-color: #111 !important;
+}
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn:is(.btn-danger-text, .btn-ghost) { border-color: transparent !important; color: var(--text-muted); }
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn:not(.btn-primary, .is-active, .active):hover { border-color: #111 !important; background: transparent; }
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn:disabled { opacity: .38; }
+/* icon-only buttons are quiet circles */
+html body .admin-layout .btn:has(> svg:only-child) { width: 40px; min-width: 40px; padding: 0 !important; border-color: transparent !important; }
+html body .admin-layout .btn:has(> svg:only-child):hover { background: rgba(17,17,17,.06); }
+
+/* segmented controls: a hairline track, the chosen one in black */
+html body :is(.auth-role-toggle, .an-range, .an-who) {
+  display: flex; gap: 2px; padding: 3px; border: 1px solid rgba(17,17,17,.18) !important; border-radius: 999px !important;
+  background: transparent !important; box-shadow: none !important;
+}
+html body :is(.auth-role-toggle, .an-range, .an-who) > button {
+  flex: 1 1 0; min-height: 36px; border: 0 !important; border-radius: 999px !important; background: transparent !important;
+  color: var(--text-muted) !important; font: 500 13px/1 var(--font-body) !important; letter-spacing: .02em !important; text-transform: none !important; box-shadow: none !important;
+}
+html body :is(.auth-role-toggle, .an-range, .an-who) > button:is(.is-active, .is-on, .active, [aria-checked="true"], [aria-pressed="true"]) { background: #111 !important; color: #fff !important; }
+
+/* fields: no browser-blue autofill */
+.admin-layout input:-webkit-autofill, .auth-overlay input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg, #fff) inset !important; -webkit-text-fill-color: var(--text) !important; caret-color: var(--text);
+}
+.auth-overlay :is(input[type="password"], input[type="text"], input[type="email"]) { background: transparent !important; }
+
+/* status of the open record: a quiet pill, not a grey block */
+html body #tab-content :is(#wysDraftBadge, #revDraftBadge) {
+  background: transparent !important; color: var(--text) !important; border: 1px solid rgba(17,17,17,.22); border-radius: 999px;
+  font: 500 12px/1 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; padding: 7px 12px !important;
+}
+
+/* no blur under the header, no fade over the content */
+html body .topbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--bg, #fff) !important; }
+html body .main-content::after { display: none !important; }
+html body #tab-content .registry-author-block { background: transparent !important; }
+
+/* login card: flat, centred, hairline */
+html body .auth-card { box-shadow: none !important; border: 1px solid rgba(17,17,17,.14) !important; border-radius: 20px !important; }
+html body .auth-overlay .btn-primary, html body .auth-overlay #authLoginPwBtn { width: 100%; min-height: 48px; }
+
+@media (max-width: 860px) {
+  html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn,
+  html body :is(.admin-layout, .auth-overlay, .modal-card, .wys-meta-drawer) .btn.btn-sm { min-height: 44px; font-size: 14px !important; }
+  html body .admin-layout .btn:has(> svg:only-child) { width: 44px; min-width: 44px; }
+  html body :is(.auth-role-toggle, .an-range, .an-who) > button { min-height: 40px; }
+  /* bottom bar: readable labels */
+  html body .sidebar :is(.sb-label, #navSheetBtn span, #navSheetBtn) { font: 500 11px/1.2 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html body .sidebar .sb-label::first-letter { text-transform: uppercase; }
+  html body .auth-card { border: 0 !important; }
+}
+
+/* editor action rows: equal cells, two per line on a phone */
+html body #tab-content :is(.toolbar-publication-row, .toolbar-buttons) .btn { justify-content: center; min-height: 36px !important; height: auto !important; }
+@media (max-width: 860px) {
+  html body #tab-content .toolbar-publication-row,
+  html body #tab-content .toolbar-buttons { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; overflow: visible !important; }
+  html body #tab-content :is(.toolbar-publication-row, .toolbar-buttons) > .btn { min-height: 44px !important; width: 100%; min-width: 0; margin: 0 !important; padding: 0 10px !important; }
+  html body #tab-content .toolbar-buttons > #saveEntryBtn { grid-column: 1 / -1; order: -1; }
+  html body #tab-content .toolbar-publication-row > #previewLinkBtn { grid-column: auto !important; }
+  html body #tab-content .toolbar-buttons > :not(.btn) { grid-column: 1 / -1; }
 }

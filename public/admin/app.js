@@ -471,7 +471,6 @@ const creatorImageUrlInput = byId('creatorImageUrl');
 const creatorImagePreview = byId('creatorImagePreview');
 const insertStructureBtn = byId('insertStructureBtn');
 const insertChecklistTemplateBtn = byId('insertChecklistTemplateBtn');
-const insertPollTemplateBtn = byId('insertPollTemplateBtn');
 const contentAuditMetricsEl = byId('contentAuditMetrics');
 const entryPreviewEl = byId('entryPreview');
 const findMissingLangBtn = byId('findMissingLangBtn');
@@ -523,7 +522,6 @@ const interactiveButtons = [
   saveEntryBtn,
   insertStructureBtn,
   insertChecklistTemplateBtn,
-  insertPollTemplateBtn,
   findMissingLangBtn,
   findNoPhotoBtn,
   findNoPollBtn,
@@ -1313,7 +1311,6 @@ function bindEvents() {
   visualHideBtn.addEventListener('click', () => updateSelectedPublicationState('hidden'));
   insertStructureBtn.addEventListener('click', () => appendArticlePreset('structure'));
   insertChecklistTemplateBtn.addEventListener('click', () => appendArticlePreset('checklist'));
-  insertPollTemplateBtn.addEventListener('click', () => appendArticlePreset('poll'));
 
   // Creator Image Upload & Preview
   if (creatorImageUrlInput) {
@@ -5107,11 +5104,6 @@ function setEditorData(data, options = {}) {
   }
   saveSettings();
   queueMonitoringChecks(120);
-  // Auto-update polls when data changes (only if that tab is on screen:
-  // opening it renders anyway)
-  if (typeof renderPollResultsIfOpen === 'function') {
-    try { renderPollResultsIfOpen(); } catch {}
-  }
   try { window._renderVisibility?.(); } catch {}
   try { window._renderHomepageTab?.(); } catch {}
   // Метрики считаются из контента, поэтому пересчитываются вместе с ним, а не
@@ -5660,7 +5652,6 @@ const ARTICLE_BLUEPRINTS = {
       { type: 'quote', content: 'Add a line worth remembering here.' },
       { type: 'note', content: 'Editorial note, source context, or a short aside.' },
       { type: 'checklist', caption: 'What to cover', content: { items: ['Context', 'Key detail', 'Human angle', 'What changes next'] } },
-      { type: 'poll', content: { question: 'What should we explore next?', options: [{ label: 'More context', votes: 0 }, { label: 'Practical guide', votes: 0 }] } }
     ]
   },
   guide: {
@@ -5674,7 +5665,6 @@ const ARTICLE_BLUEPRINTS = {
       { type: 'checklist', caption: 'Steps', content: { items: ['Prepare the basics', 'Do the main action', 'Check the result', 'Save the useful links'] } },
       { type: 'note', content: 'Add timing, limits, or caveats here.' },
       { type: 'image', content: '', caption: 'Process visual' },
-      { type: 'poll', content: { question: 'Was this guide useful?', options: [{ label: 'Yes', votes: 0 }, { label: 'Needs more detail', votes: 0 }] } }
     ]
   },
   photoEssay: {
@@ -5702,7 +5692,6 @@ const ARTICLE_BLUEPRINTS = {
       { type: 'quote', content: 'The line that captures the whole review.' },
       { type: 'checklist', caption: 'Criteria', content: { items: ['Idea', 'Execution', 'Usefulness', 'Originality'] } },
       { type: 'image', content: '', caption: 'Reference image' },
-      { type: 'poll', content: { question: 'Would you read more reviews like this?', options: [{ label: 'Yes', votes: 0 }, { label: 'Not this format', votes: 0 }] } }
     ]
   }
 };
@@ -5716,9 +5705,6 @@ const ARTICLE_BLOCK_PRESETS = {
   ],
   checklist: [
     { type: 'checklist', caption: 'Checklist', content: { items: ['Main point', 'Useful detail', 'Source or example', 'Next step'] } }
-  ],
-  poll: [
-    { type: 'poll', content: { question: 'What should we add next?', options: [{ label: 'More examples', votes: 0 }, { label: 'Shorter summary', votes: 0 }] } }
   ]
 };
 
@@ -7595,12 +7581,42 @@ async function rememberLoadedVersion() {
   } catch { /* нет сети — просто не обновляем отметку */ }
 }
 
+async function adoptVersionAfterOwnSave() {
+  try {
+    const res = await fetch(CONTENT_META_API, { cache: 'no-store' });
+    const meta = await res.json().catch(() => null);
+    if (meta && meta.version) {
+      loadedContentVersion = meta.version;
+      contentVersionOfLoad = meta.version;
+      if (meta.modified) loadedContentModified = meta.modified;
+    }
+  } catch { /* сеть отвалилась — сверится при следующей проверке */ }
+}
+
 function hideStaleContentBanner() {
   const el = document.getElementById('staleContentBanner');
   if (el) el.remove();
 }
 
+/* Баннера «Контент на сервере изменился» больше нет: свежая версия
+   подтягивается сама, когда в редакторе нет несохранённых правок и курсор не
+   стоит в тексте. Сохранение из устаревшей копии по-прежнему не пройдёт:
+   сервер откажет (412), и это видно в сообщении об ошибке сохранения. */
+let quietRefreshInFlight = false;
+async function refreshStaleContentQuietly() {
+  if (quietRefreshInFlight) return;
+  if (isEditorDirty()) return;
+  const active = document.activeElement;
+  if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
+  quietRefreshInFlight = true;
+  try { await loadFromGitHub(); } finally { quietRefreshInFlight = false; }
+}
+
 function showStaleContentBanner() {
+  void refreshStaleContentQuietly();
+}
+
+function legacyStaleContentBanner() {
   if (document.getElementById('staleContentBanner')) return;
   const el = document.createElement('div');
   el.id = 'staleContentBanner';
@@ -7670,11 +7686,17 @@ async function saveEntityToServer(section, lang, entity, options = {}) {
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 412 && data.code === 'stale_entity') showStaleContentBanner();
+    if (res.status === 412 && data.code === 'stale_entity') {
+      throw new Error('Эту запись уже изменили в другом месте. Нажмите «Загрузить» и внесите правку заново.');
+    }
     if (res.status === 409 && attempt < retries) continue;
     if (res.status === 409) throw new Error('Контент изменился несколько раз подряд. Нажмите «Загрузить» и повторите сохранение.');
     if (!res.ok || !data.ok) throw new Error(data.error || ('VPS вернул статус ' + res.status));
     if (data.entityUpdatedAt) ownEntityStamps.set(stampKey, data.entityUpdatedAt);
+    /* Своё сохранение меняет версию на сервере. Если до него копия была
+       свежей, она свежая и после: запоминаем новую версию, иначе панель
+       приняла бы собственную правку за чужую. */
+    if (meta.version === loadedContentVersion) void adoptVersionAfterOwnSave();
     return data;
   }
 
@@ -9317,7 +9339,7 @@ function renderBlockEditor(blocks) {
 
   // Add block row at end
   html += '<div class="add-block-row">';
-  BLOCK_TYPES.forEach((bt) => {
+  BLOCK_TYPES.filter((bt) => bt.type !== 'poll').forEach((bt) => {
     html += '<button type="button" class="add-block-btn" onclick="addBlock(\'' + bt.type + '\')">' + bt.icon + ' ' + escapeHtml(bt.label) + '</button>';
   });
   html += '</div>';
@@ -9567,7 +9589,7 @@ window.showInsertMenu = function(beforeIndex, triggerEl) {
 
   const popup = document.createElement('div');
   popup.className = 'block-insert-popup';
-  popup.innerHTML = BLOCK_TYPES.map(bt =>
+  popup.innerHTML = BLOCK_TYPES.filter((bt) => bt.type !== 'poll').map(bt =>
     `<button class="block-insert-popup-btn" type="button" data-type="${bt.type}"><span class="popup-icon">${bt.icon}</span>${escapeHtml(bt.label)}</button>`
   ).join('');
   document.body.appendChild(popup);
@@ -10118,195 +10140,6 @@ async function deleteVisualEntry() {
     setStatus('error', getErrorMessage(error));
   }
 }
-
-/* ── Poll Results Section ── */
-const pollResultsGrid = byId('pollResultsGrid');
-const pollRefreshBtn = byId('pollRefreshBtn');
-const pollTimestamp = byId('pollTimestamp');
-
-function getPollStorageKeyForArticle(articleId, blockIndex) {
-  return `epris-poll-v2-article-${articleId}-block-${blockIndex}`;
-}
-
-/* ГОЛОСА СЧИТАЕТ НАШ СЕРВЕР, А НЕ ЧУЖОЙ СЧЁТЧИК.
-
-   Панель читала результаты из counterapi.dev — публичного счётчика нажатий.
-   Он закрыл первую версию своего API и теперь на любой запрос отвечает
-   «410 Gone: migrate to v2», отсюда и «Онлайн-счётчик временно недоступен».
-
-   Мигрировать туда же незачем: голоса читателей давно принимает наш
-   собственный сервер (POST /poll-vote, GET /poll-results) — он же не даёт
-   голосовать дважды и хранит результат рядом с контентом. Публичная страница
-   журнала пользуется именно им; в панели остался забытый чужой счётчик.
-   Теперь источник один. */
-const POLL_RESULTS_API = 'https://api.eprisjournal.com/poll-results';
-
-async function readPollCounters(poll) {
-  const response = await fetch(`${POLL_RESULTS_API}?key=${encodeURIComponent(poll.pollKey)}`, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Poll counter read failed: ${response.status}`);
-  const payload = await response.json().catch(() => ({}));
-  if (!payload?.ok) throw new Error(payload?.error || 'сервер опросов ответил без данных');
-
-  /* Сервер отдаёт объект вида { "0": 12, "1": 5 } — по индексу варианта.
-     Отсутствующий индекс означает, что за него ещё не голосовали. */
-  const counts = payload.counts && typeof payload.counts === 'object' ? payload.counts : {};
-  return poll.options.map((option, index) => ({
-    ...option,
-    onlineVotes: Number(counts[index] ?? counts[String(index)] ?? 0) || 0,
-  }));
-}
-
-function collectPollsFromContent() {
-  const polls = [];
-  try {
-    const data = parseEditorJson();
-    const localized = data.localizedCollections && typeof data.localizedCollections === 'object'
-      ? data.localizedCollections
-      : {};
-    const languagesByArticleId = new Map();
-
-    for (const [lang, collection] of Object.entries(localized)) {
-      if (!collection || !Array.isArray(collection.articles)) continue;
-      for (const article of collection.articles) {
-        const id = Number(article?.id);
-        if (!Number.isFinite(id)) continue;
-        const list = languagesByArticleId.get(id) || [];
-        list.push(lang);
-        languagesByArticleId.set(id, list);
-      }
-    }
-
-    for (const article of data.articles || []) {
-      if (!Array.isArray(article.content)) continue;
-      article.content.forEach((block, blockIndex) => {
-        if (block.type !== 'poll' || !block.content) return;
-          const pollData = block.content;
-          const storageKey = getPollStorageKeyForArticle(article.id, blockIndex);
-          let savedVotes = null;
-          try {
-            const saved = localStorage.getItem(storageKey);
-            if (saved) savedVotes = JSON.parse(saved);
-          } catch {}
-          const options = pollData.options || [];
-          polls.push({
-            question: pollData.question || '(без вопроса)',
-            options: options.map((opt, i) => ({
-              label: opt.label || opt,
-              baseVotes: opt.votes || 0,
-              localVotes: savedVotes && typeof savedVotes.votedIndex === 'number' && savedVotes.votedIndex === i ? 1 : 0,
-              onlineVotes: 0
-            })),
-            articleTitle: article.title || `#${article.id}`,
-            articleId: article.id,
-            blockIndex,
-            localizedLanguages: languagesByArticleId.get(Number(article.id)) || [],
-            pollKey: `article-${article.id}-block-${blockIndex}`,
-            storageKey,
-            lastVoteTime: savedVotes ? savedVotes.timestamp : null
-          });
-      });
-    }
-  } catch {}
-  return polls;
-}
-
-async function renderPollResults() {
-  if (!pollResultsGrid) return;
-  const polls = collectPollsFromContent();
-
-  if (!polls.length) {
-    pollResultsGrid.innerHTML = '<p style="color:#8c8c8c;text-align:center;padding:32px 0;">Опросы не найдены. Загрузите свежий контент с VPS.</p>';
-    return;
-  }
-
-  pollResultsGrid.innerHTML = '<p style="color:#8c8c8c;text-align:center;padding:32px 0;">Загружаю онлайн-голоса...</p>';
-
-  let html = '';
-  for (const poll of polls) {
-    let optionsWithOnlineVotes = poll.options;
-    let onlineError = '';
-    try {
-      optionsWithOnlineVotes = await readPollCounters(poll);
-    } catch (error) {
-      onlineError = getErrorMessage(error);
-    }
-
-    const jsonTotalVotes = poll.options.reduce((s, o) => s + o.baseVotes, 0);
-    const onlineTotalVotes = optionsWithOnlineVotes.reduce((s, o) => s + o.onlineVotes, 0);
-    const browserTotalVotes = poll.options.reduce((s, o) => s + o.localVotes, 0);
-    const combinedTotalVotes = optionsWithOnlineVotes.reduce((s, o) => s + o.baseVotes + o.onlineVotes, 0);
-    html += `<div class="monitor-card" style="margin-bottom:16px;">`;
-    html += `<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">`;
-    html += `<div>`;
-    html += `<h3 style="font-size:14px;font-weight:600;margin:0 0 4px;">${escapeHtml(poll.question)}</h3>`;
-    html += `<p style="font-size:12px;color:#8c8c8c;margin:0;">Статья: ${escapeHtml(poll.articleTitle)} · блок #${poll.blockIndex + 1}</p>`;
-    if (poll.localizedLanguages.length) {
-      html += `<p style="font-size:11px;color:#666666;margin:4px 0 0;">Переводы статьи: ${escapeHtml(poll.localizedLanguages.join(', '))}</p>`;
-    }
-    html += `</div>`;
-    html += `<span style="font-size:12px;color:#666666;white-space:nowrap;margin-left:12px;">Всего: ${combinedTotalVotes}</span>`;
-    html += `</div>`;
-    html += `<p style="font-size:11px;color:#666666;margin:0 0 10px;">JSON: ${jsonTotalVotes} · Онлайн: ${onlineTotalVotes} · Этот браузер: ${browserTotalVotes}</p>`;
-    if (onlineError) {
-      html += `<p style="font-size:11px;color:#b45309;margin:0 0 10px;">Онлайн-счётчик временно недоступен: ${escapeHtml(onlineError)}</p>`;
-    }
-
-    for (const opt of optionsWithOnlineVotes) {
-      const visibleVotes = opt.baseVotes + opt.onlineVotes;
-      const pct = combinedTotalVotes > 0 ? Math.round((visibleVotes / combinedTotalVotes) * 100) : 0;
-      html += `<div style="margin-bottom:8px;">`;
-      html += `<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">`;
-      html += `<span>${escapeHtml(opt.label)}</span>`;
-      html += `<span style="color:#8c8c8c;">${visibleVotes} (${pct}%) · JSON ${opt.baseVotes} · онлайн ${opt.onlineVotes}</span>`;
-      html += `</div>`;
-      html += `<div style="height:4px;background:var(--line);overflow:hidden;">`;
-      html += `<div style="height:100%;width:${pct}%;background:var(--text);transition:width .3s;"></div>`;
-      html += `</div>`;
-      html += `</div>`;
-    }
-
-    if (poll.lastVoteTime) {
-      const d = new Date(poll.lastVoteTime);
-      html += `<p style="font-size:11px;color:#475569;margin:8px 0 0;text-align:right;">Последний голос: ${d.toLocaleString('ru-RU')}</p>`;
-    }
-    html += `</div>`;
-  }
-
-  pollResultsGrid.innerHTML = html;
-  if (pollTimestamp) {
-    pollTimestamp.textContent = `Обновлено: ${new Date().toLocaleString('ru-RU')}`;
-  }
-}
-
-// escapeHtml already defined above (line 678)
-
-if (pollRefreshBtn) {
-  pollRefreshBtn.addEventListener('click', renderPollResults);
-}
-
-// Expose for cross-script access (tab switching in index.html)
-window._renderPollResults = renderPollResults;
-
-/* Опросы — это полный разбор документа сайта плюс запрос на сервер за каждым
-   опросом. Пока вкладка закрыта, делать это незачем: при открытии она и так
-   перерисовывается. */
-function renderPollResultsIfOpen() {
-  if (document.getElementById('tab-polls')?.classList.contains('active')) return renderPollResults();
-}
-
-// Auto-render polls when content is loaded
-const origLoadBtn = loadBtn;
-if (origLoadBtn) {
-  const origClickHandlers = origLoadBtn.onclick;
-  origLoadBtn.addEventListener('click', () => {
-    setTimeout(renderPollResultsIfOpen, 2000);
-  });
-}
-
-// Auto-render polls on initial load if data is already present
-setTimeout(() => {
-  try { renderPollResultsIfOpen(); } catch {}
-}, 500);
 
 // ===== AI GENERATION (via api.eprisjournal.com proxy) =====
 const EPRIS_API = 'https://api.eprisjournal.com';
@@ -13976,7 +13809,6 @@ async function flushModernEditor() {
     { t: 'checklist', label: 'Чеклист',  icon: '☑' },
     { t: 'link',      label: 'Ссылка',   icon: '↗' },
     { t: 'audio',     label: 'Аудио',    icon: '♪' },
-    { t: 'poll',      label: 'Опрос',    icon: '▤' },
     { t: 'map',       label: 'Карта',    icon: '⚑' },
   ];
 
