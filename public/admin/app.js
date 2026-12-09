@@ -9004,6 +9004,9 @@ const ORDER_ICON = (() => {
     down: svg('<path d="m6 9 6 6 6-6"/>'),
     pin: svg('<path d="M12 17v5M8 3h8l-1 7 3 4H6l3-4z"/>'),
     more: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+    top: svg('<path d="M6 4h12M12 20V9m-5 5 5-5 5 5"/>'),
+    bottom: svg('<path d="M6 20h12M12 4v11m-5-5 5 5 5-5"/>'),
+    close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     grip: svg('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),
   };
 })();
@@ -10198,7 +10201,7 @@ async function aiGenerateArticle() {
 
   const btn = byId('aiGenerateBtn');
   btn.disabled = true;
-  btn.textContent = '⏳ Генерирую...';
+  btn.textContent = 'Генерирую…';
   showToast('AI генерирует статью...', 'info');
 
   const prompt = `You are a content writer for EPRIS Journal — a sophisticated lifestyle magazine about design, art, travel, architecture.
@@ -10255,13 +10258,13 @@ Write a complete article in English. Return ONLY valid JSON (no markdown) with t
       }, 200);
     }, 100);
 
-    showToast(`✨ Статья "${article.title}" создана!`, 'success');
+    showToast(`Статья «${article.title}» создана.`, 'success');
   } catch (e) {
     showToast('Ошибка AI: ' + e.message, 'error');
     console.error(e);
   } finally {
     btn.disabled = false;
-    btn.textContent = '✨ AI Generate';
+    btn.textContent = 'AI-черновик';
   }
 }
 
@@ -15774,17 +15777,17 @@ async function flushModernEditor() {
     const label = ({ text: 'Текст', header: 'Заголовок', quote: 'Цитата', image: 'Фото', gallery: 'Галерея', video: 'Видео', link: 'Ссылка', checklist: 'Чек‑лист' })[type] || type;
     const total = ensureReviewBlocks().length;
     const controls = `<div class="wys-review-block-controls">
-      <button type="button" class="wys-review-block-grip" draggable="true" data-review-drag="${index}" aria-label="Перетащить блок ${index + 1}" title="Перетащить блок">⠿</button>
+      <button type="button" class="wys-review-block-grip" draggable="true" data-review-drag="${index}" aria-label="Перетащить блок ${index + 1}" title="Перетащить блок">${ORDER_ICON.grip}</button>
       <span class="wys-review-block-number">${String(index + 1).padStart(2, '0')}</span>
       <span class="wys-review-block-name">${label}</span>
       <span class="wys-review-block-spacer"></span>
       <span class="wys-review-block-move-group" aria-label="Порядок блока">
-        <button type="button" class="wys-review-block-move" data-wys-act="block-top" data-bi="${index}" aria-label="Переместить в начало" title="В начало" ${index === 0 ? 'disabled' : ''}>⇡</button>
-        <button type="button" class="wys-review-block-move" data-wys-act="block-up" data-bi="${index}" aria-label="Переместить выше" title="Выше (Alt + ↑)" ${index === 0 ? 'disabled' : ''}>↑</button>
-        <button type="button" class="wys-review-block-move" data-wys-act="block-down" data-bi="${index}" aria-label="Переместить ниже" title="Ниже (Alt + ↓)" ${index === total - 1 ? 'disabled' : ''}>↓</button>
-        <button type="button" class="wys-review-block-move" data-wys-act="block-bottom" data-bi="${index}" aria-label="Переместить в конец" title="В конец" ${index === total - 1 ? 'disabled' : ''}>⇣</button>
+        <button type="button" class="wys-review-block-move" data-wys-act="block-top" data-bi="${index}" aria-label="Переместить в начало" title="В начало" ${index === 0 ? 'disabled' : ''}>${ORDER_ICON.top}</button>
+        <button type="button" class="wys-review-block-move" data-wys-act="block-up" data-bi="${index}" aria-label="Переместить выше" title="Выше (Alt + ↑)" ${index === 0 ? 'disabled' : ''}>${ORDER_ICON.up}</button>
+        <button type="button" class="wys-review-block-move" data-wys-act="block-down" data-bi="${index}" aria-label="Переместить ниже" title="Ниже (Alt + ↓)" ${index === total - 1 ? 'disabled' : ''}>${ORDER_ICON.down}</button>
+        <button type="button" class="wys-review-block-move" data-wys-act="block-bottom" data-bi="${index}" aria-label="Переместить в конец" title="В конец" ${index === total - 1 ? 'disabled' : ''}>${ORDER_ICON.bottom}</button>
       </span>
-      <button type="button" class="wys-review-block-delete" data-wys-act="block-del" data-bi="${index}" aria-label="Удалить блок" title="Удалить блок">×</button>
+      <button type="button" class="wys-review-block-delete" data-wys-act="block-del" data-bi="${index}" aria-label="Удалить блок" title="Удалить блок">${ORDER_ICON.close}</button>
     </div>`;
     if (type === 'image') return `<section class="wys-review-block" data-review-block="${index}">${controls}<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><input data-wys="block-media" data-bi="${index}" value="${esc(block.content || '')}" placeholder="URL фото" style="flex:1"><button type="button" class="btn btn-sm" data-wys-act="block-img-upload" data-bi="${index}" style="white-space:nowrap">${adminIcon('upload')}<span class="btn-label">Загрузить</span></button></div><input data-wys="block-caption" data-bi="${index}" value="${esc(block.caption || '')}" placeholder="Подпись (необязательно)"></section>`;
     /* Видео и гифка в обзоре: до сих пор здесь было только поле «URL
