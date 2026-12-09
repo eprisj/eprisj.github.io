@@ -11256,8 +11256,8 @@ async function renderPollResults() {
       html += `<span>${escapeHtml(opt.label)}</span>`;
       html += `<span style="color:#8c8c8c;">${visibleVotes} (${pct}%) · JSON ${opt.baseVotes} · онлайн ${opt.onlineVotes}</span>`;
       html += `</div>`;
-      html += `<div style="height:8px;background:#1e293b;border-radius:0;overflow:hidden;">`;
-      html += `<div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#3b82f6,#8b5cf6);border-radius:0;transition:width .3s;"></div>`;
+      html += `<div style="height:4px;background:var(--line);overflow:hidden;">`;
+      html += `<div style="height:100%;width:${pct}%;background:var(--text);transition:width .3s;"></div>`;
       html += `</div>`;
       html += `</div>`;
     }
@@ -22484,7 +22484,12 @@ async function flushModernEditor() {
     return passport.stamps.filter((stamp) => stamp && typeof stamp === 'object' && pages.has(String(stamp.page || '')) && String(stamp.title || '').trim());
   }
 
-  function safeHttpUrl(value) {
+  // An empty photo resolves to the site root and showed a broken «Фото» box.
+function passportPhotoUrl(passport) {
+  const url = safeHttpUrl(passport?.photoUrl);
+  try { return url && new URL(url).pathname.length > 1 ? url : ''; } catch { return ''; }
+}
+function safeHttpUrl(value) {
     try {
       const url = new URL(String(value || ''), window.location.origin);
       return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
@@ -22688,7 +22693,7 @@ async function flushModernEditor() {
     }
     const fields = passportFields(passport);
     const code = passportCode(passport) || 'Без кода';
-    const photoUrl = safeHttpUrl(passport?.photoUrl);
+    const photoUrl = passportPhotoUrl(passport);
     const fullName = passportFullName(passport);
     const publicUrl = passportPublicUrl(code);
     const quality = getPassportQuality(passport);
@@ -22835,7 +22840,7 @@ async function flushModernEditor() {
     tbody.innerHTML = visiblePassports.map((passport) => {
       const fields = passportFields(passport);
       const code = passportCode(passport) || 'Без кода';
-      const photoUrl = safeHttpUrl(passport?.photoUrl);
+      const photoUrl = passportPhotoUrl(passport);
       const publicUrl = passportPublicUrl(code);
       const fullName = passportFullName(passport);
       const meta = [fields.country, fields.city, fields.membershipType].filter(Boolean).join(' · ') || 'Данные участника не заполнены';

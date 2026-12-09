@@ -606,3 +606,13 @@ code, kbd, pre { font-family: var(--font-display); }
   #tab-appaccess .auth-when { text-align: left; }
   #tab-appaccess .auth-pill { border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+/* Passports register: one line per person, quiet actions */
+#tab-passports .pp-table th { font: var(--ep-label); text-transform: uppercase; letter-spacing: .18em; color: var(--text-faint); background: transparent; }
+#tab-passports .pp-table td { font: 400 13px/1.35 var(--font-body); white-space: nowrap; }
+#tab-passports .pp-table td:nth-child(3) { white-space: normal; font-family: var(--font-display); }
+#tab-passports .pp-table tbody tr:hover { background: var(--bg-soft); }
+#tab-passports .pp-table td.text-right { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#tab-passports .pp-table td.text-right .btn { min-height: 30px; padding: 6px 11px; font-size: 9.5px; letter-spacing: .12em; }
+#tab-passports .pp-photo { object-fit: cover; border-radius: 50%; }
+#tab-passports .btn-annul { border-color: var(--line-strong); color: #b3261e; }
