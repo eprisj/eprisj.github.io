@@ -1,0 +1,557 @@
+{
+ "id": "autumn-2026",
+ "title": "The Temperature of Time",
+ "season": "Autumn 2026",
+ "edition": "The Complete Edition",
+ "pages": 571,
+ "pageWidth": 1240,
+ "pageHeight": 1617,
+ "pdf": "EPRIS-Autumn-2026-complete-edition.pdf",
+ "pdfBytes": 40468818,
+ "stories": 53,
+ "reviews": 8,
+ "toc": [
+  {
+   "id": "contents",
+   "kind": "front",
+   "page": 7,
+   "title": "Contents"
+  },
+  {
+   "id": "masthead",
+   "kind": "front",
+   "page": 11,
+   "title": "Masthead & contributors"
+  },
+  {
+   "id": "sec-painting",
+   "kind": "section",
+   "page": 12,
+   "num": "SECTION I",
+   "title": "Painting & Matter"
+  },
+  {
+   "id": "art-55",
+   "kind": "story",
+   "page": 13,
+   "title": "The Painting Is Still Wet: Emma McIntyre and Art That Refuses to Finish",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CONTEMPORARY PAINTING"
+  },
+  {
+   "id": "art-53",
+   "kind": "story",
+   "page": 24,
+   "title": "The Ocean Is Not Blue: Torkwase Dyson and the Politics of Abstraction",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CONTEMPORARY PAINTING"
+  },
+  {
+   "id": "art-54",
+   "kind": "story",
+   "page": 35,
+   "title": "The Ordinary Life Is Not a Small Subject: Louis Fratino and the Painting of Intimacy",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CONTEMPORARY PAINTING"
+  },
+  {
+   "id": "art-50",
+   "kind": "story",
+   "page": 46,
+   "title": "The Forms That Refuse a Name: Richard Pearson on Painting Other Worlds",
+   "author": "VIACHESLAV MUNISTER & RICHARD PEARSON",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-46",
+   "kind": "story",
+   "page": 55,
+   "title": "The Red Thread: Veronika Chernienko on Painting What Words Can't Reach",
+   "author": "VIACHESLAV MUNISTER & VERONIKA CHERNIENKO",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-25",
+   "kind": "story",
+   "page": 66,
+   "title": "Where We Meet Ourselves - interview with Keisuke Azuma",
+   "author": "MARIA IVANOVA & KEISUKE AZUMA",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-36",
+   "kind": "story",
+   "page": 79,
+   "title": "Where the Souls Become Cranes",
+   "author": "VIACHESLAV MUNISTER & NATALIIA MALOH",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-40",
+   "kind": "story",
+   "page": 92,
+   "title": "Oksana Dzhuman: A Self-Portrait in 5,500 Sticks",
+   "author": "VIACHESLAV MUNISTER & OKSANA DZHUMAN",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-17",
+   "kind": "story",
+   "page": 103,
+   "title": "Emily Kraus: Rhythm of the Moment",
+   "author": "MARIA IVANOVA",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-13",
+   "kind": "story",
+   "page": 108,
+   "title": "Art that makes you smile",
+   "author": "MARIA IVANOVA",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-14",
+   "kind": "story",
+   "page": 116,
+   "title": "Sandra Kantanen: Beyond the Lens of Traditional Photography",
+   "author": "EPRIS JOURNAL",
+   "kicker": "SPECIAL FEATURE"
+  },
+  {
+   "id": "art-28",
+   "kind": "story",
+   "page": 123,
+   "title": "Nick Dahlen - A Contemporary Take on Modernism",
+   "author": "MARIA IVANOVA",
+   "kicker": "VISUAL STORY"
+  },
+  {
+   "id": "art-30",
+   "kind": "story",
+   "page": 132,
+   "title": "Where the Warmth Lives: How Two Traditions Measured the Turn from Summer to Autumn",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-49",
+   "kind": "story",
+   "page": 147,
+   "title": "In Praise of Shadow: Colour and Light in Clair-obscur at the Bourse de Commerce",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "EXHIBITION"
+  },
+  {
+   "id": "art-34",
+   "kind": "story",
+   "page": 159,
+   "title": "The Seam That Isn't There: Anish Kapoor's Cloud Gate",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CRITICAL ESSAY"
+  },
+  {
+   "id": "art-51",
+   "kind": "story",
+   "page": 164,
+   "title": "The World Is Not What It Says: Magritte’s Afterlife at Gagosian London",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "EXHIBITION"
+  },
+  {
+   "id": "art-59",
+   "kind": "story",
+   "page": 174,
+   "title": "Cathy de Monchaux: The Poise of Wounds",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "SCULPTURE & OBJECTS"
+  },
+  {
+   "id": "art-60",
+   "kind": "story",
+   "page": 185,
+   "title": "How to Stand in an Unstable World: Mona Hatoum at Fondazione Prada",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "SCULPTURE & OBJECTS"
+  },
+  {
+   "id": "art-62",
+   "kind": "story",
+   "page": 197,
+   "title": "The Second Exposure: What Photography Does to Architecture, Sculpture and Painting",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "PHOTOGRAPHY & VISUAL CULTURE"
+  },
+  {
+   "id": "sec-architecture",
+   "kind": "section",
+   "page": 210,
+   "num": "SECTION II",
+   "title": "Architecture & Memory"
+  },
+  {
+   "id": "art-56",
+   "kind": "story",
+   "page": 211,
+   "title": "The Building Wears Its Forces: Inside the Radical Structure of Powerhouse Parramatta",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CONTEMPORARY ARCHITECTURE"
+  },
+  {
+   "id": "art-43",
+   "kind": "story",
+   "page": 223,
+   "title": "The River Valencia Turned Into a Park",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-2",
+   "kind": "story",
+   "page": 230,
+   "title": "Eighteen Inches of Sky: The Interiors of the World Trade Center",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-18",
+   "kind": "story",
+   "page": 240,
+   "title": "Against the Right Angle",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-22",
+   "kind": "story",
+   "page": 255,
+   "title": "Rooms That Watch You Back",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CRITICAL ESSAY"
+  },
+  {
+   "id": "art-29",
+   "kind": "story",
+   "page": 266,
+   "title": "Soft Modernism: Bryn and Ellefsen's Physics Building at Blindern",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-32",
+   "kind": "story",
+   "page": 273,
+   "title": "Neobarocco: Five Buildings That Confess What They Want You to Believe",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-33",
+   "kind": "story",
+   "page": 284,
+   "title": "Built to a Score: Three Buildings Where Music Wrote the Architecture",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-37",
+   "kind": "story",
+   "page": 288,
+   "title": "Architecture That Listens",
+   "author": "US ARCHITECTURE STUDIO",
+   "kicker": "STUDIO PROFILE"
+  },
+  {
+   "id": "art-15",
+   "kind": "story",
+   "page": 296,
+   "title": "Tadao Ando",
+   "author": "MARIA IVANOVA",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-12",
+   "kind": "story",
+   "page": 305,
+   "title": "The Sacred Spring: A Portrait of the Vienna Secession",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "THE LONG READ"
+  },
+  {
+   "id": "art-9",
+   "kind": "story",
+   "page": 310,
+   "title": "The Threshold of Time",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "REPORTAGE"
+  },
+  {
+   "id": "art-45",
+   "kind": "story",
+   "page": 322,
+   "title": "Two Ways of Looking at the Same Building - interview with Manuel Heywinkel",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-31",
+   "kind": "story",
+   "page": 334,
+   "title": "The Picture Is Finished Before the Shutter - interview with Roland M Schwerdtfeger",
+   "author": "VIACHESLAV MUNISTER & ROLAND M SCHWERDTFEGER",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-39",
+   "kind": "story",
+   "page": 345,
+   "title": "Diana Aleshchenko: Safety Comes From Openness",
+   "author": "VIACHESLAV MUNISTER & DIANA ALESHCHENKO",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-61",
+   "kind": "story",
+   "page": 357,
+   "title": "A Little More Room for Life",
+   "author": "EPRIS EDITORIAL TEAM",
+   "kicker": "EDITORIAL"
+  },
+  {
+   "id": "art-63",
+   "kind": "story",
+   "page": 360,
+   "title": "Who Needs a Museum? The Urban Design of Invitation",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "URBANISM & PUBLIC SPACE"
+  },
+  {
+   "id": "art-64",
+   "kind": "story",
+   "page": 369,
+   "title": "Where Wisdom Takes Form: Inside the New CCA Tashkent",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "INSTITUTIONS & EXHIBITIONS"
+  },
+  {
+   "id": "sec-rooms",
+   "kind": "section",
+   "page": 384,
+   "num": "SECTION III",
+   "title": "Rooms & Hands"
+  },
+  {
+   "id": "art-47",
+   "kind": "story",
+   "page": 385,
+   "title": "Eight Years to a Home: Olha Wood on Building Across Distance, Pandemic and War",
+   "author": "VIACHESLAV MUNISTER & OLHA WOOD",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-35",
+   "kind": "story",
+   "page": 399,
+   "title": "Abbie Downey: Collected, Not Coordinated",
+   "author": "VIACHESLAV MUNISTER & ABBIE DOWNEY",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-65",
+   "kind": "story",
+   "page": 408,
+   "title": "The Luxury of What Is Not There: Winnie Tam of 28 a.m.",
+   "author": "VIACHESLAV MUNISTER & WINNIE TAM",
+   "kicker": "ARCHITECTURE & INTERIORS"
+  },
+  {
+   "id": "art-23",
+   "kind": "story",
+   "page": 417,
+   "title": "In Conversation with Chora Practice",
+   "author": "MARIA IVANOVA & CHORA PRACTICE",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-10",
+   "kind": "story",
+   "page": 425,
+   "title": "Five Rooms, One Signature",
+   "author": "EPRIS JOURNAL",
+   "kicker": "DESIGN STUDY"
+  },
+  {
+   "id": "art-8",
+   "kind": "story",
+   "page": 432,
+   "title": "Home Away From Home",
+   "author": "MARIA IVANOVA",
+   "kicker": "ESSAY"
+  },
+  {
+   "id": "art-16",
+   "kind": "story",
+   "page": 436,
+   "title": "Polish Design: Woven From Memory",
+   "author": "MARIA IVANOVA",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-41",
+   "kind": "story",
+   "page": 442,
+   "title": "A Cow Made of Broken Tile",
+   "author": "VIACHESLAV MUNISTER & DIHLUST",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "sec-objects",
+   "kind": "section",
+   "page": 449,
+   "num": "SECTION IV",
+   "title": "Objects & Time"
+  },
+  {
+   "id": "art-57",
+   "kind": "story",
+   "page": 450,
+   "title": "Who Owns the Hours? Audemars Piguet and the Art of Manufacturing Time",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "DESIGN & COLLECTING"
+  },
+  {
+   "id": "art-27",
+   "kind": "story",
+   "page": 464,
+   "title": "Souv: The Souvenir That Doesn't Forget",
+   "author": "VIACHESLAV MUNISTER & SOUV",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-26",
+   "kind": "story",
+   "page": 476,
+   "title": "Museo Nivola: A Museum, a Village and the Memory They Share",
+   "author": "VIACHESLAV MUNISTER & MUSEO NIVOLA",
+   "kicker": "INTERVIEW"
+  },
+  {
+   "id": "art-42",
+   "kind": "story",
+   "page": 486,
+   "title": "PARK3020: A Sculpture Park Dated a Thousand Years Ahead",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "FEATURE"
+  },
+  {
+   "id": "art-44",
+   "kind": "story",
+   "page": 493,
+   "title": "Inside the Victoria Museum",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "VISUAL STORY"
+  },
+  {
+   "id": "art-38",
+   "kind": "story",
+   "page": 500,
+   "title": "Nothing Fallow About It: The Harvest Behind France's Novels and Italy's Golden Lion",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "CULTURE NOTES"
+  },
+  {
+   "id": "sec-reviews",
+   "kind": "section",
+   "page": 504,
+   "num": "SECTION V",
+   "title": "Reviews"
+  },
+  {
+   "id": "rev-8",
+   "kind": "review",
+   "page": 505,
+   "title": "Dinner Inside an Advertisement",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ARCHITECTURE & DINING"
+  },
+  {
+   "id": "rev-1",
+   "kind": "review",
+   "page": 513,
+   "title": "Le Dauphine",
+   "author": "MARIA IVANOVA",
+   "kicker": "FOOD"
+  },
+  {
+   "id": "rev-6",
+   "kind": "review",
+   "page": 520,
+   "title": "Dining Inside a Watercolour",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ARCHITECTURE & DINING"
+  },
+  {
+   "id": "rev-7",
+   "kind": "review",
+   "page": 529,
+   "title": "Marrow Deep",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "METAL"
+  },
+  {
+   "id": "rev-9",
+   "kind": "review",
+   "page": 531,
+   "title": "The Restaurant That Painted an 18th-Century House Pink",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ARCHITECTURE & DINING"
+  },
+  {
+   "id": "rev-10",
+   "kind": "review",
+   "page": 538,
+   "title": "Sculpture Left Out in the Fields",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "SCULPTURE & LANDSCAPE"
+  },
+  {
+   "id": "rev-11",
+   "kind": "review",
+   "page": 543,
+   "title": "Dinner Inside the North Sea",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "ARCHITECTURE & DINING"
+  },
+  {
+   "id": "rev-12",
+   "kind": "review",
+   "page": 550,
+   "title": "When a Furniture Brand Serves Lunch",
+   "author": "VIACHESLAV MUNISTER",
+   "kicker": "DESIGN & DINING"
+  },
+  {
+   "id": "sec-house",
+   "kind": "section",
+   "page": 558,
+   "num": "SECTION VI",
+   "title": "From the House"
+  },
+  {
+   "id": "art-48",
+   "kind": "story",
+   "page": 559,
+   "title": "The Doors Are Opening: EPRIS Museum and Architectura, This October",
+   "author": "MARIA IVANOVA & VIACHESLAV MUNISTER",
+   "kicker": "ANNOUNCEMENT"
+  },
+  {
+   "id": "art-11",
+   "kind": "story",
+   "page": 568,
+   "title": "The Heart of EPRIS: Maria Is Now a Bachelor of Architecture",
+   "author": "EPRIS JOURNAL",
+   "kicker": "FROM THE EDITORS"
+  }
+ ]
+}

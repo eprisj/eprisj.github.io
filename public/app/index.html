@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPRIS Journal for iPhone and iPad – free on the App Store</title>
+<meta name="description" content="EPRIS Journal for iPhone and iPad, free on the App Store. Long-form pieces typeset for reading, saved offline with one tap. No account, no advertising, no tracking.">
+<link rel="canonical" href="https://eprisjournal.com/app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="EPRIS Journal for iPhone and iPad">
+<meta property="og:description" content="The journal, readable without a signal. Free on the App Store.">
+<meta property="og:image" content="https://eprisjournal.com/images/app/store/ipad-02-article.webp">
+<meta property="og:url" content="https://eprisjournal.com/app/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=6815797964">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cousine:wght@400&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Сторінка застосунку в тому ж вигляді, що й журнал: біле й чорне,
+     Cousine у заголовках і підписах, Nunito у тексті.
+     Без курсиву, без бордового, без амперсандів; знімки екрана – справжні
+     з App Store, пласкі, у тонкій рамці, без намальованих телефонів. */
+  :root {
+    --ink: #0a0a0a;
+    --soft: #4a4a4a;
+    --mute: #8a8a8a;
+    --hair: #e4e4e4;
+    --rule: #0a0a0a;
+    --display: "Cousine", "Courier New", monospace;
+    --serif: "Nunito", "PT Sans", sans-serif;
+    --mono: "Cousine", "Courier New", monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; font-style: normal !important; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: #fff; color: var(--ink);
+    font: 400 19px/1.6 var(--serif);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+  .label {
+    margin: 0; font: 500 10px/1.4 var(--mono); letter-spacing: .26em;
+    text-transform: uppercase; color: var(--mute);
+  }
+
+  /* ── шапка як у журналі: чорний блок з назвою, далі тонка лінія ── */
+  .head { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--rule); }
+  .head .row { display: flex; align-items: stretch; justify-content: space-between; height: 56px; }
+  .brand {
+    display: flex; align-items: center; padding: 0 clamp(20px, 3vw, 32px); background: var(--ink); color: #fff;
+    font: 400 15px/1 var(--display); letter-spacing: .32em; text-decoration: none;
+  }
+  .head nav { display: flex; }
+  .head nav a {
+    display: flex; align-items: center; padding: 0 clamp(14px, 2.4vw, 32px); border-left: 1px solid var(--rule);
+    font: 500 10px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; text-decoration: none;
+  }
+  .head nav a:hover { background: var(--ink); color: #fff; }
+
+  /* ── перший екран ── */
+  .hero { padding: clamp(56px, 9vw, 120px) 0 clamp(56px, 8vw, 104px); border-bottom: 1px solid var(--hair); }
+  .hero .wrap { display: grid; gap: clamp(40px, 6vw, 96px); align-items: center; }
+  @media (min-width: 900px) { .hero .wrap { grid-template-columns: 1.15fr .85fr; } }
+  h1 {
+    margin: 22px 0 0; font: 400 clamp(44px, 6.2vw, 88px)/1.02 var(--display); letter-spacing: -.02em; max-width: 12ch;
+  }
+  .lede { margin: 28px 0 0; max-width: 40ch; font-size: clamp(19px, 1.5vw, 22px); line-height: 1.55; color: var(--soft); }
+  .get { margin-top: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; }
+  .get a.badge { display: inline-block; line-height: 0; transition: opacity .2s; }
+  .get a.badge:hover { opacity: .8; }
+  .get a.badge img { width: 172px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .facts span { font: 500 10px/1.6 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--soft); }
+  .shot {
+    margin: 0; border: 1px solid var(--hair); border-radius: 30px; overflow: hidden; background: #fff;
+    box-shadow: 0 40px 80px -48px rgba(0, 0, 0, .35);
+  }
+  .hero .shot { max-width: 340px; justify-self: center; }
+
+  /* ── знімки: рівний ряд, підписи моноширинним ── */
+  .screens { padding: clamp(64px, 9vw, 112px) 0; border-bottom: 1px solid var(--hair); }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin-bottom: clamp(32px, 4vw, 52px); }
+  h2 { margin: 12px 0 0; font: 400 clamp(32px, 3.8vw, 52px)/1.08 var(--display); letter-spacing: -.015em; }
+  .sec-head p { margin: 0; max-width: 36ch; color: var(--soft); }
+  .row-shots {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: clamp(16px, 2vw, 28px);
+    overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin;
+  }
+  .row-shots figure { margin: 0; scroll-snap-align: start; }
+  .row-shots .shot { border-radius: 22px; box-shadow: none; }
+  .row-shots figcaption { margin-top: 16px; display: flex; gap: 12px; font: 500 10px/1.5 var(--mono); letter-spacing: .2em; text-transform: uppercase; }
+  .row-shots figcaption b { font-weight: 500; color: var(--mute); }
+  @media (max-width: 899px) { .row-shots { grid-auto-columns: 62%; } }
+
+  /* ── що всередині ── */
+  .inside { padding: clamp(64px, 9vw, 112px) 0; border-bottom: 1px solid var(--hair); }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    border-top: 1px solid var(--rule); border-left: 1px solid var(--hair);
+  }
+  .grid article { padding: 28px 28px 36px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .grid .n { font: 500 10px/1 var(--mono); letter-spacing: .2em; color: var(--mute); }
+  h3 { margin: 22px 0 10px; font: 400 26px/1.2 var(--display); }
+  .grid p { margin: 0; color: var(--soft); font-size: 18px; }
+
+  /* ── iPad ── */
+  .ipad { padding: clamp(64px, 9vw, 112px) 0; border-bottom: 1px solid var(--hair); }
+  .ipad-row { display: grid; gap: clamp(16px, 2.4vw, 32px); grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .ipad-row { grid-template-columns: 1fr 1fr; } }
+  .ipad .shot { border-radius: 18px; box-shadow: none; }
+
+  /* ── правила й підтримка ── */
+  .doc { padding: clamp(56px, 8vw, 96px) 0; border-bottom: 1px solid var(--hair); }
+  .doc .wrap { display: grid; gap: 20px 64px; }
+  @media (min-width: 900px) { .doc .wrap { grid-template-columns: 300px 1fr; } }
+  .doc h2 { font-size: clamp(30px, 3vw, 40px); }
+  .prose { max-width: 62ch; }
+  .prose p { margin: 0 0 1em; }
+  .prose a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .prose h4 { margin: 28px 0 6px; font: 500 10px/1.4 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--mute); }
+
+  /* ── підвал як у журналі: чорний ── */
+  .foot { background: #000; color: #fff; padding: 56px 0 40px; }
+  .foot .wrap { display: flex; flex-wrap: wrap; gap: 24px 48px; justify-content: space-between; align-items: end; }
+  .foot .name { margin: 0; font: 400 clamp(30px, 3.4vw, 44px)/1 var(--display); }
+  .foot .links { display: flex; flex-wrap: wrap; gap: 10px 26px; font: 500 10px/1.6 var(--mono); letter-spacing: .22em; text-transform: uppercase; }
+  .foot .links a { color: rgba(255, 255, 255, .7); text-decoration: none; }
+  .foot .links a:hover { color: #fff; }
+  .foot .small { width: 100%; margin: 28px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .15);
+    font: 500 10px/1.6 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .45); }
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .reveal { opacity: 1; transform: none; transition: none; } }
+  @media (max-width: 560px) {
+    .head nav a.hide-s { display: none; }
+    body { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="row">
+    <a class="brand" href="/">EPRIS</a>
+    <nav aria-label="Page">
+      <a class="hide-s" href="#screens">Screens</a>
+      <a class="hide-s" href="#support">Support</a>
+      <a href="/">The journal</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="reveal">
+        <p class="label">EPRIS Journal · for iPhone and iPad</p>
+        <h1>The journal, readable without a signal.</h1>
+        <p class="lede">
+          Every piece is typeset for reading, the photography opens at full size, and anything
+          you save stays on the device, photographs and all. Free, with no account and no tracking.
+        </p>
+        <div class="get">
+          <a class="badge" href="https://apps.apple.com/us/app/epris-journal/id6815797964?itscg=30200&amp;itsct=apps_box_link&amp;mttnsubad=6815797964" target="_blank" rel="noopener">
+            <img src="/app/app-store-badge-black.svg" alt="Download on the App Store" width="172" height="57">
+          </a>
+          <div class="facts"><span>Free</span><span>iPhone and iPad</span><span>iOS 17 or later</span></div>
+        </div>
+      </div>
+      <figure class="shot reveal">
+        <img src="/images/app/store/iphone-02-article.webp" alt="A long-form interview open in the app, with its photograph and standfirst"
+             width="645" height="1401" fetchpriority="high">
+      </figure>
+    </div>
+  </section>
+
+  <section class="screens" id="screens">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><p class="label">On the iPhone</p><h2>Six screens</h2></div>
+        <p>The front page, a piece open for reading, the quizzes and the search across the whole archive.</p>
+      </div>
+      <div class="row-shots reveal">
+        <figure><div class="shot"><img src="/images/app/store/iphone-01-front-page.webp" alt="The front page of the app" width="645" height="1401" loading="lazy"></div><figcaption><b>01</b>Front page</figcaption></figure>
+        <figure><div class="shot"><img src="/images/app/store/iphone-02-article.webp" alt="An interview open for reading" width="645" height="1401" loading="lazy"></div><figcaption><b>02</b>Reading</figcaption></figure>
+        <figure><div class="shot"><img src="/images/app/store/iphone-03-shelf.webp" alt="A piece with the quizzes shelf below it" width="645" height="1401" loading="lazy"></div><figcaption><b>03</b>Test yourself</figcaption></figure>
+        <figure><div class="shot"><img src="/images/app/store/iphone-04-quiz.webp" alt="A quiz question with the right answer marked" width="645" height="1401" loading="lazy"></div><figcaption><b>04</b>Quiz</figcaption></figure>
+        <figure><div class="shot"><img src="/images/app/store/iphone-05-quizzes.webp" alt="All quizzes with best scores" width="645" height="1401" loading="lazy"></div><figcaption><b>05</b>Scores</figcaption></figure>
+        <figure><div class="shot"><img src="/images/app/store/iphone-06-explore.webp" alt="Search and sections in Explore" width="645" height="1401" loading="lazy"></div><figcaption><b>06</b>Explore</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="inside">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><p class="label">What is inside</p><h2>Built for reading, not for scrolling</h2></div>
+      </div>
+      <div class="grid reveal">
+        <article><span class="n">01</span><h3>Typeset for reading</h3><p>Interviews and essays laid out for iPhone and iPad rather than squeezed from a web page. Adjustable text size on top of Dynamic Type, and a full dark mode.</p></article>
+        <article><span class="n">02</span><h3>Offline in one tap</h3><p>Save a piece and the words and every photograph download to the device. Read on a plane or underground, and reclaim the storage whenever you want.</p></article>
+        <article><span class="n">03</span><h3>Photography at full size</h3><p>Open any photograph full screen, pinch to zoom, save it or share it.</p></article>
+        <article><span class="n">04</span><h3>Quizzes</h3><p>Most pieces end with a short quiz, some answered by picking a photograph. Every quiz is in one list, with your best scores.</p></article>
+        <article><span class="n">05</span><h3>The whole archive</h3><p>Search by title, author, subject or tag, in the app or from the iPhone’s own search. The app remembers where you stopped reading.</p></article>
+        <article><span class="n">06</span><h3>No account, no tracking</h3><p>No sign-up, no advertising, no analytics. What you save and how far you have read stay on your device.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="ipad">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><p class="label">On the iPad</p><h2>The same journal, on a larger page</h2></div>
+      </div>
+      <div class="ipad-row reveal">
+        <div class="shot"><img src="/images/app/store/ipad-02-article.webp" alt="An article on the iPad" width="1024" height="1366" loading="lazy"></div>
+        <div class="shot"><img src="/images/app/store/ipad-01-home.webp" alt="The front page on the iPad" width="1024" height="1366" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="privacy">
+    <div class="wrap">
+      <div class="reveal"><p class="label">Legal</p><h2>Privacy and terms</h2></div>
+      <div class="prose reveal">
+        <p>
+          The app collects no personal data. There is no sign-up, no analytics and no
+          advertising; what you save, how far you have read and your settings stay on your
+          device and are removed when you delete the app.
+        </p>
+        <p>
+          The full details, including what the app connects to in order to show the journal,
+          are in the <a href="/privacy/">Privacy Policy</a>. The rules for reading, quoting and
+          sharing the journal are in the <a href="/terms/">Terms of Use</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="support">
+    <div class="wrap">
+      <div class="reveal"><p class="label">Help</p><h2>Support</h2></div>
+      <div class="prose reveal">
+        <p>Content won’t load, articles have vanished, the app quits on its own: write to us and we will sort it out.</p>
+        <h4>Email</h4>
+        <p><a href="mailto:eprisjournal@outlook.com">eprisjournal@outlook.com</a><br>We reply within a few working days.</p>
+        <h4>What helps us</h4>
+        <p>Your iPhone model, your iOS version, and what you were doing just before things went wrong. In the app, Settings → Write to the editors fills in the first two for you.</p>
+        <h4>Answers</h4>
+        <p>Offline reading, languages, text size and storage are explained on the <a href="/support/">Help and Support</a> page.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="name">EPRIS JOURNAL</p>
+    <div class="links">
+      <a href="/">The journal</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="/passport-terms/">Passport</a>
+      <a href="/cookies/">Cookies</a>
+      <a href="/support/">Support</a>
+    </div>
+    <p class="small">© 2026 EPRIS Journal · Milano · Italia</p>
+  </div>
+</footer>
+
+<script>
+  // Поява секцій при прокручуванні; коли анімацію вимкнено, нічого не ховаємо.
+  (function () {
+    var items = document.querySelectorAll('.reveal');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>
