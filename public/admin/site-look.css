@@ -953,3 +953,9 @@ html body #tab-visibility .visibility-summary-card { border-bottom: 0 !important
 html body #tab-visibility .visibility-entity-tab { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--text-muted); padding-left: 0; }
 html body #tab-visibility .visibility-entity-tab:is(.is-active, [aria-selected="true"]) { color: var(--text); text-decoration: underline; text-underline-offset: 6px; }
 #tab-issues :is(.issue-pipeline, .issue-publication-destination) { display: none !important; }
+
+/* ── Analytics: the numbers that answer "how many read us, and what" ──── */
+#tab-analytics #anWho, #tab-analytics #anSitesBox, #tab-analytics .an-foot, #tab-analytics .an-sub,
+#tab-analytics .an-box-head .an-note, #tab-analytics .an-updated,
+#tab-analytics .an-box:has(#anHeat, #anChannels, #anChartHours, #anEntries, #anLangs, #anBotDays, #anBotCats, #anBotPaths, #anBotAgents) { display: none !important; }
+#tab-analytics #anCards > :nth-child(n+4):not(:nth-child(9)) { display: none !important; }
