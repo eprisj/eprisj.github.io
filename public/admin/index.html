@@ -22,7 +22,7 @@
       /* Админка всегда светлая, как сайт. */
       try { localStorage.removeItem('epris_theme'); } catch (e) {}
     </script>
-    <link rel="stylesheet" href="./pages-look.css?v=1.2" />
+    <link rel="stylesheet" href="./pages-look.css?v=1.3" />
   </head>
   <body>
     <div id="toastContainer" class="toast-container"></div>
@@ -102,6 +102,12 @@
 
 
         <nav class="sb-nav" id="sbNav" aria-label="Editorial sections" data-i18n-aria="sb.navAriaLabel">
+          <div class="sb-sheet-head">
+            <span>Разделы</span>
+            <button id="navSheetClose" class="sb-sheet-close" type="button" aria-label="Закрыть меню">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
           <section class="sb-group sb-group--pinned" data-group="pinned">
             <button class="sb-group-head" type="button" data-toggle-group="pinned" aria-expanded="true">
               <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -1829,6 +1835,8 @@
           }
           if (open && navRoot) navRoot.scrollTop = 0;
         }
+        var sheetClose = document.getElementById('navSheetClose');
+        if (sheetClose) sheetClose.addEventListener('click', function () { setNavSheet(false); if (sheetBtn) sheetBtn.focus(); });
         if (sheetBtn) sheetBtn.addEventListener('click', function () {
           setNavSheet(!document.body.classList.contains('nav-sheet-open'));
         });
