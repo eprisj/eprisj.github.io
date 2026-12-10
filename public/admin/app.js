@@ -19919,6 +19919,10 @@ async function loadAnalytics() {
     anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–', 'на страницу'),
     anCard('Глубина', data.engagement && data.engagement.reads ? data.engagement.avg_depth + '%' : '–',
            data.engagement && data.engagement.reads ? `до конца ${data.engagement.finished_pct}%` : ''),
+    /* Роботы отдельно от людей: поисковики, соцсети, ИИ-обходчики. */
+    anCard('Роботы', anNum(data.bots ? data.bots.total : 0),
+           [data.bots ? `сегодня ${anNum(data.bots.today)}` : '',
+            data.bots && data.bots.agents && data.bots.agents[0] ? `чаще всех ${data.bots.agents[0].agent}` : ''].filter(Boolean).join(' · ')),
   ].join('');
 
   const since = byId('anSince');
