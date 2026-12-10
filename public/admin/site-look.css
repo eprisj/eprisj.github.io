@@ -1806,8 +1806,9 @@ html body .an-note, html body #anSince { display: none !important; }
 }
 html body #tab-forms .forms-list-item, html body #tab-forms .forms-list-item * { font-family: var(--font-body) !important; letter-spacing: 0 !important; }
 html body #formsEditor .forms-field-name i { font: 400 11px/1 var(--font-body); font-style: normal; color: rgba(17,17,17,.5); margin-left: 8px; text-transform: none; letter-spacing: 0; }
-/* «Обзор» убран; в Daily нет статистики и настроек. */
+/* «Обзор» и «Выпуски» убраны; в Daily нет статистики и настроек. */
 html body .sb-item:has(> .tab-btn[data-tab="dashboard"]),
+html body .sb-item:has(> .tab-btn[data-tab="issues"]),
 html.is-daily-admin body .sb-item:has(> .tab-btn[data-tab="analytics"]),
 html.is-daily-admin body .sb-item:has(> .tab-btn[data-tab="settings"]) { display: none !important; }
 
