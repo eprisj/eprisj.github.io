@@ -10347,6 +10347,9 @@ bindIssuesTab();
 // Wire tab rendering
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    /* Раздел наполняется до ближайшей отрисовки, а не через 50 мс: иначе
+       сначала мелькало старое содержимое, а потом страница перестраивалась. */
+    const setTimeout = (fn) => queueMicrotask(fn);
     if (btn.dataset.tab === 'issues') setTimeout(renderIssuesTab, 50);
     if (btn.dataset.tab === 'dashboard') setTimeout(renderDashboard, 50);
     if (btn.dataset.tab === 'manifest') setTimeout(() => window._renderManifestTab && window._renderManifestTab(), 50);
@@ -11847,34 +11850,35 @@ document.addEventListener('input', (e) => {
     autoExpandTextarea(e.target);
   }
 });
-const globalTextareaObserver = new MutationObserver((mutations) => {
-  let hasAdded = false;
-  for (const m of mutations) {
-    if (m.addedNodes.length) { hasAdded = true; break; }
-  }
-  if (hasAdded) scheduleTextareaSizing();
-});
-/* Высота новых полей подгоняется одним проходом за кадр: сначала все записи,
-   потом одно чтение, потом запись высот. По одному полю за раз браузер
-   пересчитывал страницу на каждом (обзор: ~70 мс). Скрытые поля (высота 0)
-   ждут следующего раза, а не схлопываются в 0px. */
-let _sizingQueued = false;
-function scheduleTextareaSizing() {
-  if (_sizingQueued) return;
-  _sizingQueued = true;
-  requestAnimationFrame(() => {
-    _sizingQueued = false;
-    const list = [...document.querySelectorAll('textarea:not(#editor):not([data-expanded-once])')];
-    if (!list.length) return;
-    list.forEach((ta) => { ta.style.height = 'auto'; });
-    const heights = list.map((ta) => ta.scrollHeight);
-    list.forEach((ta, i) => {
-      if (!heights[i]) return;
-      ta.style.height = heights[i] + 'px';
-      ta.dataset.expandedOnce = 'true';
-    });
-  });
+/* Высота текстовых полей подгоняется один раз, когда поле впервые получило
+   ширину, то есть его стало видно. Об этом сообщает ResizeObserver уже после
+   раскладки страницы, поэтому чтение scrollHeight не заставляет браузер
+   раскладывать всё заново. Раньше поля в скрытых разделах (высота 0)
+   перебирались на каждое изменение страницы и каждый раз стоили полную
+   раскладку – десятки миллисекунд на любой переход по меню. */
+const _sizedTextareas = new WeakSet();
+const textareaSizer = ('ResizeObserver' in window) ? new ResizeObserver((entries) => {
+  const list = entries.filter((e) => e.contentRect.width > 0).map((e) => e.target);
+  if (!list.length) return;
+  list.forEach((ta) => { textareaSizer.unobserve(ta); ta.style.height = 'auto'; });
+  const heights = list.map((ta) => ta.scrollHeight);
+  list.forEach((ta, i) => { ta.style.height = heights[i] + 'px'; ta.dataset.expandedOnce = 'true'; });
+}) : null;
+function watchTextarea(ta) {
+  if (!textareaSizer || ta.id === 'editor' || _sizedTextareas.has(ta) || ta.dataset.expandedOnce) return;
+  _sizedTextareas.add(ta);
+  textareaSizer.observe(ta);
 }
+const globalTextareaObserver = new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    for (const node of m.addedNodes) {
+      if (node.nodeType !== 1) continue;
+      if (node.tagName === 'TEXTAREA') watchTextarea(node);
+      else if (node.firstElementChild) node.querySelectorAll('textarea').forEach(watchTextarea);
+    }
+  }
+});
+document.querySelectorAll('textarea').forEach(watchTextarea);
 globalTextareaObserver.observe(document.body, { childList: true, subtree: true });
 
 // ===== WYSIWYG =====
@@ -12906,6 +12910,11 @@ async function flushModernEditor() {
   let _reloadTimer = null;
   let _galSelected = new Set(); // "${blockIndex}:${galleryItemIndex}" keys, for bulk-delete
   let _suspendReload = false;
+  /* Что сейчас на холсте: запись и строка документа, из которой она собрана.
+     Возврат в «Контент» без изменений не перестраивает холст заново – и не
+     сбрасывает отмену правок. */
+  let _shownKey = null;
+  let _shownDoc = null;
 
   // ── undo/redo history — a stack of full _model snapshots ──────────────────
   const HISTORY_CAP = 60;
@@ -13020,12 +13029,16 @@ async function flushModernEditor() {
       canvas.innerHTML = '<div class="wys-empty"><div class="wys-empty-icon">✦</div><p>Выберите статью в списке сверху или создайте новую.</p></div>';
       return;
     }
+    const shownKey = section + '|' + lang + '|' + id;
+    if (shownKey === _shownKey && editor.value === _shownDoc && _model && canvas.firstElementChild) return;
     _ctx = { section, lang, id };
     _model = clone(entry);
     if (!Array.isArray(_model.content)) _model.content = [];
     render();
     resetHistory(_model);
     updateDraftBadge();
+    _shownKey = shownKey;
+    _shownDoc = editor.value;
   }
   function scheduleReload() { clearTimeout(_reloadTimer); _reloadTimer = setTimeout(reload, 140); }
 
@@ -13137,6 +13150,7 @@ async function flushModernEditor() {
     _flushDocText = flushed;
     _flushDocData = data;
     editor.value = flushed;
+    if (_shownKey === _ctx.section + '|' + _ctx.lang + '|' + _ctx.id) _shownDoc = editor.value;
     rememberNormalizedJson(flushed);
     schedulePrettyReflow(data);
     scheduleStatsUpdate(data);
@@ -16379,7 +16393,7 @@ function safeHttpUrl(value) {
     return { data, section, lang, id, entry };
   }
   function contextKey(ctx) { return ctx ? `${ctx.section}:${ctx.lang}:${ctx.id}` : ''; }
-  function recordVersion(reason = 'Сохранение', data = parseEditorJsonSafe()) {
+  function recordVersion(reason = 'Сохранение', data = readEditorJson()) { // только чтение: запись копируется
     const ctx = selectedContext(data);
     if (!ctx) return;
     const store = readHistory();
@@ -16496,9 +16510,24 @@ function safeHttpUrl(value) {
     button?.addEventListener('click', () => recordVersion(button === applyEntryBtn ? 'Перед применением' : 'Перед сохранением'), true);
   });
   saveBtn?.addEventListener('click', () => recordVersion('Перед общим сохранением'), true);
-  [visualSectionSelect, visualLangSelect, visualEntrySelect].forEach(el => el?.addEventListener('change', () => { setTimeout(() => { if (!queueList.offsetParent && !historyList.offsetParent) return; renderEntryHistory(); renderEditorialQueue(); }, 0); }));
+  /* Видна ли панель, узнаём от IntersectionObserver: он отвечает после
+     отрисовки сам. Проверка через offsetParent раз в 1,2 с и на каждой смене
+     записи заставляла браузер заново раскладывать всю страницу – даже когда
+     панель скрыта стилями (а сейчас она скрыта всегда). */
+  let workbenchShown = false;
+  if ('IntersectionObserver' in window) {
+    const seen = new Map();
+    const io = new IntersectionObserver((list) => {
+      list.forEach((e) => seen.set(e.target, e.isIntersecting));
+      const was = workbenchShown;
+      workbenchShown = [...seen.values()].some(Boolean);
+      if (workbenchShown && !was) { renderEditorialQueue(); renderEntryHistory(); }
+    });
+    [queueList, historyList].forEach((el) => el && io.observe(el));
+  } else workbenchShown = true;
+  [visualSectionSelect, visualLangSelect, visualEntrySelect].forEach(el => el?.addEventListener('change', () => { setTimeout(() => { if (!workbenchShown) return; renderEntryHistory(); renderEditorialQueue(); }, 0); }));
   setInterval(() => {
-    if (document.hidden || (!queueList.offsetParent && !historyList.offsetParent)) return;
+    if (document.hidden || !workbenchShown) return;
     const hash = editor.value ? `${visualSectionSelect.value}:${visualLangSelect.value}:${visualEntrySelect.value}:${editor.value.length}:${queueList.childElementCount}` : 'empty';
     if (hash !== lastWorkbenchHash) { lastWorkbenchHash = hash; renderEditorialQueue(); renderEntryHistory(); }
   }, 1200);
@@ -17116,7 +17145,13 @@ function safeHttpUrl(value) {
 
   [homeLimit, homeColumns, homeDesc, homeRead].forEach((el) => el.addEventListener('change', applyHomeControls));
 
-  window._renderArticleOrderTab = () => { load(); loadHomeControls(); syncBulkBar(); };
+  let _orderDoc = null;
+  window._renderArticleOrderTab = () => {
+    // Документ тот же, что при прошлом показе: список уже верный.
+    if (editor.value === _orderDoc) return;
+    _orderDoc = editor.value;
+    load(); loadHomeControls(); syncBulkBar();
+  };
 })();
 
 /* ═══ АНКЕТЫ АВТОРОВ ═══════════════════════════════════════════════════════
