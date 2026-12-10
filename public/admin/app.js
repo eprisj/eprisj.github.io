@@ -19822,7 +19822,7 @@ async function loadAnalytics() {
       /* Сравниваем, только если прошлый период целиком внутри подсчёта. */
       prevHits && s.since && s.since * 1000 <= Date.now() - 2 * span * 86400000 ? anDelta(periodHits, prevHits) : null),
     anCard('В день', anNum(Math.round(periodHits / Math.max(1, span))), 'в среднем'),
-    anCard('Сегодня', anNum(s.today.hits), 'просмотров', anDelta(s.today.hits, s.prev_day.hits)),
+    anCard('Сегодня', anNum(s.today.hits), `вчера ${anNum(s.prev_day.hits)}`),
     anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–', 'на страницу'),
     anCard('Глубина', data.engagement && data.engagement.reads ? data.engagement.avg_depth + '%' : '–',
            data.engagement && data.engagement.reads ? `до конца ${data.engagement.finished_pct}%` : ''),
