@@ -20087,17 +20087,55 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// ===== Редактор: выделить всю статью, экспорт текста и фото =====
 // Каждый абзац в редакторе — своё поле, поэтому Cmd/Ctrl+A выделял только его.
-// Второе нажатие (или первое в пустом поле) выделяет всю статью; Cmd/Ctrl+C копирует весь текст.
+// Первое нажатие выделяет абзац, второе — весь материал; Cmd/Ctrl+C копирует весь текст.
+const wysTextFields = (canvas) => Array.from(canvas.querySelectorAll('[contenteditable="true"]'))
+  .filter((el) => !el.closest('.wys-meta') && !el.parentElement.closest('[contenteditable="true"]') && el.innerText.trim());
+
+function wysTextOf(canvas) {
+  const fields = wysTextFields(canvas);
+  return {
+    plain: fields.map((el) => el.innerText.trim()).join('\n\n'),
+    html: fields.map((el) => {
+      const tag = /^(H[1-6]|BLOCKQUOTE)$/.test(el.tagName) ? el.tagName.toLowerCase() : 'p';
+      return `<${tag}>${el.innerHTML}</${tag}>`;
+    }).join('\n'),
+  };
+}
+
+function wysInlineMarkdown(node) {
+  let out = '';
+  node.childNodes.forEach((child) => {
+    if (child.nodeType === Node.TEXT_NODE) { out += child.textContent; return; }
+    if (child.nodeType !== Node.ELEMENT_NODE) return;
+    const inner = wysInlineMarkdown(child);
+    const tag = child.tagName;
+    if (tag === 'BR') out += '  \n';
+    else if ((tag === 'STRONG' || tag === 'B') && inner.trim()) out += `**${inner}**`;
+    else if ((tag === 'EM' || tag === 'I') && inner.trim()) out += `*${inner}*`;
+    else if (tag === 'A' && child.getAttribute('href')) out += `[${inner}](${child.getAttribute('href')})`;
+    else out += inner;
+  });
+  return out;
+}
+
+function wysMarkdownOf(canvas) {
+  return wysTextFields(canvas).map((el) => {
+    const text = wysInlineMarkdown(el).replace(/ /g, ' ').trim();
+    if (!text) return '';
+    if (/^H[1-6]$/.test(el.tagName)) return `${'#'.repeat(Number(el.tagName[1]))} ${text}`;
+    if (el.tagName === 'BLOCKQUOTE' || /quote/.test(el.className)) return text.split('\n').map((line) => `> ${line}`).join('\n');
+    if (/cap/.test(el.className)) return `*${text}*`;
+    return text;
+  }).filter(Boolean).join('\n\n') + '\n';
+}
+
 (function initWholeArticleSelection() {
-  const canvas = document.getElementById('wysCanvas');
-  if (!canvas) return;
-  let whole = false;
-  const fieldsOf = () => Array.from(canvas.querySelectorAll('[contenteditable="true"]'))
-    .filter((el) => !el.closest('.wys-meta') && !el.parentElement.closest('[contenteditable="true"]') && el.innerText.trim());
-  const clearWhole = () => { whole = false; canvas.classList.remove('is-whole-selected'); };
-  const selectWhole = () => {
-    const fields = fieldsOf();
+  let wholeCanvas = null;
+  const clearWhole = () => { wholeCanvas?.classList.remove('is-whole-selected'); wholeCanvas = null; };
+  const selectWhole = (canvas) => {
+    const fields = wysTextFields(canvas);
     if (!fields.length) return;
     const range = document.createRange();
     range.setStartBefore(fields[0]);
@@ -20105,62 +20143,228 @@ document.addEventListener('click', (e) => {
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    whole = true;
+    wholeCanvas = canvas;
     canvas.classList.add('is-whole-selected');
   };
   document.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
     const key = String(e.key || '').toLowerCase();
-    if (whole && !['meta', 'control', 'shift', 'alt'].includes(key) && !(mod && (key === 'c' || key === 'a'))) {
+    if (wholeCanvas && !['meta', 'control', 'shift', 'alt'].includes(key) && !(mod && (key === 'c' || key === 'a'))) {
       // печать поверх выделения из многих полей задела бы только одно поле — просто снимаем выделение
       if (key.length === 1 || ['backspace', 'delete', 'enter'].includes(key)) e.preventDefault();
       window.getSelection().collapseToStart();
       clearWhole();
       return;
     }
+    if (wholeCanvas && mod && key === 'c' && navigator.clipboard) {
+      // ещё и пишем в буфер напрямую: не во всех браузерах копирование из выделения,
+      // захватившего много полей, доходит до события copy (без preventDefault — оно тоже идёт)
+      const { plain, html } = wysTextOf(wholeCanvas);
+      const write = window.ClipboardItem
+        ? navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([plain], { type: 'text/plain' }),
+          'text/html': new Blob([html], { type: 'text/html' }),
+        })])
+        : navigator.clipboard.writeText(plain);
+      write.catch(() => navigator.clipboard.writeText(plain).catch(() => {}));
+      return;
+    }
     if (!mod || e.shiftKey || e.altKey || key !== 'a') return;
-    const field = e.target.closest?.('#wysCanvas [contenteditable="true"]');
+    const field = e.target.closest?.('.wys-canvas [contenteditable="true"]');
     if (!field) return;
     e.preventDefault();
     const own = field.innerText.replace(/\s+/g, ' ').trim();
     const picked = window.getSelection().toString().replace(/\s+/g, ' ').trim();
-    if (whole || !own || picked.length >= own.length) { selectWhole(); return; }
+    if (wholeCanvas || !own || picked.length >= own.length) { selectWhole(field.closest('.wys-canvas')); return; }
     const range = document.createRange();
     range.selectNodeContents(field);
     window.getSelection().removeAllRanges();
     window.getSelection().addRange(range);
   }, true);
-  const wholeText = () => {
-    const fields = fieldsOf();
-    return {
-      plain: fields.map((el) => el.innerText.trim()).join('\n\n'),
-      html: fields.map((el) => {
-        const tag = /^(H[1-6]|BLOCKQUOTE)$/.test(el.tagName) ? el.tagName.toLowerCase() : 'p';
-        return `<${tag}>${el.innerHTML}</${tag}>`;
-      }).join('\n'),
-    };
-  };
   document.addEventListener('copy', (e) => {
-    if (!whole || !e.clipboardData) return;
-    const { plain, html } = wholeText();
+    if (!wholeCanvas || !e.clipboardData) return;
+    const { plain, html } = wysTextOf(wholeCanvas);
     e.preventDefault();
     e.clipboardData.setData('text/plain', plain);
     e.clipboardData.setData('text/html', html);
   }, true);
-  // Cmd/Ctrl+C при выделенной статье ещё и пишет в буфер напрямую: не во всех браузерах
-  // копирование из выделения, захватившего много полей, доходит до события copy
+  document.addEventListener('cut', (e) => { if (wholeCanvas) e.preventDefault(); }, true);
+  document.addEventListener('mousedown', () => { if (wholeCanvas) clearWhole(); }, true);
+})();
+
+// ZIP без сжатия: фото уже сжаты, а так не нужна библиотека
+const ZIP_CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function zipCrc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i += 1) crc = ZIP_CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function buildStoredZip(files) {
+  const enc = new TextEncoder();
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  files.forEach(({ name, data }) => {
+    const nameBytes = enc.encode(name);
+    const crc = zipCrc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dosTime, 2], [12, dosDate, 2],
+      [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, nameBytes.length, 2], [28, 0, 2]]
+      .forEach(([at, value, size]) => (size === 4 ? local.setUint32(at, value, true) : local.setUint16(at, value, true)));
+    parts.push(local, nameBytes, data);
+    const entry = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, dosTime, 2], [14, dosDate, 2],
+      [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, nameBytes.length, 2], [30, 0, 2], [32, 0, 2],
+      [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]]
+      .forEach(([at, value, size]) => (size === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
+    central.push(entry, nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  });
+  const centralSize = central.reduce((sum, part) => sum + part.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, centralSize, 4], [16, offset, 4], [20, 0, 2]]
+    .forEach(([at, value, size]) => (size === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+
+function saveBlobAs(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+// Все картинки записи по порядку: обложка, затем блоки; подпись берётся из того же объекта
+function collectEntryImages(entry) {
+  const found = [];
+  const seen = new Set();
+  const isImage = (value) => /^https?:\/\/\S+\.(webp|jpe?g|png|gif|avif)(\?\S*)?$/i.test(value) || /^\/?uploads\/\S+\.(webp|jpe?g|png|gif|avif)$/i.test(value);
+  const original = (value) => String(value).replace(/\/uploads\/sizes\/(.+?)-\d+w\.(webp|jpe?g|png)/i, '/uploads/$1.$2');
+  const add = (value, caption) => {
+    const url = original(value);
+    if (seen.has(url)) return;
+    seen.add(url);
+    found.push({ url: /^https?:/i.test(url) ? url : `https://api.eprisjournal.com/${url.replace(/^\//, '')}`, caption: String(caption || '').replace(/<[^>]+>/g, '').trim() });
+  };
+  ['imageUrl', 'image', 'cover', 'coverUrl'].forEach((key) => { if (typeof entry?.[key] === 'string' && isImage(entry[key])) add(entry[key], 'Cover'); });
+  const walk = (node) => {
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (!node || typeof node !== 'object') return;
+    Object.entries(node).forEach(([key, value]) => {
+      if (typeof value === 'string' && !/^(srcset|sizes|thumb)/i.test(key) && isImage(value)) add(value, node.caption || node.alt || node.credit || '');
+      else if (value && typeof value === 'object') walk(value);
+    });
+  };
+  walk(entry?.content);
+  walk(entry?.blocks);
+  return found;
+}
+
+(function initEditorExport() {
+  const currentEntry = () => {
+    const data = readEditorJson();
+    if (!data) return null;
+    return findEntryInLanguage(data, visualSectionSelect.value, visualLangSelect.value || DEFAULT_LANGUAGE, visualEntrySelect.value)
+      || findEntryInLanguage(data, visualSectionSelect.value, DEFAULT_LANGUAGE, visualEntrySelect.value);
+  };
+  const baseName = (entry) => slugifySeed(entry?.title, `${visualSectionSelect.value}-${visualEntrySelect.value}`) || 'epris';
+  const closeMenus = (except) => document.querySelectorAll('.wys-export').forEach((box) => {
+    if (box === except) return;
+    box.querySelector('.wys-export-menu').hidden = true;
+    box.querySelector('[data-export-toggle]').setAttribute('aria-expanded', 'false');
+  });
+
+  async function exportPhotos(button) {
+    const entry = currentEntry();
+    const images = collectEntryImages(entry);
+    if (!images.length) { showToast('warn', 'В материале нет фото'); return; }
+    const label = button.textContent;
+    button.disabled = true;
+    const files = [];
+    const captions = [String(entry?.title || ''), ''];
+    let failed = 0;
+    for (let i = 0; i < images.length; i += 1) {
+      button.textContent = `Фото ${i + 1} из ${images.length}…`;
+      const { url, caption } = images[i];
+      try {
+        const res = await fetch(url, { cache: 'force-cache' });
+        if (!res.ok) throw new Error(String(res.status));
+        const stem = decodeURIComponent(url.split('/').pop().split('?')[0]).replace(/\.[^.]+$/, '');
+        const ext = (url.split('?')[0].match(/\.([a-z0-9]+)$/i) || [, 'jpg'])[1].toLowerCase();
+        const name = `${String(files.length).padStart(2, '0')}-${stem}.${ext}`;
+        files.push({ name, data: new Uint8Array(await res.arrayBuffer()) });
+        captions.push(`${name}: ${caption}`);
+      } catch {
+        failed += 1;
+      }
+    }
+    button.disabled = false;
+    button.textContent = label;
+    if (!files.length) { showToast('error', 'Фото не скачались'); return; }
+    files.push({ name: 'captions.txt', data: new TextEncoder().encode(`${captions.join('\n')}\n`) });
+    saveBlobAs(buildStoredZip(files), `${baseName(entry)}-photos.zip`);
+    if (failed) showToast('warn', `Не скачались: ${failed}`);
+  }
+
+  document.addEventListener('click', async (e) => {
+    const toggle = e.target.closest('[data-export-toggle]');
+    if (toggle) {
+      const box = toggle.closest('.wys-export');
+      const menu = box.querySelector('.wys-export-menu');
+      closeMenus(box);
+      menu.hidden = !menu.hidden;
+      toggle.setAttribute('aria-expanded', String(!menu.hidden));
+      if (!menu.hidden) menu.querySelector('button')?.focus();
+      return;
+    }
+    const item = e.target.closest('[data-export]');
+    if (!item) { if (!e.target.closest('.wys-export')) closeMenus(); return; }
+    const canvas = item.closest('.wys-shell')?.querySelector('.wys-canvas');
+    const kind = item.dataset.export;
+    if (kind === 'photos') { await exportPhotos(item); closeMenus(); return; }
+    closeMenus();
+    if (!canvas) return;
+    if (kind === 'copy') {
+      const { plain, html } = wysTextOf(canvas);
+      try {
+        if (window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({
+            'text/plain': new Blob([plain], { type: 'text/plain' }),
+            'text/html': new Blob([html], { type: 'text/html' }),
+          })]);
+        } else {
+          await navigator.clipboard.writeText(plain);
+        }
+        item.closest('.wys-export').querySelector('[data-export-toggle] span').textContent = 'Скопировано';
+        setTimeout(() => { item.closest('.wys-export').querySelector('[data-export-toggle] span').textContent = 'Экспорт'; }, 1600);
+      } catch {
+        showToast('error', 'Браузер не дал скопировать: выделите статью Cmd+A дважды');
+      }
+    }
+    if (kind === 'md') {
+      saveBlobAs(new Blob([wysMarkdownOf(canvas)], { type: 'text/markdown;charset=utf-8' }), `${baseName(currentEntry())}.md`);
+    }
+  });
   document.addEventListener('keydown', (e) => {
-    if (!whole || !(e.metaKey || e.ctrlKey) || String(e.key || '').toLowerCase() !== 'c' || !navigator.clipboard) return;
-    const { plain, html } = wholeText();
-    // без preventDefault: обычное копирование тоже идёт и попадает в обработчик copy выше
-    const write = window.ClipboardItem
-      ? navigator.clipboard.write([new ClipboardItem({
-        'text/plain': new Blob([plain], { type: 'text/plain' }),
-        'text/html': new Blob([html], { type: 'text/html' }),
-      })])
-      : navigator.clipboard.writeText(plain);
-    write.catch(() => navigator.clipboard.writeText(plain).catch(() => {}));
-  }, true);
-  document.addEventListener('cut', (e) => { if (whole) e.preventDefault(); }, true);
-  document.addEventListener('mousedown', () => { if (whole) clearWhole(); }, true);
+    if (e.key !== 'Escape') return;
+    const open = document.querySelector('.wys-export-menu:not([hidden])');
+    if (!open) return;
+    closeMenus();
+    open.closest('.wys-export').querySelector('[data-export-toggle]').focus();
+  });
 })();

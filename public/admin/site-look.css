@@ -1624,3 +1624,17 @@ html body :is(.an-tag, .auth-tag, .pp-status, .forms-list-item .is-unread, .wys-
 /* whole-article selection: text is highlighted, the editor's own buttons are not */
 html body #wysCanvas.is-whole-selected :is(button, .wys-block-tools, .wys-hero-edit, .wys-gal-add)::selection,
 html body #wysCanvas.is-whole-selected :is(button, .wys-block-tools) *::selection { background: transparent; }
+/* Export menu in the editor bars */
+html body .wys-export { position: relative; display: inline-flex; }
+html body .wys-export-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 200px; padding: 6px;
+  display: grid; gap: 2px; background: #fff; border: 1px solid rgba(17,17,17,.14); border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(17,17,17,.12);
+}
+html body .wys-export-menu[hidden] { display: none; }
+html body .wys-export-menu > button {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: none;
+  font: 500 13px/1.2 var(--font-body); color: var(--text); cursor: pointer; white-space: nowrap;
+}
+html body .wys-export-menu > button:hover, html body .wys-export-menu > button:focus-visible { background: rgba(17,17,17,.06); outline: none; }
+html body .wys-export-menu > button:disabled { color: var(--text-muted); cursor: progress; }
