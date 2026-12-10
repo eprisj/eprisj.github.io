@@ -19549,7 +19549,7 @@ document.getElementById('formsList')?.addEventListener('click', (event) => {
    Графики рисуются вручную (SVG и сетка div'ов): панель отдаётся
    статикой, тянуть ради неё графическую библиотеку незачем. */
 const ANALYTICS_API = 'https://api.eprisjournal.com/analytics/stats';
-let anDays = 90;
+let anDays = 7;
 /* all — eprisjournal.com и daily.eprisjournal.com вместе, main / daily — одно издание. */
 // Daily просто прибавляется к журналу: статистика всегда общая.
 let anSite = 'all';
@@ -19905,6 +19905,11 @@ function anDevices(host, rows) {
   const total = rows.reduce((a, r) => a + r.hits, 0);
   if (!total) { host.innerHTML = '<p class="an-empty">Пока нет данных.</p>'; return; }
   const names = { mobile: 'Телефон', desktop: 'Компьютер', tablet: 'Планшет' };
+  // Hits without a device are robots (people always have one): named so, and listed last.
+  const known = (r) => Object.prototype.hasOwnProperty.call(names, r.device);
+  rows = rows.filter(known).concat(rows.filter((r) => !known(r)).length
+    ? [{ device: 'bots', hits: rows.filter((r) => !known(r)).reduce((a, r) => a + r.hits, 0) }] : []);
+  names.bots = 'Роботы';
   host.innerHTML = rows.map((r, i) => {
     const pct = Math.round(r.hits / total * 100);
     return `<div class="an-dev">
