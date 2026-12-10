@@ -439,7 +439,6 @@ const editor = byId('editor');
 const statusEl = byId('status');
 const editorStateEl = byId('editorState');
 const statsEl = byId('stats');
-const repoSummaryEl = byId('repoSummary');
 
 const loadBtn = byId('loadBtn');
 const validateBtn = byId('validateBtn');
@@ -483,7 +482,6 @@ const languageSyncScope = byId('languageSyncScope');
 const applyEntryBtn = byId('applyEntryBtn');
 const saveEntryBtn = byId('saveEntryBtn');
 const saveEntryBtnText = byId('saveEntryBtnText');
-const creatorQualityEl = document.getElementById('creatorQuality');
 const creatorTitleInput = byId('creatorTitle');
 const creatorCategoryInput = byId('creatorCategory');
 const creatorSeedInput = byId('creatorSeed');
@@ -495,7 +493,6 @@ const contentAuditMetricsEl = byId('contentAuditMetrics');
 const entryPreviewEl = byId('entryPreview');
 const findMissingLangBtn = byId('findMissingLangBtn');
 const findNoPhotoBtn = byId('findNoPhotoBtn');
-const findNoPollBtn = byId('findNoPollBtn');
 const findThinTextBtn = byId('findThinTextBtn');
 const visualFormEl = byId('visualForm');
 const visualNoticeEl = byId('visualNotice');
@@ -503,9 +500,7 @@ const uploadDropZone = byId('uploadDropZone');
 const imageFileInput = byId('imageFileInput');
 const pickImageBtn = byId('pickImageBtn');
 const uploadedImageUrlInput = byId('uploadedImageUrl');
-const uploadedImagePagesUrlInput = byId('uploadedImagePagesUrl');
 const useUploadedUrlBtn = byId('useUploadedUrlBtn');
-const useUploadedPagesUrlBtn = byId('useUploadedPagesUrlBtn');
 const copyUploadedUrlBtn = byId('copyUploadedUrlBtn');
 const uploadHintEl = byId('uploadHint');
 const monitorRunBtn = byId('monitorRunBtn');
@@ -544,11 +539,9 @@ const interactiveButtons = [
   insertChecklistTemplateBtn,
   findMissingLangBtn,
   findNoPhotoBtn,
-  findNoPollBtn,
   findThinTextBtn,
   pickImageBtn,
   useUploadedUrlBtn,
-  useUploadedPagesUrlBtn,
   copyUploadedUrlBtn,
   monitorRunBtn
 ];
@@ -950,13 +943,6 @@ const authRememberCheck = byId('authRememberCheck');
 const authError = byId('authError');
 const authLoading = byId('authLoading');
 
-async function verifyToken(token) {
-  const resp = await fetch('https://api.github.com/user', {
-    headers: { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3+json' }
-  });
-  if (!resp.ok) throw new Error('Недействительный токен');
-  return await resp.json();
-}
 
 // Suppresses the floating toast popups while the post-login content load runs,
 // so logging in doesn't immediately throw a notification banner at the user.
@@ -996,8 +982,6 @@ async function tryAutoLogin() {
   if (savedPat) {
     tokenInput.value = savedPat;
     rememberTokenInput.checked = true;
-    const rt = localStorage.getItem('epris_radio_admin_pw');
-    if (rt) applyRadioToken(rt);
     // No /token round-trip on this path, so the role is whatever the last
     // real login stored — not re-derived, just re-applied.
     applyRoleVisibility(getSessionRole());
@@ -1024,7 +1008,6 @@ async function tryAutoLogin() {
       if (data.ok && (data.token || data.role !== 'admin')) {
         tokenInput.value = data.token;
         localStorage.setItem(AUTH_STORAGE_KEY, data.token);
-        applyRadioToken(data.radio_token);
         setSessionRole(data.role);
         setSessionRestricted(data.restricted);
         applyRoleVisibility(data.role);
@@ -1135,12 +1118,6 @@ function applyRoleVisibility(role) {
   if (restrictedNote) restrictedNote.hidden = !(isEditor && getSessionRestricted());
 }
 
-function applyRadioToken(rt) {
-  if (!rt) return;
-  try { localStorage.setItem('epris_radio_admin_pw', rt); } catch { /* */ }
-  const el = byId('radioAdminToken');
-  if (el) el.value = rt;
-}
 
 async function handlePasswordLogin() {
   const login = (authLoginInput?.value || '').trim();
@@ -1159,7 +1136,6 @@ async function handlePasswordLogin() {
     // Editor accounts never get a GitHub PAT back (see /token on the VPS) —
     // token is deliberately "" for them, so only admin logins require it.
     if (!data.ok || (data.role === 'admin' && !data.token)) throw new Error(data.error || 'invalid password');
-    applyRadioToken(data.radio_token);
     setSessionRole(data.role);
     setSessionRestricted(data.restricted);
     applyRoleVisibility(data.role);
@@ -1227,7 +1203,6 @@ async function init(options = {}) {
   const { fromLogin = false } = options;
   hydrateSettings();
   bindEvents();
-  syncRepoSummary();
   syncUploadHint();
   syncExternalLinks();
   updateStatsFromEditor();
@@ -1352,14 +1327,12 @@ function bindEvents() {
   }
   findMissingLangBtn.addEventListener('click', () => selectFirstIssueEntry('missingLang'));
   findNoPhotoBtn.addEventListener('click', () => selectFirstIssueEntry('noPhoto'));
-  findNoPollBtn.addEventListener('click', () => selectFirstIssueEntry('noPoll'));
   findThinTextBtn.addEventListener('click', () => selectFirstIssueEntry('thinText'));
   pickImageBtn.addEventListener('click', (event) => {
     event.stopPropagation();
     pickImageFile();
   });
   useUploadedUrlBtn.addEventListener('click', useUploadedUrlInCurrentEntry);
-  useUploadedPagesUrlBtn.addEventListener('click', useUploadedPagesUrlInCurrentEntry);
   copyUploadedUrlBtn.addEventListener('click', copyUploadedUrl);
   imageFileInput.addEventListener('change', onImageFileChange);
   monitorRunBtn.addEventListener('click', () => runMonitoringChecks({ mode: 'full' }));
@@ -1408,7 +1381,6 @@ function bindEvents() {
   for (const input of inputs) {
     input.addEventListener('change', () => {
       saveSettings();
-      syncRepoSummary();
       syncUploadHint();
       syncExternalLinks();
       queueMonitoringChecks(550, 'local');
@@ -1419,7 +1391,6 @@ function bindEvents() {
     });
     input.addEventListener('input', () => {
       saveSettings();
-      syncRepoSummary();
       syncUploadHint();
       syncExternalLinks();
       queueMonitoringChecks(550, 'local');
@@ -1568,39 +1539,6 @@ function isEditorDirty() {
   return current !== lastSyncedSnapshot;
 }
 
-/* Несохранённое видно не только строчкой в углу.
-
-   Мария сделала карточки галереи, увидела в панели «есть локальные изменения»
-   и решила, что работа сохранена: слово «сохранились» в её понимании и
-   означало это. На сайт карточки не попали, потому что живой номер меняет
-   только публикация.
-
-   Поэтому при несохранённых правках сверху появляется полоса: она говорит
-   прямо, что читатели этих изменений не видят, и даёт кнопку, которой их
-   можно выпустить, не разыскивая её в панели. */
-function publishUnpublishedChanges() {
-  let hasHomepageDraft = false;
-  try {
-    const data = JSON.parse(editor.value || '{}');
-    const releases = data?.homepage?.picsOfWeek?.releases;
-    hasHomepageDraft = Array.isArray(releases) && releases.some((release) => release?.status === 'draft');
-  } catch {
-    // The regular save path below will surface malformed JSON to the editor.
-  }
-
-  // A homepage release needs the dedicated transition from draft to published
-  // so activeReleaseId is switched. A generic JSON save would keep the draft
-  // invisible to readers while making the admin look synchronized.
-  if (hasHomepageDraft) {
-    const homepagePublishButton = document.getElementById('homepagePublishBtn');
-    if (homepagePublishButton) {
-      homepagePublishButton.click();
-      return;
-    }
-  }
-
-  if (typeof saveToGitHub === 'function') saveToGitHub();
-}
 
 function updateEditorState() {
   editorStateEl.className = 'editor-state';
@@ -1909,7 +1847,6 @@ function applyDefaults(showStatus) {
   });
 
   currentSha = '';
-  syncRepoSummary();
   syncUploadHint();
   syncExternalLinks();
   saveSettings();
@@ -1932,11 +1869,9 @@ function resetSavedSettings() {
 
   editor.value = '';
   uploadedImageUrlInput.value = '';
-  uploadedImagePagesUrlInput.value = '';
   setLastSyncedSnapshotFromText('');
   updateStatsFromEditor();
   refreshVisualEditor();
-  syncRepoSummary();
   syncUploadHint();
   syncExternalLinks();
   saveSettings();
@@ -2022,15 +1957,6 @@ function getConfig() {
   };
 }
 
-function requireRepoFields() {
-  const cfg = getConfig();
-
-  if (!cfg.owner || !cfg.repo || !cfg.path) {
-    throw new Error('Сначала заполните владельца, репозиторий и путь к файлу.');
-  }
-
-  return cfg;
-}
 
 function getPagesBaseUrl(owner, repo) {
   if (!owner || !repo) return '';
@@ -2176,26 +2102,6 @@ function getRepoWebUrl(owner, repo) {
   return `https://github.com/${owner}/${repo}`;
 }
 
-function syncRepoSummary() {
-  const cfg = getConfig();
-  const pagesUrl = getPagesBaseUrl(cfg.owner, cfg.repo);
-  const adminUrl = pagesUrl ? `${pagesUrl}/admin/index.html` : '';
-
-  repoSummaryEl.innerHTML = [
-    `<strong>Репозиторий:</strong> ${escapeHtml(cfg.owner || '-')} / ${escapeHtml(cfg.repo || '-')}`,
-    `<strong>Ветка:</strong> ${escapeHtml(cfg.branch || '-')}`,
-    `<strong>Файл контента:</strong> ${escapeHtml(cfg.path || '-')}`,
-    `<strong>Папка для фото:</strong> ${escapeHtml(cfg.uploadDir || '-')}`,
-    pagesUrl
-      ? `<strong>Сайт:</strong> <a href="${escapeHtml(pagesUrl)}" target="_blank" rel="noreferrer">${escapeHtml(pagesUrl)}</a>`
-      : '',
-    adminUrl
-      ? `<strong>URL админки:</strong> <a href="${escapeHtml(adminUrl)}" target="_blank" rel="noreferrer">${escapeHtml(adminUrl)}</a>`
-      : ''
-  ]
-    .filter(Boolean)
-    .join('<br />');
-}
 
 function syncUploadHint() {
   const cfg = getConfig();
@@ -2465,13 +2371,6 @@ function useUploadedUrlInCurrentEntry() {
   }
 }
 
-function useUploadedPagesUrlInCurrentEntry() {
-  try {
-    applyUrlToCurrentEntry(uploadedImagePagesUrlInput.value, 'URL сайта');
-  } catch (error) {
-    setStatus('error', getErrorMessage(error));
-  }
-}
 
 // Images upload straight to the VPS (instant, no GitHub token needed). GitHub
 // only gets a best-effort nightly copy as secondary backup — see
@@ -2675,7 +2574,6 @@ async function uploadImageToGitHub(file) {
 
     const url = await uploadImageToVPS(file);
     uploadedImageUrlInput.value = url;
-    uploadedImagePagesUrlInput.value = url;
     // HEAD the result to learn the byte size actually stored on the server
     // (compressImageForUpload may have re-encoded it smaller) and show the
     // before/after — makes the automatic compression visible instead of silent.
@@ -2741,20 +2639,6 @@ function encodePath(path) {
     .join('/');
 }
 
-function decodeBase64Utf8(value) {
-  const cleaned = value.replace(/\n/g, '');
-  const bytes = Uint8Array.from(atob(cleaned), (char) => char.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
-
-function encodeBase64Utf8(value) {
-  const bytes = new TextEncoder().encode(value);
-  let binary = '';
-  bytes.forEach((byte) => {
-    binary += String.fromCharCode(byte);
-  });
-  return btoa(binary);
-}
 
 function headers(token) {
   const base = {
@@ -5129,7 +5013,6 @@ function setEditorData(data, options = {}) {
   saveSettings();
   queueMonitoringChecks(120);
   try { window._renderVisibility?.(); } catch {}
-  try { window._renderHomepageTab?.(); } catch {}
   // Метрики считаются из контента, поэтому пересчитываются вместе с ним, а не
   // ждут кнопки «Обновить»: иначе вкладка показывала бы позавчерашние цифры.
   try { renderEditorialMetrics(); } catch {}
@@ -5157,7 +5040,6 @@ function getVisualData(readOnly = false) {
     setVisualNotice('JSON сейчас некорректный. Исправьте его, чтобы открыть визуальный редактор.', 'error');
     visualFormEl.innerHTML = '';
     visualEntrySelect.innerHTML = '';
-    renderCreatorQuality(null);
     renderContentCommand(null);
     return null;
   }
@@ -5870,66 +5752,6 @@ function buildReviewBlueprint(kind, nextId) {
   };
 }
 
-function renderCreatorQuality(data, section, lang, entry) {
-  if (!creatorQualityEl) {
-    return;
-  }
-
-  if (!data || !entry) {
-    creatorQualityEl.innerHTML = '<span class="quality-chip warn">Нет записи</span>';
-    return;
-  }
-
-  const chips = [];
-  const addChip = (label, ok, danger = false) => {
-    chips.push({
-      label,
-      state: ok ? 'ok' : (danger ? 'danger' : 'warn')
-    });
-  };
-
-  const languages = getTranslationLanguages(data);
-  const entryId = Number(entry.id);
-  const concreteLangs = languages.filter((language) => hasConcreteEntryForLanguage(data, section, language, entryId));
-
-  addChip(entry.title ? 'Заголовок' : 'Нет заголовка', Boolean(entry.title), true);
-  addChip(`${concreteLangs.length}/${languages.length} языков`, languages.length > 0 && concreteLangs.length === languages.length, true);
-
-  if (section === 'articles') {
-    const blocks = Array.isArray(entry.content) ? entry.content : [];
-    const hasMedia = Boolean(entry.imageUrl || entry.imageSeed) || blocks.some((block) => ['image', 'gallery'].includes(block?.type));
-    const hasPoll = blocks.some((block) => {
-      const options = block?.content?.options;
-      return block?.type === 'poll' && block.content?.question && Array.isArray(options) && options.length >= 2;
-    });
-    const words = blocks.reduce((sum, block) => {
-      if (['text', 'quote', 'note'].includes(block?.type) && typeof block.content === 'string') {
-        return sum + countWords(block.content);
-      }
-      return sum;
-    }, 0);
-
-    addChip(entry.excerpt ? 'Лид' : 'Нет лида', Boolean(entry.excerpt));
-    addChip(hasMedia ? 'Обложка' : 'Нет фото', hasMedia);
-    addChip(`${blocks.length} блоков`, blocks.length >= 3);
-    addChip(`${words} слов`, words >= 80);
-    if (words > 0) addChip(`~${Math.max(1, Math.round(words / 200))} мин чтения`, true);
-    addChip(Array.isArray(entry.tags) && entry.tags.length ? 'Теги' : 'Нет тегов', Array.isArray(entry.tags) && entry.tags.length);
-    addChip(hasPoll ? 'Опрос' : 'Нет опроса', hasPoll);
-  } else if (section === 'items') {
-    addChip(entry.description ? 'Описание' : 'Нет описания', Boolean(entry.description));
-    addChip(entry.imageUrl || entry.imageSeed ? 'Фото' : 'Нет фото', Boolean(entry.imageUrl || entry.imageSeed));
-  } else if (section === 'reviews') {
-    addChip(entry.content ? 'Текст' : 'Нет текста', Boolean(entry.content));
-  } else if (section === 'libraryItems') {
-    addChip(entry.type ? 'Тип' : 'Нет типа', Boolean(entry.type));
-    addChip(entry.year ? 'Год' : 'Нет года', Boolean(entry.year));
-  }
-
-  creatorQualityEl.innerHTML = chips
-    .map((chip) => `<span class="quality-chip ${chip.state}">${escapeHtml(chip.label)}</span>`)
-    .join('');
-}
 
 function getEntryWordCount(section, entry) {
   if (!entry || typeof entry !== 'object') {
@@ -5980,18 +5802,6 @@ function entryHasMedia(section, entry) {
       return Array.isArray(block.content) && block.content.length > 0;
     }
     return false;
-  });
-}
-
-function entryHasPoll(section, entry) {
-  if (section !== 'articles') {
-    return true;
-  }
-
-  const blocks = Array.isArray(entry?.content) ? entry.content : [];
-  return blocks.some((block) => {
-    const options = block?.content?.options;
-    return block?.type === 'poll' && Boolean(block.content?.question) && Array.isArray(options) && options.length >= 2;
   });
 }
 
@@ -6046,7 +5856,6 @@ function buildSectionAudit(data, section, preferredLang = DEFAULT_LANGUAGE) {
     missingPairs: 0,
     missingLangItems: [],
     noPhoto: [],
-    noPoll: [],
     thinText: []
   };
 
@@ -6066,10 +5875,6 @@ function buildSectionAudit(data, section, preferredLang = DEFAULT_LANGUAGE) {
 
     if (!entryHasMedia(section, source.entry)) {
       audit.noPhoto.push({ id, lang: source.lang });
-    }
-
-    if (!entryHasPoll(section, source.entry)) {
-      audit.noPoll.push({ id, lang: source.lang });
     }
 
     if (entryIsThin(section, source.entry)) {
@@ -6184,7 +5989,7 @@ function renderContentCommand(data, section = visualSectionSelect.value, lang = 
   if (!data) {
     contentAuditMetricsEl.innerHTML = renderAuditMetric('JSON', 'не загружен', 'warn');
     entryPreviewEl.innerHTML = renderEntryPreview({ translations: {} }, section, lang, null);
-    [findMissingLangBtn, findNoPhotoBtn, findNoPollBtn, findThinTextBtn].forEach((button) => { button.disabled = true; });
+    [findMissingLangBtn, findNoPhotoBtn, findThinTextBtn].forEach((button) => { button.disabled = true; });
     return;
   }
 
@@ -6197,7 +6002,6 @@ function renderContentCommand(data, section = visualSectionSelect.value, lang = 
     renderAuditMetric('7 языков', `${audit.completeLangEntries}/${audit.total}`, completeState),
     renderAuditMetric('Пропусков языка', String(audit.missingPairs), missingState),
     renderAuditMetric(section === 'articles' || section === 'items' ? 'Без фото' : 'Медиа', String(audit.noPhoto.length), audit.noPhoto.length ? 'warn' : 'ok'),
-    renderAuditMetric(section === 'articles' ? 'Без опроса' : 'Опросы', String(audit.noPoll.length), audit.noPoll.length ? 'warn' : 'ok'),
     renderAuditMetric('Слабый текст', String(audit.thinText.length), weakState)
   ];
   if (section === 'articles') {
@@ -6213,7 +6017,6 @@ function renderContentCommand(data, section = visualSectionSelect.value, lang = 
   contentAuditMetricsEl.innerHTML = metrics.join('');
   setIssueButton(findMissingLangBtn, 'Нет языка', audit.missingLangItems.length);
   setIssueButton(findNoPhotoBtn, 'Нет фото', audit.noPhoto.length);
-  setIssueButton(findNoPollBtn, 'Нет опроса', audit.noPoll.length);
   setIssueButton(findThinTextBtn, 'Слабый текст', audit.thinText.length);
   entryPreviewEl.innerHTML = renderEntryPreview(data, section, lang, entry);
 }
@@ -6225,9 +6028,6 @@ function getFirstIssueTarget(audit, issueType) {
   if (issueType === 'noPhoto') {
     return audit.noPhoto[0] || null;
   }
-  if (issueType === 'noPoll') {
-    return audit.noPoll[0] || null;
-  }
   if (issueType === 'thinText') {
     return audit.thinText[0] || null;
   }
@@ -6237,7 +6037,6 @@ function getFirstIssueTarget(audit, issueType) {
 function getIssueLabel(issueType) {
   if (issueType === 'missingLang') return 'пропуск языка';
   if (issueType === 'noPhoto') return 'нет фото';
-  if (issueType === 'noPoll') return 'нет опроса';
   if (issueType === 'thinText') return 'слабый текст';
   return 'задача';
 }
@@ -6319,7 +6118,6 @@ function refreshCreatorQualityFromForm(fallback = {}) {
   const section = visualSectionSelect.value;
   const lang = visualLangSelect.value || DEFAULT_LANGUAGE;
   const entry = buildQualityEntryFromForm(section, fallback);
-  renderCreatorQuality(data, section, lang, entry);
   renderContentCommand(data, section, lang, entry);
 }
 
@@ -6618,7 +6416,6 @@ function appendArticlePreset(kind) {
       imageUrl: getFieldValue('vf-imageUrl').trim(),
       content: collectBlockEditorContent()
     };
-    renderCreatorQuality(data, 'articles', visualLangSelect.value || DEFAULT_LANGUAGE, previewEntry);
     renderContentCommand(data, 'articles', visualLangSelect.value || DEFAULT_LANGUAGE, previewEntry);
     setStatus('success', 'Блоки добавлены. Нажмите «Применить изменения», чтобы записать их в JSON.');
   } catch (error) {
@@ -6718,7 +6515,6 @@ function refreshVisualEditor() {
   if (!dropdownEntries.length) {
     setVisualNotice(`В разделе "${getSectionLabel(section)}" пока нет записей.`, 'info');
     visualFormEl.innerHTML = '';
-    renderCreatorQuality(data, section, lang, null);
     renderContentCommand(data, section, lang, null);
     return;
   }
@@ -6726,7 +6522,6 @@ function refreshVisualEditor() {
   if (!visibleDropdown.length) {
     setVisualNotice(`По запросу "${search}" ничего не найдено.`, 'info');
     visualFormEl.innerHTML = '';
-    renderCreatorQuality(data, section, lang, null);
     renderContentCommand(data, section, lang, null);
     return;
   }
@@ -7119,7 +6914,6 @@ function renderVisualForm() {
 
   if (!entries.length) {
     visualFormEl.innerHTML = '';
-    renderCreatorQuality(data, section, lang, null);
     renderContentCommand(data, section, lang, null);
     return;
   }
@@ -7144,19 +6938,27 @@ function renderVisualForm() {
 
   if (!entry) {
     visualFormEl.innerHTML = '';
-    renderCreatorQuality(data, section, lang, null);
     renderContentCommand(data, section, lang, null);
     return;
   }
 
   setVisualNotice(`Редактируется: ${getSectionLabel(section)} / #${entry.id} / язык ${lang}`, 'info');
-  renderCreatorQuality(data, section, lang, entry);
   renderContentCommand(data, section, lang, entry);
 
   if (section === 'items') {
     const previewSource = resolvePreviewImageSource(entry.imageUrl, entry.imageSeed);
     const isPicsOfWeekCard = entry.picsOfWeek === true;
-    const homepageCategoryOptions = (window._homepageCategories ? window._homepageCategories(data) : []).map((category) => `<option value="${escapeHtml(category.id)}" ${entry.homeCategory === category.id ? 'selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
+    /* Категории берутся прямо из данных главной. Раньше список строила вкладка
+       «Главная»; её убрали, список стал пустым, и сохранение карточки стирало
+       её категорию. Текущая категория карточки всегда остаётся в списке, даже
+       если её уже нет среди категорий главной (старые выпуски: gothic, baroque…). */
+    const homepageCategoryList = (Array.isArray(data?.homepage?.picsOfWeek?.categories) ? data.homepage.picsOfWeek.categories : [])
+      .filter((category) => category && category.id)
+      .map((category) => ({ id: String(category.id), label: String(category.label || category.id) }));
+    if (entry.homeCategory && !homepageCategoryList.some((category) => category.id === String(entry.homeCategory))) {
+      homepageCategoryList.push({ id: String(entry.homeCategory), label: String(entry.homeCategory) });
+    }
+    const homepageCategoryOptions = homepageCategoryList.map((category) => `<option value="${escapeHtml(category.id)}" ${String(entry.homeCategory || '') === category.id ? 'selected' : ''}>${escapeHtml(category.label)}</option>`).join('');
     visualFormEl.innerHTML = `
       <label>Внутренний ID медиа<input id="vf-id" value="${escapeHtml(entry.id)}" disabled /></label>
       ${isPicsOfWeekCard
@@ -7649,19 +7451,6 @@ function showStaleContentBanner() {
   void refreshStaleContentQuietly();
 }
 
-function legacyStaleContentBanner() {
-  if (document.getElementById('staleContentBanner')) return;
-  const el = document.createElement('div');
-  el.id = 'staleContentBanner';
-  el.className = 'stale-banner';
-  el.innerHTML =
-    '<span><strong>Контент на сервере изменился.</strong> Вы смотрите копию, ' +
-    'загруженную раньше: удалённые записи могут быть ещё видны, а новые — отсутствовать.</span>' +
-    '<button class="btn btn-sm btn-primary" type="button" id="staleReloadBtn">Загрузить свежий</button>';
-  document.body.appendChild(el);
-  const btn = document.getElementById('staleReloadBtn');
-  if (btn) btn.addEventListener('click', () => { hideStaleContentBanner(); void loadFromGitHub(); });
-}
 
 /* Сравнение вызывается из пульса: он и так спрашивает /content/meta каждые
    двадцать секунд, второй таймер ради того же ответа не нужен. */
@@ -8049,16 +7838,6 @@ function splitTextForTranslation(text, maxLength = 1700) {
   return chunks;
 }
 
-function readGoogleTranslatePayload(payload) {
-  if (!Array.isArray(payload) || !Array.isArray(payload[0])) {
-    return '';
-  }
-
-  return payload[0]
-    .map((part) => (Array.isArray(part) ? part[0] : ''))
-    .filter(Boolean)
-    .join('');
-}
 
 async function translateText(value, targetLang, sourceLang = DEFAULT_LANGUAGE) {
   const text = String(value || '');
@@ -8178,61 +7957,6 @@ function getTranslationLanguages(data) {
     .sort((a, b) => (a === DEFAULT_LANGUAGE ? -1 : b === DEFAULT_LANGUAGE ? 1 : a.localeCompare(b)));
 }
 
-async function translateStringArray(values, targetLang, sourceLang = DEFAULT_LANGUAGE) {
-  if (!Array.isArray(values)) {
-    return [];
-  }
-
-  const translated = [];
-  for (const value of values) {
-    translated.push(await translateText(value, targetLang, sourceLang));
-  }
-  return translated;
-}
-
-async function translateArticleBlock(block, targetLang, sourceLang = DEFAULT_LANGUAGE) {
-  const next = deepClone(block || {});
-
-  if (typeof next.caption === 'string') {
-    next.caption = await translateText(next.caption, targetLang, sourceLang);
-  }
-
-  if (['text', 'quote', 'note', 'link', 'map'].includes(next.type) && typeof next.content === 'string') {
-    next.content = await translateRichText(next.content, targetLang, sourceLang);
-    return next;
-  }
-
-  if (next.type === 'checklist' && next.content && typeof next.content === 'object' && Array.isArray(next.content.items)) {
-    next.content = {
-      ...next.content,
-      items: await translateStringArray(next.content.items, targetLang, sourceLang)
-    };
-    return next;
-  }
-
-  if (next.type === 'poll' && next.content && typeof next.content === 'object') {
-    const options = Array.isArray(next.content.options) ? next.content.options : [];
-    const translatedOptions = [];
-    for (const option of options) {
-      if (option && typeof option === 'object') {
-        translatedOptions.push({
-          ...option,
-          label: await translateText(option.label || '', targetLang, sourceLang)
-        });
-      } else {
-        translatedOptions.push(await translateText(option, targetLang, sourceLang));
-      }
-    }
-
-    next.content = {
-      ...next.content,
-      question: await translateText(next.content.question || '', targetLang, sourceLang),
-      options: translatedOptions
-    };
-  }
-
-  return next;
-}
 
 // Catches the failure mode retries alone can't: the model returns valid JSON
 // that parses fine but silently dropped a batch item or a metadata key (free
@@ -8548,22 +8272,6 @@ function upsertEntryForLanguage(data, section, lang, entry) {
   }
 }
 
-// New drafts need a complete seven-language shape, but they do not need a
-// network translation before the editor can even open. Copying the draft into
-// the locale collections keeps every language path intact and defers AI work
-// until an editor actually has meaningful copy to translate.
-function seedMissingEntryLanguages(data, section, sourceLang, sourceEntry) {
-  const createdLangs = [];
-  const targetLangs = getTranslationLanguages(data).filter((lang) => lang !== sourceLang);
-
-  targetLangs.forEach((lang) => {
-    if (hasConcreteEntryForLanguage(data, section, lang, sourceEntry.id)) return;
-    upsertEntryForLanguage(data, section, lang, deepClone(sourceEntry));
-    createdLangs.push(lang);
-  });
-
-  return createdLangs;
-}
 
 async function syncMissingEntryLanguages(data, section, sourceLang, sourceEntry) {
   const createdLangs = [];
@@ -9686,11 +9394,6 @@ window.duplicateBlock = function(index) {
     redrawBlockEditor(blocks);}
 };
 
-function getCurrentArticleBlocks() {
-  const editorEl = document.getElementById('vf-block-editor');
-  if (!editorEl) return [];
-  return collectBlockEditorContent();
-}
 
 function collectBlockEditorContent() {
   // When the modern Editor.js editor is active, its synced cache is the source.
@@ -10786,28 +10489,6 @@ function renderDashboard() {
   setVal('dashCountIssues',   issues.length);
   setVal('dashCountLangs',    langs);
   setVal('dashIssueStatus',   published ? `${published.name} (${published.season || 'опубликован'})` : (issues.length ? `${issues[0].name} — черновик` : 'Нет выпусков'));
-
-  // ── Translation coverage ──
-  const covEl = document.getElementById('dashTranslCoverage');
-  if (covEl && data.translations) {
-    const enKeys = Object.keys(data.translations['EN'] || {});
-    const total  = enKeys.length;
-    const langsList = Object.keys(data.translations).filter(l => l !== 'EN');
-    if (!total) {
-      covEl.innerHTML = '<p class="dash-empty-hint">Нет ключей перевода.</p>';
-    } else {
-      covEl.innerHTML = langsList.map(lang => {
-        const filled = enKeys.filter(k => data.translations[lang]?.[k]).length;
-        const pct    = Math.round((filled / total) * 100);
-        const color  = pct === 100 ? '#0a0a0a' : pct > 70 ? '#4d4d4d' : '#8c8c8c';
-        return `<div class="dash-lang-row">
-          <span class="dash-lang-name">${escapeHtml(lang)}</span>
-          <div class="dash-lang-track"><div class="dash-lang-fill" style="width:${pct}%;background:${color}"></div></div>
-          <span class="dash-lang-pct" style="color:${color}">${pct}%</span>
-        </div>`;
-      }).join('');
-    }
-  }
 
   // ── Content audit ──
   const auditEl = document.getElementById('dashContentAudit');
@@ -12081,7 +11762,6 @@ const _origUpdateEditorState = updateEditorState;
 
   // Reset hash when entry changes so preview always refreshes
   function resetPreviewHash() { _lastHash = ''; }
-  window._resetPreviewHash = resetPreviewHash;
   ['visualSection', 'visualEntry', 'visualLang'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', resetPreviewHash);
   });
@@ -12392,8 +12072,6 @@ const _origUpdateEditorState = updateEditorState;
 })();
 
 
-
-
 // ===== GLOBAL TEXTAREA AUTO-EXPAND =====
 document.addEventListener('input', (e) => {
   if (e.target.tagName === 'TEXTAREA' && e.target.id !== 'editor') {
@@ -12416,68 +12094,8 @@ const globalTextareaObserver = new MutationObserver((mutations) => {
 });
 globalTextareaObserver.observe(document.body, { childList: true, subtree: true });
 
-// ===== GLOBAL AUDIO PLAYER & WYSIWYG =====
+// ===== WYSIWYG =====
 (function initMaximumUpgrades() {
-  const player = document.getElementById('globalAudioPlayer');
-  const audio = document.getElementById('globalAudioEl');
-  const cover = document.getElementById('playerCoverImg');
-  const fallback = document.getElementById('playerFallbackIcon');
-  const titleEl = document.getElementById('playerTitle');
-  const subtitleEl = document.getElementById('playerSubtitle');
-  const playBtn = document.getElementById('playerPlayBtn');
-  const closeBtn = document.getElementById('playerCloseBtn');
-  const progressWrap = document.getElementById('playerProgressWrap');
-  const progress = document.getElementById('playerProgress');
-  const timeEl = document.getElementById('playerTime');
-
-  if (!player || !audio) return;
-
-  function formatTime(s) {
-    if (isNaN(s)) return '0:00';
-    const min = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
-    return min + ':' + (sec < 10 ? '0' : '') + sec;
-  }
-
-  window._globalPlay = function(title, subtitle, coverUrl, audioUrl) {
-    player.classList.add('active');
-    titleEl.textContent = title || 'Без назви';
-    subtitleEl.textContent = subtitle || '';
-    if (coverUrl) {
-      cover.src = coverUrl;
-      cover.style.display = 'block';
-      fallback.style.display = 'none';
-    } else {
-      cover.style.display = 'none';
-      fallback.style.display = 'block';
-    }
-    audio.src = audioUrl;
-    audio.play().catch(e => console.error('Audio play error:', e));
-  };
-
-  playBtn.addEventListener('click', () => {
-    if (audio.paused) audio.play();
-    else audio.pause();
-  });
-
-  closeBtn.addEventListener('click', () => {
-    audio.pause();
-    player.classList.remove('active');
-  });
-
-  audio.addEventListener('play', () => playBtn.textContent = '⏸');
-  audio.addEventListener('pause', () => playBtn.textContent = '▶');
-  audio.addEventListener('timeupdate', () => {
-    const p = (audio.currentTime / audio.duration) * 100 || 0;
-    progress.style.width = p + '%';
-    timeEl.textContent = formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
-  });
-  progressWrap.addEventListener('click', (e) => {
-    const rect = progressWrap.getBoundingClientRect();
-    const pos = (e.clientX - rect.left) / rect.width;
-    audio.currentTime = pos * audio.duration;
-  });
-
   // WYSIWYG
   const toolbar = document.getElementById('wysiwygToolbar');
   if (toolbar) {
@@ -12593,35 +12211,12 @@ globalTextareaObserver.observe(document.body, { childList: true, subtree: true }
       // Search Articles
       if (Array.isArray(siteData.articles)) {
         siteData.articles.forEach(a => {
-          if ((a.title || '').toLowerCase().includes(q) || (a.id || '').toLowerCase().includes(q)) {
-            resHtml += `<div class="cmdk-item" onclick="document.getElementById('cmdkModal').style.display='none'; window.location.hash='visual'; setTimeout(()=>{ document.getElementById('visualSection').value='articles'; document.getElementById('visualSection').dispatchEvent(new Event('change')); setTimeout(()=>{ document.getElementById('visualEntry').value='${escapeHtml(a.id)}'; document.getElementById('visualEntry').dispatchEvent(new Event('change')); }, 50); }, 50);">
-              <div class="cmdk-item-title">${escapeHtml(a.title || a.id)}</div>
-              <div class="cmdk-item-type">Стаття</div>
-            </div>`;
-          }
-        });
-      }
-
-      // Search Issues (magazines)
-      if (typeof window._issues !== 'undefined') {
-        window._issues.forEach(iss => {
-          if ((iss.title || '').toLowerCase().includes(q)) {
-            resHtml += `<div class="cmdk-item" onclick="window.location.hash='issues'; window._issueEdit(${iss.id}); document.getElementById('cmdkModal').style.display='none';">
-              <div class="cmdk-item-title">${escapeHtml(iss.title)}</div>
-              <div class="cmdk-item-type">Випуск (Журнал)</div>
-            </div>`;
-          }
-        });
-      }
-
-      // Search Podcasts
-      if (typeof window._podcasts !== 'undefined') {
-        window._podcasts.forEach(p => {
-          if ((p.title || '').toLowerCase().includes(q)) {
-            resHtml += `<div class="cmdk-item" onclick="window.location.hash='podcasts'; window._podcastEdit(${p.id}); document.getElementById('cmdkModal').style.display='none';">
-              <div class="cmdk-item-title">${escapeHtml(p.title)}</div>
-              <div class="cmdk-item-type">Подкаст</div>
-            </div>`;
+          const id = String(a.id ?? '');
+          if (String(a.title || '').toLowerCase().includes(q) || id.toLowerCase().includes(q)) {
+            resHtml += `<button type="button" class="cmdk-item" data-article-id="${escapeHtml(id)}">
+              <span class="cmdk-item-title">${escapeHtml(a.title || id)}</span>
+              <span class="cmdk-item-type">Стаття</span>
+            </button>`;
           }
         });
       }
@@ -12630,6 +12225,18 @@ globalTextareaObserver.observe(document.body, { childList: true, subtree: true }
         resHtml = '<div class="cmdk-empty">Нічого не знайдено</div>';
       }
       cmdkResults.innerHTML = resHtml;
+    });
+    // Результат поиска открывает статью во вкладке «Контент» (раньше вёл на несуществующую #visual)
+    cmdkResults.addEventListener('click', (event) => {
+      const item = event.target.closest('.cmdk-item[data-article-id]');
+      if (!item) return;
+      document.getElementById('cmdkModal').style.display = 'none';
+      document.querySelector('.sidebar .tab-btn[data-tab="content"]')?.click();
+      const section = document.getElementById('visualSection');
+      if (section.value !== 'articles') { section.value = 'articles'; section.dispatchEvent(new Event('change')); }
+      const entry = document.getElementById('visualEntry');
+      entry.value = item.dataset.articleId;
+      entry.dispatchEvent(new Event('change'));
     });
   }
 
@@ -13459,7 +13066,6 @@ async function flushModernEditor() {
   try { const d = await __modernEditor.save(); window.__modernBlocksCache = __editorToBlocks(d); } catch (e) { /* ignore */ }
   return window.__modernBlocksCache;
 }
-
 
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15405,7 +15011,6 @@ async function flushModernEditor() {
   const redoBtn   = document.getElementById('revRedoBtn');
   const structureBtn = document.getElementById('revStructureBtn');
   const previewBtn = document.getElementById('revPreviewBtn');
-  const copyUrlBtn = document.getElementById('revCopyUrlBtn');
   const metaBtn   = document.getElementById('revMetaBtn');
   const drawer    = document.getElementById('revMetaDrawer');
   const drawerClose = document.getElementById('revMetaClose');
@@ -15631,13 +15236,6 @@ async function flushModernEditor() {
     if (!_model) return;
     window.open(`/review/${_id}`, '_blank', 'noopener,noreferrer');
   });
-  copyUrlBtn?.addEventListener('click', async () => {
-    if (!_model) return;
-    const url = `${window.location.origin}/review/${_id}`;
-    try { await navigator.clipboard.writeText(url); if (typeof showToast === 'function') showToast('Ссылка на обзор скопирована', 'success'); }
-    catch { window.prompt('Скопируйте ссылку:', url); }
-  });
-
   // ── commit / publish (same pattern as the article canvas) ─────────────────
   function scheduleCommit() { setSave('editing'); clearTimeout(_commitTimer); _commitTimer = setTimeout(commit, 450); }
   function commit() { if (!flushLocal()) return; _errorRetries = 0; armPublish(2600); setSave('saved'); pushHistory(); }
