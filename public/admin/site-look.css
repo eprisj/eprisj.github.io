@@ -1652,3 +1652,53 @@ html body #tab-dashboard .dash-issue-card-status.published { color: #111 !import
 html body #tab-dashboard #dashIssueStatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body #tab-passports .pp-workspace:has(> .pp-preview[hidden]) { grid-template-columns: minmax(0, 1fr); }
 html body #tab-forms .forms-empty h3 { font: 500 12px/1.3 var(--font-body) !important; color: var(--text-muted) !important; margin: 0 0 10px !important; letter-spacing: 0 !important; text-transform: none !important; }
+
+/* ══ Phone dock, v3.51: light bar, equal cells, sections list in the same light ══ */
+@media (max-width: 860px) {
+  html body .sidebar { --dock-cell: 25vw; --dock-menu-w: var(--dock-cell); background: rgba(255,255,255,.96) !important; border-top: 1px solid rgba(17,17,17,.1) !important; box-shadow: none !important; height: calc(64px + env(safe-area-inset-bottom)) !important; min-height: 0 !important; padding: 0 0 env(safe-area-inset-bottom) !important; }
+  html body .sidebar:has(#navPinned > :nth-child(4)) { --dock-cell: 20vw; }
+  html body .sidebar:has(#navPinned > :nth-child(5)) { --dock-cell: 16.666vw; }
+  html body .sidebar:not(:has(#navPinned > :nth-child(3))) { --dock-cell: 33.333vw; }
+  html body .sidebar:not(:has(#navPinned > :nth-child(2))) { --dock-cell: 50vw; }
+  html body:not(.nav-sheet-open) .sidebar #sbNav { padding: 0 !important; height: 64px !important; align-items: stretch; flex: 0 0 calc(100vw - var(--dock-cell)) !important; width: calc(100vw - var(--dock-cell)) !important; max-width: none !important; }
+  html body:not(.nav-sheet-open) .sidebar #navPinned { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 !important; width: 100%; }
+  html body:not(.nav-sheet-open) .sidebar #navPinned > * { min-width: 0; width: auto !important; display: flex !important; }
+  html body:not(.nav-sheet-open) .sidebar #navPinned > :nth-child(n + 6) { display: none !important; }
+  html body .sidebar #navPinned .sb-pin { display: none !important; }
+  html body:not(.nav-sheet-open) .sidebar #sbNav .tab-btn,
+  html body .sidebar #navSheetBtn {
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    width: 100% !important; min-width: 0; height: 64px !important; min-height: 64px; padding: 0 4px !important; margin: 0 !important;
+    background: transparent !important; color: #8a8a86 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; position: relative;
+  }
+  html body .sidebar #navSheetBtn { position: absolute !important; right: 0 !important; left: auto !important; top: 0 !important; bottom: auto !important; width: var(--dock-cell) !important; height: 64px !important; padding-bottom: env(safe-area-inset-bottom) !important; background: transparent !important; }
+  html body:not(.nav-sheet-open) .sidebar #sbNav .tab-btn :is(.sb-ico, .sb-label),
+  html body .sidebar #navSheetBtn :is(.sb-ico, .sb-label) { color: inherit !important; }
+  html body:not(.nav-sheet-open) .sidebar #sbNav .tab-btn .sb-ico,
+  html body .sidebar #navSheetBtn .sb-ico { width: 22px !important; height: 22px !important; margin: 0 !important; }
+  html body:not(.nav-sheet-open) .sidebar #sbNav .tab-btn .sb-label,
+  html body .sidebar #navSheetBtn .sb-label {
+    font: 500 11px/1.15 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important;
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  }
+  html body:not(.nav-sheet-open) .sidebar #sbNav .tab-btn.active,
+  html body .sidebar #navSheetBtn[aria-expanded="true"] { color: #111 !important; }
+  html body:not(.nav-sheet-open) .sidebar #sbNav .tab-btn.active::before {
+    content: ''; display: block !important; position: absolute; top: -1px; left: 50%; width: 28px; margin-left: -14px; right: auto; height: 2px; background: #111; border-radius: 0 0 2px 2px;
+  }
+  html body .sidebar :is(#sbNav .tab-btn, #navSheetBtn):focus-visible { outline: 2px solid #111 !important; outline-offset: -4px; }
+
+  /* the full sections list opens light too */
+  html body.nav-sheet-open .sidebar .sb-nav { background: #fff !important; }
+  html body.nav-sheet-open .sidebar :is(.sb-group-head, .sb-group-head .sb-label, .sb-count) { color: #8a8a86 !important; }
+  html body.nav-sheet-open .sidebar :is(.tab-btn, .sb-label, .sb-copy, .sb-ico, .sb-pin) { color: #111 !important; }
+  html body.nav-sheet-open .sidebar .tab-btn { background: transparent !important; border-radius: 12px !important; }
+  html body.nav-sheet-open .sidebar .tab-btn.active { background: #111 !important; }
+  html body.nav-sheet-open .sidebar .tab-btn.active :is(.sb-label, .sb-copy, .sb-ico) { color: #fff !important; }
+  html body.nav-sheet-open .sidebar .sb-group-items { border-color: rgba(17,17,17,.08) !important; }
+  html body.nav-sheet-open .sidebar .sb-group-head,
+  html body.nav-sheet-open .sidebar #sbNav .sb-group-head .sb-label { font: 500 12px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html body.nav-sheet-open .sidebar .sb-group-head .sb-label::first-letter { text-transform: uppercase; }
+  html body.nav-sheet-open .sidebar .tab-btn { min-height: 48px !important; }
+  html body.nav-sheet-open .sidebar #sbNav .tab-btn .sb-label { font: 500 16px/1.25 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
+}
