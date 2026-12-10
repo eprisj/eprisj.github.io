@@ -1607,3 +1607,17 @@ html body #tab-monitor .cadence-bar { width: 28px !important; max-width: 28px; m
 /* Command palette results are buttons now */
 html body button.cmdk-item { width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid transparent; font: inherit; color: inherit; border-radius: 0; }
 html body button.cmdk-item:hover, html body button.cmdk-item:focus-visible { background: var(--bg-soft); border-left-color: var(--text); outline: none; }
+/* Analytics: period and site switches take the width of their words, not 420px each */
+html body #tab-analytics .an-actions { gap: 10px; }
+@media (min-width: 601px) { html body #tab-analytics .an-actions { justify-content: flex-end; } }
+html body #tab-analytics .an-range { width: auto; max-width: none; flex: 0 0 auto; }
+html body #tab-analytics .an-range > button { flex: 0 0 auto; padding: 0 16px !important; }
+html body #tab-analytics .an-range + .an-range { margin-left: 0; }
+/* Passports: the date may wrap, so the table fits next to the card at 1024px */
+html body #tab-passports .pp-table td:nth-child(5) { white-space: normal; min-width: 86px; }
+/* status tags: no text under 11px */
+html body :is(.an-tag, .auth-tag, .pp-status, .forms-list-item .is-unread, .wys-fig-width-val) { font-size: 11px !important; letter-spacing: .02em !important; }
+/* Analytics: the four figures stay in one row, the last one no longer drops alone to a second line */
+@media (min-width: 601px) { html body #tab-analytics .an-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* phone: «Добавить паспорт» takes the whole row instead of breaking in two lines */
+@media (max-width: 600px) { html body #tab-passports .pp-admin-actions > :is(.btn-primary, :last-child) { grid-column: 1 / -1; white-space: nowrap; } }
