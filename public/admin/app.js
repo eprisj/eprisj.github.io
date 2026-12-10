@@ -318,13 +318,8 @@ const I18N_STRINGS = {
     'content.restrictedNote': 'Ви можете редагувати й публікувати лише ті статті, які створили самі.',
   },
 };
-function getLang() {
-  try {
-    const stored = localStorage.getItem(I18N_LANG_KEY);
-    if (stored && I18N_STRINGS[stored]) return stored;
-  } catch { /* private mode */ }
-  return 'en';
-}
+// Интерфейс только на русском: выбора языка больше нет.
+function getLang() { return 'ru'; }
 function t(key) {
   const lang = getLang();
   return I18N_STRINGS[lang]?.[key] ?? I18N_STRINGS.en[key] ?? key;
@@ -11941,7 +11936,7 @@ globalTextareaObserver.observe(document.body, { childList: true, subtree: true }
         ? '<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M5.64 18.36l1.42-1.42M16.94 7.06l1.42-1.42"></path><circle cx="12" cy="12" r="3.5"></circle>'
         : '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"></path>';
     };
-    const isDark = localStorage.getItem('epris_theme') === 'dark';
+    const isDark = false; // админка всегда светлая
     if (isDark) {
       document.documentElement.setAttribute('data-theme', 'dark');
       setThemeButton(true);
@@ -17756,7 +17751,7 @@ function renderFormFieldRow(field, index) {
           ${(field.options || []).length ? '' : '<small class="muted">Пока ни одного варианта — вопрос со списком без них не покажется автору.</small>'}
         </div>` : ''}
         ${['short-text', 'long-text', 'email', 'url', 'number'].includes(field.type) ? `<label class="field"><span>Подсказка в поле</span>
-          <input type="text" data-field-placeholder="${index}" value="${escapeHtml(field.placeholder || '')}" placeholder="Например: Мария Иванова"><small class="muted">Серый текст внутри поля — пример ответа, а не пояснение.</small></label>` : ''}
+          <input type="text" data-field-placeholder="${index}" value="${escapeHtml(field.placeholder || '')}" placeholder="Например: Мария Иванова"></label>` : ''}
         ${['short-text', 'long-text'].includes(field.type) ? `<div class="forms-field-row">
           <label class="field"><span>Не короче, знаков</span><input type="number" min="0" data-field-minlength="${index}" value="${field.minLength ?? ''}" placeholder="без предела"></label>
           <label class="field"><span>Не длиннее, знаков</span><input type="number" min="1" data-field-maxlength="${index}" value="${field.maxLength ?? ''}" placeholder="без предела"></label>
@@ -19296,10 +19291,8 @@ window._refreshFormsBadge = async () => {
 };
 setTimeout(() => window._refreshFormsBadge(), 1200);
 
-document.getElementById('formsNewBtn')?.addEventListener('click', () => {
-  const list = document.getElementById('formsTemplates');
-  if (list) list.hidden = !list.hidden;
-});
+// «Новая анкета» сразу открывает пустую; шаблоны – на пустом экране справа.
+document.getElementById('formsNewBtn')?.addEventListener('click', () => openFormEditor('', ''));
 document.getElementById('formsTemplates')?.addEventListener('click', (event) => {
   const button = event.target.closest('[data-template]');
   if (!button) return;
