@@ -2972,7 +2972,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                   ширину телефона, и роль падала на вторую строку одна. */}
               <div className="mb-7 flex flex-col items-center gap-2">
                 {authorName && (
-                  <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] leading-relaxed text-[var(--c-accent)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
+                  <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
                 )}
                 <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-[rgb(var(--c-accent-rgb)_/_0.55)]">
                   {article.date && <span>{article.date}</span>}
@@ -2980,21 +2980,10 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                   {bylineRole(article.role, currentLang) && <span className="text-[var(--c-gold)]">{bylineRole(article.role, currentLang)}</span>}
                 </p>
               </div>
-              <h1 className="font-display text-3xl sm:text-4xl md:text-7xl text-[var(--c-accent)] mb-8 leading-tight">
+              {/* Теги под заголовком убраны (10.12): шапка – имена, дата, заголовок. */}
+              <h1 className="font-display text-3xl sm:text-4xl md:text-7xl text-[var(--c-accent)] leading-tight">
                 {article.title}
               </h1>
-              <div className="flex justify-center gap-2 flex-wrap">
-                {article.tags.map(tag => (
-                  <button
-                    type="button"
-                    key={tag}
-                    onClick={() => onTagClick(tag)}
-                    className="border border-[var(--c-accent)] px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--c-accent)] hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors cursor-pointer"
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
             </div>
           </header>
 
@@ -3947,7 +3936,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
         <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-7xl leading-tight md:leading-[.94]">{review.title}</h1>
         <p className="mt-5 font-mono text-[11px] uppercase tracking-widest opacity-60">{review.subject}</p>
         <div className="mt-6 flex flex-col gap-2">
-          {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[var(--c-accent)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
+          {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
             {review.date && <span>{review.date}</span>}
             {review.date && bylineRole(authorRole, currentLang) && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
