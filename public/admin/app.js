@@ -19452,7 +19452,7 @@ let anDays = 90;
 // Daily просто прибавляется к журналу: статистика всегда общая.
 let anSite = 'all';
 /* human — читатели (по умолчанию), bot — роботы, all — все записи. */
-let anWho = 'human'; /* только люди: роботы раздували счёт в разы */
+let anWho = 'all'; /* люди и роботы вместе, по решению редакции; роботы ещё и отдельной карточкой */
 
 const anNum = (n) => (n || 0).toLocaleString('ru-RU');
 /* Секунды читаются плохо: 515 с это «8 мин 35 с». */
@@ -19919,8 +19919,8 @@ async function loadAnalytics() {
     anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–', 'на страницу'),
     anCard('Глубина', data.engagement && data.engagement.reads ? data.engagement.avg_depth + '%' : '–',
            data.engagement && data.engagement.reads ? `до конца ${data.engagement.finished_pct}%` : ''),
-    /* Роботы отдельно от людей: поисковики, соцсети, ИИ-обходчики. */
-    anCard('Роботы', anNum(data.bots ? data.bots.total : 0),
+    /* Сколько из этого – роботы: поисковики, соцсети, ИИ-обходчики. */
+    anCard('Из них роботы', anNum(data.bots ? data.bots.total : 0),
            [data.bots ? `сегодня ${anNum(data.bots.today)}` : '',
             data.bots && data.bots.agents && data.bots.agents[0] ? `чаще всех ${data.bots.agents[0].agent}` : ''].filter(Boolean).join(' · ')),
   ].join('');
