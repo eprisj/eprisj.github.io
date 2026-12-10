@@ -905,10 +905,11 @@ document.addEventListener('beforeinput', (event) => {
     if (visibilityStatus) visibilityStatus.textContent = 'Публикация…';
     try {
       validateShape(data);
+      const body = JSON.stringify(await contentForServer(data));
       const res = await fetch(CONTENT_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
-        body: JSON.stringify(data),
+        body,
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.ok) throw new Error(result.error || `VPS вернул статус ${res.status}`);
@@ -2027,7 +2028,7 @@ async function runWorkspaceDiagnostics() {
   const checks = await Promise.all([
     (async () => {
       try {
-        const response = await diagnosticFetch(CONTENT_API);
+        const response = await diagnosticFetch(CONTENT_LOAD_URL);
         const data = await response.json().catch(() => null);
         return { label: 'Контентный API', ok: response.ok && !!data && Array.isArray(data.articles), detail: response.ok ? `${Array.isArray(data?.articles) ? data.articles.length : 0} статей` : `HTTP ${response.status}` };
       } catch (error) { return { label: 'Контентный API', ok: false, detail: getErrorMessage(error) }; }
@@ -2779,6 +2780,44 @@ async function writeContentCache(version, text) {
     await idbPut(CONTENT_CACHE_KEY, { version, savedAt: Date.now(), packed });
   } catch { /* кэш — только ускорение */ }
 }
+/* ЛЁГКАЯ ЗАГРУЗКА. Полный документ весит 15 МБ (4,6 МБ сжатым), из них
+   84 % – копии статей на семи языках, а переводы выключены (TRANSLATIONS_OFF).
+   Сервер умеет отдавать срез одного языка (?lang=EN, ~0,7 МБ сжатым): в нём
+   все записи как есть, а языковые словари урезаны до EN и localizedCollections
+   пуст. Админка работает на срезе; перед полной отправкой contentForServer
+   дочитывает с сервера всё, чего в срезе нет, иначе POST затёр бы переводы. */
+const CONTENT_LOAD_URL = IS_DAILY_ADMIN ? CONTENT_API_BASE : `${CONTENT_API_BASE}?lang=${DEFAULT_LANGUAGE}`;
+
+function isLeanContent(payload) {
+  return Boolean(payload && Array.isArray(payload.languages) && payload.translations
+    && typeof payload.translations === 'object'
+    && Object.keys(payload.translations).length < payload.languages.length);
+}
+
+async function contentForServer(payload) {
+  if (!isLeanContent(payload)) return payload;
+  const res = await fetchWithTimeout(`${CONTENT_API_BASE}?cb=${Date.now()}`, { cache: 'no-store' }, 180000);
+  if (!res.ok) throw new Error(`Не удалось дочитать языковые копии с сервера (${res.status}). Ничего не отправлено.`);
+  const full = await res.json();
+  if (!full || typeof full !== 'object' || !full.localizedCollections) {
+    throw new Error('Сервер вернул контент без языковых копий. Ничего не отправлено.');
+  }
+  const out = { ...payload };
+  delete out.languages;
+  for (const key of ['translations', 'manifest']) {
+    if (full[key] && typeof full[key] === 'object' && !Array.isArray(full[key])) {
+      out[key] = { ...full[key], ...(payload[key] && typeof payload[key] === 'object' ? payload[key] : {}) };
+    }
+  }
+  const lc = { ...full.localizedCollections };
+  for (const [lang, bucket] of Object.entries(payload.localizedCollections || {})) {
+    if (bucket && typeof bucket === 'object') lc[lang] = { ...(lc[lang] || {}), ...bucket };
+  }
+  out.localizedCollections = lc;
+  if ('translationsSource' in full && !('translationsSource' in payload)) out.translationsSource = full.translationsSource;
+  return out;
+}
+
 async function requestLiveContent() {
   if (!liveContentRequest) {
     liveContentRequest = (async () => {
@@ -2794,7 +2833,7 @@ async function requestLiveContent() {
         try { contentVersionOfLoad = version; return JSON.parse(cached.text); } catch { /* копия повреждена — качаем заново */ }
       }
       try {
-        const response = await fetchWithTimeout(CONTENT_API, { cache: 'no-store' }, 180000);
+        const response = await fetchWithTimeout(CONTENT_LOAD_URL, { cache: 'no-store' }, 180000);
         if (!response.ok) throw new Error('VPS вернул статус ' + response.status);
         const text = await response.text();
         const parsed = JSON.parse(text);
@@ -4472,10 +4511,11 @@ async function saveToGitHub() {
 /* ОДНА ОТПРАВКА КОНТЕНТА НА VPS. Вынесена, чтобы публикация могла случиться
    ДО автоперевода и, при необходимости, ещё раз после него. */
 async function postContentToVps(payload, pw) {
+  const body = JSON.stringify(await contentForServer(payload));
   const res = await fetch(CONTENT_API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
-    body: JSON.stringify(payload)
+    body
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw new Error(data.error || ('VPS вернул статус ' + res.status));
