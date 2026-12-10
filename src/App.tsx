@@ -2966,16 +2966,18 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
               />
             </div>
             <div className="text-center">
-              <div className="flex items-center justify-center gap-2 md:gap-4 font-mono text-[10px] md:text-xs text-[rgb(var(--c-accent-rgb)_/_0.6)] uppercase tracking-widest mb-6 flex-wrap">
-                <span>{article.date}</span>
-                <span className="w-1 h-1 bg-[rgb(var(--c-accent-rgb)_/_0.4)] rounded-full" />
-                <span>{authorName}</span>
-                {article.role && (
-                  <>
-                    <span className="w-1 h-1 bg-[rgb(var(--c-accent-rgb)_/_0.4)] rounded-full" />
-                    <span className="text-[var(--c-gold)]">{translateRole(article.role, currentLang)}</span>
-                  </>
+              {/* Имена отдельной строкой обычным шрифтом, дата и роль под ними
+                  мелкими капсом: одной строкой капсом два имени съедали
+                  ширину телефона, и роль падала на вторую строку одна. */}
+              <div className="mb-7 flex flex-col items-center gap-2">
+                {authorName && (
+                  <p className="text-[15px] md:text-base font-semibold leading-snug text-[var(--c-accent)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
                 )}
+                <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-[rgb(var(--c-accent-rgb)_/_0.55)]">
+                  {article.date && <span>{article.date}</span>}
+                  {article.date && article.role && <span aria-hidden="true" className="w-1 h-1 bg-[rgb(var(--c-accent-rgb)_/_0.35)] rounded-full" />}
+                  {article.role && <span className="text-[var(--c-gold)]">{translateRole(article.role, currentLang)}</span>}
+                </p>
               </div>
               <h1 className="font-display text-3xl sm:text-4xl md:text-7xl text-[var(--c-accent)] mb-8 leading-tight">
                 {article.title}
@@ -3943,10 +3945,13 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
         <p className="font-mono text-[10px] uppercase tracking-[.2em] text-[var(--c-gold)]">{review.category || 'Review'}</p>
         <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-7xl leading-tight md:leading-[.94]">{review.title}</h1>
         <p className="mt-5 font-mono text-[11px] uppercase tracking-widest opacity-60">{review.subject}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
-          {review.date && <><span>{review.date}</span><span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" /></>}
-          <span>{authorName}</span>
-          {authorRole && <><span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" /><span className="text-[var(--c-gold)]">{authorRole}</span></>}
+        <div className="mt-6 flex flex-col gap-2">
+          {authorName && <p className="text-[15px] font-semibold leading-snug text-[var(--c-accent)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
+            {review.date && <span>{review.date}</span>}
+            {review.date && authorRole && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
+            {authorRole && <span className="text-[var(--c-gold)]">{authorRole}</span>}
+          </p>
         </div>
         {review.verdict && (
           <div className="mt-10">
