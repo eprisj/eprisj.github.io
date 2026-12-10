@@ -19812,10 +19812,10 @@ async function loadAnalytics() {
   /* Только просмотры людей, и все цифры – за выбранный период: раньше
      карточки «Сегодня / 7 дней / всё время» не менялись от 7, 30 или 90. */
   const span = data.span_days || anDays;
-  const periodRows = anFillDays(days, span);
-  const prevRows = anFillDays(data.prev_by_day || [], span, span);
-  const periodHits = periodRows.reduce((n, r) => n + r.hits, 0);
-  const prevHits = prevRows.reduce((n, r) => n + r.hits, 0);
+  /* Суммируем дни, которые отдал сам сервер: он режет период по своей дате,
+     и своя нарезка по UTC теряла день. */
+  const periodHits = days.reduce((n, r) => n + (r.hits || 0), 0);
+  const prevHits = (data.prev_by_day || []).reduce((n, r) => n + (r.hits || 0), 0);
   const periodLabel = span === 7 ? 'За 7 дней' : span === 30 ? 'За 30 дней' : `За ${span} дней`;
   cards.innerHTML = [
     anCard(periodLabel, anNum(periodHits), 'просмотров',
