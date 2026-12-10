@@ -81,3 +81,19 @@ Environment=INTERVIEW_WHISPER_THREADS=1
 После `daemon-reload` и перезапуска `/interviews/health` показывает только
 готовность локального движка – редактор не видит технических ключей и не должен
 настраивать VPS сам.
+
+## Устойчивость сервиса контента (10.12.2026)
+
+10.12 сервис висел минутами: упирался в MemoryHigh, а вся машина сидела без свободного swap. Что сделано:
+
+| Что | Где | Зачем |
+|---|---|---|
+| `patch_content_memcache.py` | `/opt/deploy-webhook.js` | контент держится в памяти и перечитывается только при смене mtime/size/inode файла; версия считается один раз; ETag = версия + параметры среза, без sha1 по телу. `/content/meta` 0,003 с вместо чтения 15 МБ на каждый вызов |
+| `epris-content-watchdog.sh` + `epris-content-watchdog.timer` | `/usr/local/bin`, `/etc/systemd/system` | раз в минуту спрашивает `/content/meta`; три неудачи подряд по 10 с – `systemctl restart eprisjournal-webhook` (Restart=always лечит только падение, не зависание). Заодно прогревает кэш `?lang=EN` и `?lang=EN&lite=1` |
+| кэш `epris_content` | `/etc/nginx/conf.d/eprisjournal-api.conf` | GET `/content?lang=XX` идут через `@epris_content_read`: 15 с свежести, `proxy_cache_use_stale` на ошибку/таймаут 12 с/5xx. Читатели получают последнюю удачную копию, пока сервис не отвечает. `no-cache` (админка) – мимо кэша, POST и `/content/meta` не кэшируются. Заголовок `X-Content-Cache` |
+| лимиты | drop-in `eprisjournal-webhook` | MemoryHigh 1G, MemoryMax 1.5G (было 700M/1G) |
+| `/swapfile2` 2G | `/etc/fstab` | swap 4G вместо 2G, первый был занят целиком |
+
+Проверено: ответы `/content`, `?lang=EN/RU`, `&lite=1` байт в байт как до патча; при замороженном процессе (`systemctl kill -s STOP`) `?lang=EN` отдаётся из кэша за 0,1 с.
+
+Откат: `/opt/deploy-webhook.js.bak-memcache-*`, `eprisjournal-api.conf.bak-stale-*`, `systemctl disable --now epris-content-watchdog.timer`, `swapoff /swapfile2` и строка в fstab.
