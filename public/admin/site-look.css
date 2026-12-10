@@ -1899,3 +1899,11 @@ html body #tab-forms .forms-response { border-radius: 0 !important; border-left:
 html body #formsEditor > .forms-pane { margin-top: 0 !important; padding-top: 0 !important; }
 html body #formsEditor .forms-tabs { margin-bottom: 0 !important; }
 html body #formsEditor .forms-export { margin: 0 0 4px !important; }
+/* 3.59 анкета: одна линия над вкладками, заголовок не обрезается */
+html body #formsEditor .forms-top { border-bottom: 0 !important; padding-bottom: 4px !important; }
+html body #formsEditor .forms-tabs { overflow: visible !important; border-right: 0 !important; }
+@media (max-width: 860px) {
+  html body #tab-forms.has-form-open :is(.card, .panel, .tab-panel-inner, .forms-layout, .forms-editor) { padding-top: 0 !important; margin-top: 0 !important; }
+  html body #formsEditor .forms-top-title { font-size: 20px !important; text-overflow: ellipsis; }
+}
+html body #formsEditor textarea.forms-top-title { resize: none; overflow: hidden; display: block; field-sizing: content; }

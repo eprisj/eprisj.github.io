@@ -17558,7 +17558,7 @@ function renderFormEditor() {
   host.innerHTML = `
     <div class="forms-top">
       <button type="button" class="forms-back" data-forms-back>← Анкеты</button>
-      <input id="formTitle" class="forms-top-title" type="text" value="${escapeHtml(form.title)}" placeholder="Название анкеты" aria-label="Название">
+      <textarea id="formTitle" class="forms-top-title" rows="1" placeholder="Название анкеты" aria-label="Название">${escapeHtml(form.title)}</textarea>
       <div class="forms-top-row">
         <label class="forms-top-status"><span class="sr-only">Статус</span><select id="formStatus">
           <option value="draft"${form.status === 'draft' ? ' selected' : ''}>Черновик</option>
@@ -17581,7 +17581,6 @@ function renderFormEditor() {
       ${formsResponses.length ? `<div class="forms-export">
         <button class="btn btn-sm" type="button" id="formExportDoc">Word</button>
         <button class="btn btn-sm" type="button" id="formExportPdf">PDF</button>
-        <button class="btn btn-sm" type="button" id="formExportCsv">CSV</button>
         <button class="btn btn-sm" type="button" id="formExportZip">Фото</button>
       </div>` : ''}
       ${renderFormResponses(form, formsResponses)}
@@ -17646,6 +17645,8 @@ function renderFormEditor() {
     </div>
   `;
   /* Телефон: анкета открывается вместо списка, «← Анкеты» возвращает к нему. */
+  // Название переносится по строкам, но остаётся одной строкой текста.
+  host.querySelector('#formTitle')?.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
   host.querySelector('[data-forms-back]')?.addEventListener('click', () => {
     if (formsDirty && !window.confirm('Закрыть анкету без сохранения?')) return;
     formsDraft = null;
@@ -17850,16 +17851,22 @@ function renderFormResponses(form, responses) {
     const photos = formResponseFiles(response).filter((file) => String(file.type || '').startsWith('image/')).length;
     const when = new Date(response.submittedAt);
     const meta = [
-      when.toLocaleString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-      `${answered} из ${questions.length} вопросов`,
+      when.toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+      `${answered} из ${questions.length}`,
       photos ? `${photos} фото` : '',
     ].filter(Boolean).join(' · ');
+    /* Подпись ответа – имя человека: первый короткий ответ анкеты
+       (обычно «Имя»), а не «Ответ 7». */
+    const nameField = questions.find((field) => field.type === 'short-text');
+    const nameValue = nameField ? String(response.answers?.[nameField.id] || '').trim() : '';
+    const title = response.inviteLabel || (nameValue && nameValue.length <= 60 ? nameValue : `Ответ ${number}`);
+    const hasFiles = formResponseFiles(response).length > 0;
 
     return `
     <article class="forms-response">
       <header class="forms-response-head">
         <div>
-          <p class="forms-response-name">${escapeHtml(response.inviteLabel || `Ответ ${number}`)}</p>
+          <p class="forms-response-name">${escapeHtml(title)}</p>
           <p class="forms-response-when">${escapeHtml(meta)}</p>
         </div>
         <div class="forms-response-tools">
@@ -17870,7 +17877,7 @@ function renderFormResponses(form, responses) {
               : `<button class="btn btn-sm btn-primary" type="button" data-response-article="${escapeHtml(response.id)}" title="Собрать черновик статьи из этого ответа и перенести фото">✦ В статью</button>`;
           })()}
           <button class="btn btn-sm" type="button" data-response-doc="${escapeHtml(response.id)}" title="Скачать этот ответ в Word">Word</button>
-          <button class="btn btn-sm" type="button" data-response-zip="${escapeHtml(response.id)}" title="Скачать файлы этого ответа архивом">Файлы</button>
+          ${hasFiles ? `<button class="btn btn-sm" type="button" data-response-zip="${escapeHtml(response.id)}" title="Скачать файлы этого ответа архивом">Файлы</button>` : ''}
           <button class="btn btn-sm btn-danger" type="button" data-response-delete="${escapeHtml(response.id)}">Удалить</button>
         </div>
       </header>
@@ -17881,7 +17888,7 @@ function renderFormResponses(form, responses) {
           }
           const value = response.answers?.[field.id];
           const empty = Array.isArray(value) ? !value.length : (value === undefined || value === null || String(value).trim() === '');
-          if (empty && field.type !== 'files') return '';
+          if (empty) return '';
           return `<div class="forms-qa">
             <p class="forms-q">${escapeHtml(field.label || field.id)}</p>
             ${renderFormResponseAnswer(field, value)}
