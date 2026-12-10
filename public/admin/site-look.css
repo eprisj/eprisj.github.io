@@ -1983,3 +1983,8 @@ html body #apiKeysCard .api-key-row { display: flex; align-items: center; gap: 1
 html body #apiKeysCard .api-key-main { flex: 1; display: grid; gap: 2px; min-width: 0; }
 html body #apiKeysCard .api-key-main strong { font: 500 14px/1.4 var(--font-body); }
 html body #apiKeysCard .api-key-main span, html body #apiKeysCard .api-key-note { font: 400 12px/1.4 var(--font-body); color: rgba(17,17,17,.55); margin: 8px 0 0; }
+html body #apiKeysCard #apiKeyName { text-align: left !important; }
+@media (max-width: 860px) {
+  html body #apiKeysCard #apiKeyForm { display: grid !important; grid-template-columns: 1fr; gap: 10px !important; }
+  html body #apiKeysCard #apiKeyForm > * { width: 100% !important; max-width: none !important; }
+}
