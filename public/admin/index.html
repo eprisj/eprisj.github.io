@@ -17,7 +17,7 @@
          Cousine for headings, Nunito for text (since 09.11.2026). -->
     <link rel="stylesheet" href="./styles.css?v=7.24" />
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
-    <link rel="stylesheet" href="./site-look.css?v=3.60" />
+    <link rel="stylesheet" href="./site-look.css?v=3.61" />
     <script>
       /* Админка всегда светлая, как сайт. */
       try { localStorage.removeItem('epris_theme'); } catch (e) {}
@@ -1220,8 +1220,8 @@
                   </div>
                   <div class="order-bar-right">
                     <span class="order-count" id="orderCount">–</span>
-                    <button class="btn btn-sm" id="orderApplyBtn" type="button" title="Записать порядок в JSON, не отправляя на сервер">Записать в JSON</button>
-                    <button class="btn btn-sm btn-primary" id="orderSaveBtn" type="button" title="Записать и сразу опубликовать на VPS">Сохранить</button>
+                    <button class="btn btn-sm" id="orderApplyBtn" type="button" hidden title="Записать порядок в JSON, не отправляя на сервер">Записать в JSON</button>
+                    <button class="btn btn-sm btn-primary" id="orderSaveBtn" type="button" title="Сохранить порядок на сайте">Сохранить</button>
                   </div>
                 </div>
                 <div class="order-filters">
@@ -1601,7 +1601,7 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.28" type="module"></script>
+    <script src="./app.js?v=7.29" type="module"></script>
     <script>
       // Tab switching + page title update
       document.addEventListener('DOMContentLoaded', function () {

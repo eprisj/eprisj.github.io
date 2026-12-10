@@ -1958,3 +1958,17 @@ html body #tab-settings .settings-toggle strong { font: 400 14px/1.4 var(--font-
 html body #tab-settings .settings-note { display: none !important; }
 html body #tab-content .toolbar-buttons { margin-top: 0 !important; }
 html body #accessAuth .auth-pill { flex-direction: row !important; }
+
+/* 3.61 Статистика: только просмотры людей, график цветом текста */
+html body #anWho, html body #orderApplyBtn { display: none !important; }
+html body #tab-analytics .an-area { overflow: hidden; }
+html body #tab-analytics .an-area-svg { display: block; width: 100%; height: auto; }
+html body #tab-analytics .an-line--ink { fill: none; stroke: #111; stroke-width: 1.5; stroke-linejoin: round; }
+html body #tab-analytics .an-fill-ink { fill: #111; opacity: .05; }
+html body #tab-analytics .an-cross-dot--ink { fill: #111; }
+html body #tab-analytics .an-cross { stroke: rgba(17,17,17,.25); stroke-width: 1; }
+html body #tab-analytics .an-grid-line { stroke: rgba(17,17,17,.08); stroke-width: 1; }
+html body #tab-analytics .an-axis { font: 400 11px var(--font-body); fill: rgba(17,17,17,.5); }
+html body #tab-analytics .an-legend-row { display: none !important; }
+html body #tab-analytics :is(.an-dev-track i, .an-row-track i) { background: #111 !important; }
+html body #tab-analytics :is(.an-dev-track, .an-row-track) { background: rgba(17,17,17,.06) !important; }

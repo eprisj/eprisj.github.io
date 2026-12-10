@@ -10647,7 +10647,7 @@ const _origUpdateEditorState = updateEditorState;
   const statusEl = el('manifestStatus');
   if (applyBtn) applyBtn.addEventListener('click', async () => {
     const data = (typeof parseEditorJsonSafe === 'function') ? parseEditorJsonSafe() : null;
-    if (!data) { showToast('error', 'Загрузите JSON перед сохранением.'); return; }
+    if (!data) { showToast('error', 'Контент ещё не загружен.'); return; }
 
     const title = (el('manifestTitle') ? el('manifestTitle').value : '').trim();
     const body = sanitizeManifestHtml(editorEl() ? editorEl().innerHTML : '').trim();
@@ -16847,7 +16847,7 @@ function safeHttpUrl(value) {
      the line a reader sees and is nobody else's to rewrite. */
   function apply() {
     const data = parseEditorJsonSafe();
-    if (!data) { showToast('error', 'JSON не разобран — загрузите контент.'); return false; }
+    if (!data) { showToast('error', 'Контент ещё не загружен.'); return false; }
     data.homepage = data.homepage || {};
     data.homepage.articleOrder = {
       mode: settings.mode,
@@ -16899,7 +16899,7 @@ function safeHttpUrl(value) {
      staged looks exactly like a delete that happened, right up until the next
      reload brings the draft back. */
   function applyAndTell() {
-    if (apply()) showToast('success', 'Порядок записан в JSON. Нажмите «Сохранить», чтобы отправить на VPS.');
+    if (apply()) showToast('success', 'Порядок применён. Нажмите «Сохранить».');
   }
 
   async function saveToVps() {
@@ -17128,7 +17128,7 @@ function safeHttpUrl(value) {
 
   function applyHomeControls() {
     const data = parseEditorJsonSafe();
-    if (!data) { showToast('error', 'JSON не разобран — загрузите контент.'); return; }
+    if (!data) { showToast('error', 'Контент ещё не загружен.'); return; }
     data.homepage = data.homepage || {};
     data.homepage.articles = data.homepage.articles || {};
     const limit = Number(homeLimit.value);
@@ -19359,7 +19359,7 @@ let anDays = 90;
 // Daily просто прибавляется к журналу: статистика всегда общая.
 let anSite = 'all';
 /* human — читатели (по умолчанию), bot — роботы, all — все записи. */
-let anWho = 'all';
+let anWho = 'human'; /* только люди: роботы раздували счёт в разы */
 
 const anNum = (n) => (n || 0).toLocaleString('ru-RU');
 /* Секунды читаются плохо: 515 с это «8 мин 35 с». */
@@ -19472,71 +19472,48 @@ function anTip(host) {
   };
 }
 
-/* Динамика: просмотры и посетители за период, пунктиром — просмотры за
-   прошлый период той же длины, день в день. Перекрестие находит день по X. */
-function anArea(host, rows, prevRows) {
+/* Динамика: просмотры по дням. Холст в реальных пикселях блока (подписи
+   осей не сжимаются вместе с графиком), одна линия цвета текста, без
+   сглаживания и без «прошлого периода», который до начала подсчёта
+   лежал пунктиром на нуле. Перекрестие находит день по X. */
+function anArea(host, rows) {
   if (!rows.some(r => r.hits)) { host.innerHTML = '<p class="an-empty">Пока нет данных.</p>'; return; }
-  const W = 1000, H = 280, padL = 44, padR = 14, padT = 16, padB = 30;
-  const prev = prevRows && prevRows.length === rows.length ? prevRows : null;
-  /* Линия — среднее за несколько дней (иначе график рвётся на выходных), точные
-     числа за день остаются в подсказке. */
-  const win = rows.length >= 21 ? 7 : 3;
-  const smooth = (list) => list.map((r, i) => {
-    const part = list.slice(Math.max(0, i - win + 1), i + 1);
-    return { hits: part.reduce((n, q) => n + q.hits, 0) / part.length, unique: part.reduce((n, q) => n + q.unique, 0) / part.length };
-  });
-  const sm = smooth(rows);
-  const smPrev = prev ? smooth(prev) : null;
-  const scale = anScale(Math.max(4, ...sm.map(r => r.hits), ...(smPrev ? smPrev.map(r => r.hits) : [])));
+  const W = Math.max(300, Math.round(host.clientWidth || 800));
+  const H = W < 600 ? 200 : 260;
+  const padL = 40, padR = 8, padT = 12, padB = 28;
+  const scale = anScale(Math.max(4, ...rows.map(r => r.hits)));
   const nice = scale.top;
   const x = (i) => padL + (rows.length === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (rows.length - 1));
   const y = (v) => H - padB - (v / nice) * (H - padT - padB);
-  const pts = (list, key) => list.map((r, i) => `${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ');
-  const ticks = scale.ticks.map(v => {
-    return `<line class="an-grid-line" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>
-      <text class="an-axis" x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${anNum(v)}</text>`;
-  }).join('');
-  const dateTicks = anDateTicks(rows.length);
-  const labels = rows.map((r, i) => dateTicks.has(i)
-    ? `<text class="an-axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${r.date.slice(8)}.${r.date.slice(5, 7)}</text>` : '').join('');
-  const area = `${x(0)},${H - padB} ${pts(sm, 'hits')} ${x(rows.length - 1)},${H - padB}`;
-  host.innerHTML = `<div class="an-legend-row">
-      <span><i class="an-key" style="--k:var(--an-s1)"></i>просмотры</span>
-      <span class="an-key-note">среднее за ${win} дн.</span>
-      ${prev ? '<span><i class="an-key is-dashed" style="--k:var(--an-s1)"></i>просмотры, прошлый период</span>' : ''}
-    </div>
-    <svg viewBox="0 0 ${W} ${H}" class="an-area-svg" preserveAspectRatio="none" role="img"
-      aria-label="Просмотры по дням">
+  const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(r.hits).toFixed(1)}`).join(' ');
+  const ticks = scale.ticks.map(v => `<line class="an-grid-line" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>
+      <text class="an-axis" x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${anNum(v)}</text>`).join('');
+  const every = Math.max(1, Math.ceil(rows.length / (W < 600 ? 4 : 8)));
+  const labels = rows.map((r, i) => (i % every === 0)
+    ? `<text class="an-axis" x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : 'middle'}">${Number(r.date.slice(8))}.${r.date.slice(5, 7)}</text>` : '').join('');
+  const area = `${x(0)},${H - padB} ${pts} ${x(rows.length - 1)},${H - padB}`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="an-area-svg" role="img" aria-label="Просмотры по дням">
       ${ticks}
-      <polygon points="${area}" class="an-fill-s1"/>
-      ${prev ? `<polyline points="${pts(smPrev, 'hits')}" class="an-line an-line--prev"/>` : ''}
-      <polyline points="${pts(sm, 'hits')}" class="an-line an-line--s1"/>
+      <polygon points="${area}" class="an-fill-ink"/>
+      <polyline points="${pts}" class="an-line an-line--ink"/>
       ${labels}
       <line class="an-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" visibility="hidden"/>
-      <circle class="an-cross-dot an-cross-dot--s1" r="5" visibility="hidden"/>
-      <circle class="an-cross-dot an-cross-dot--s2" r="5" visibility="hidden"/>
+      <circle class="an-cross-dot an-cross-dot--ink" r="4" visibility="hidden"/>
       <rect class="an-hitbox" x="${padL}" y="0" width="${W - padL - padR}" height="${H}" fill="transparent" tabindex="0"/>
     </svg>`;
   const svg = host.querySelector('svg');
   const cross = svg.querySelector('.an-cross');
-  const d1 = svg.querySelector('.an-cross-dot--s1'), d2 = svg.querySelector('.an-cross-dot--s2');
+  const dot = svg.querySelector('.an-cross-dot');
   const tip = anTip(host);
   let current = -1;
   const show = (i) => {
     current = i;
     const r = rows[i];
     cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
-    d1.setAttribute('cx', x(i)); d1.setAttribute('cy', y(sm[i].hits)); d1.setAttribute('visibility', 'visible');
-
-    const box = svg.getBoundingClientRect(), hb = host.getBoundingClientRect();
-    const items = [
-      { color: 'var(--an-s1)', value: anNum(r.hits), label: 'просмотров' },
-    ];
-    if (prev) items.push({ color: 'var(--an-s1)', dashed: true, value: anNum(prev[i].hits), label: 'просмотров ' + anDateLabel(prev[i].date) });
-    tip.show(box.left - hb.left + x(i) / W * box.width, box.top - hb.top + y(sm[i].hits) / H * box.height,
-      anDateLabel(r.date), items);
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(r.hits)); dot.setAttribute('visibility', 'visible');
+    tip.show(x(i), y(r.hits), anDateLabel(r.date), [{ color: '#111', value: anNum(r.hits), label: 'просмотров' }]);
   };
-  const hide = () => { current = -1; tip.hide(); [cross, d1, d2].forEach(el => el.setAttribute('visibility', 'hidden')); };
+  const hide = () => { current = -1; tip.hide(); [cross, dot].forEach(el => el.setAttribute('visibility', 'hidden')); };
   const hit = svg.querySelector('.an-hitbox');
   hit.addEventListener('pointermove', (e) => {
     const box = svg.getBoundingClientRect();
@@ -19691,6 +19668,32 @@ function anBars(host, rows) {
     </div>`).join('');
 }
 
+/* Источники: сервер отдаёт сырой хост (l.instagram.com, m.facebook.com,
+   android-app://…), а прямые заходы – по-украински. Склеиваем в одно имя
+   на сервис, свои сайты и локальные адреса не считаем источником. */
+const AN_REF_NAMES = [
+  [/instagram/, 'Instagram'], [/facebook|fb\.com/, 'Facebook'], [/threads/, 'Threads'],
+  [/linkedin|lnkd/, 'LinkedIn'], [/t\.me|telegram/, 'Telegram'], [/googlequicksearchbox|google\./, 'Google'],
+  [/bing\./, 'Bing'], [/yandex|ya\.ru/, 'Яндекс'], [/duckduckgo/, 'DuckDuckGo'], [/vk\.(com|ru)/, 'ВКонтакте'],
+  [/chatgpt|openai/, 'ChatGPT'], [/perplexity/, 'Perplexity'], [/x\.com|twitter|t\.co$/, 'X'],
+  [/pinterest/, 'Pinterest'], [/youtube/, 'YouTube'], [/whatsapp/, 'WhatsApp'],
+];
+function anReferrers(rows) {
+  const sum = new Map();
+  for (const r of rows) {
+    const raw = String(r.source || '').trim().toLowerCase();
+    if (!raw || /localhost|127\.0\.0\.1|eprisjournal\.com/.test(raw)) continue;
+    let name;
+    if (/прям|direct|пряні|прямі/.test(raw)) name = 'Напрямую';
+    else {
+      const hit = AN_REF_NAMES.find(([re]) => re.test(raw));
+      name = hit ? hit[1] : raw.replace(/^android-app:\/\//, '').replace(/^(www|m|l|lm)\./, '').replace(/\/$/, '');
+    }
+    sum.set(name, (sum.get(name) || 0) + (r.hits || 0));
+  }
+  return [...sum].map(([name, hits]) => ({ name, hits })).sort((a, b) => b.hits - a.hits);
+}
+
 function anList(host, rows, emptyText) {
   if (!rows.length) { host.innerHTML = `<p class="an-empty">${emptyText}</p>`; return; }
   const max = Math.max(1, ...rows.map(r => r.hits));
@@ -19805,18 +19808,20 @@ async function loadAnalytics() {
 
   const s = data.summary;
   const days = data.by_day_30d || [];
-  const sparkHits = days.map(d => d.hits);
 
-  /* Только просмотры: посетители, визиты и роботы убраны по решению редакции. */
+  /* Только просмотры людей, и все цифры – за выбранный период: раньше
+     карточки «Сегодня / 7 дней / всё время» не менялись от 7, 30 или 90. */
+  const span = data.span_days || anDays;
+  const periodRows = anFillDays(days, span);
+  const prevRows = anFillDays(data.prev_by_day || [], span, span);
+  const periodHits = periodRows.reduce((n, r) => n + r.hits, 0);
+  const prevHits = prevRows.reduce((n, r) => n + r.hits, 0);
+  const periodLabel = span === 7 ? 'За 7 дней' : span === 30 ? 'За 30 дней' : `За ${span} дней`;
   cards.innerHTML = [
-    anCard('Сегодня', anNum(s.today.hits), 'просмотров',
-           anDelta(s.today.hits, s.prev_day.hits), anSpark(sparkHits.slice(-14))),
-    anCard('За 7 дней', anNum(s.d7.hits), 'просмотров',
-           anDelta(s.d7.hits, s.prev_7d.hits), anSpark(sparkHits.slice(-14))),
-    anCard('За всё время', anNum(s.all.hits), 'просмотров'),
-    anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–',
-           'на страницу',
-           data.engagement && data.engagement.reads ? anDelta(data.engagement.avg_sec, data.engagement.prev_avg_sec) : null),
+    anCard(periodLabel, anNum(periodHits), 'просмотров', prevHits ? anDelta(periodHits, prevHits) : null),
+    anCard('В день', anNum(Math.round(periodHits / Math.max(1, span))), 'в среднем'),
+    anCard('Сегодня', anNum(s.today.hits), 'просмотров', anDelta(s.today.hits, s.prev_day.hits)),
+    anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–', 'на страницу'),
     anCard('Глубина', data.engagement && data.engagement.reads ? data.engagement.avg_depth + '%' : '–',
            data.engagement && data.engagement.reads ? `до конца ${data.engagement.finished_pct}%` : ''),
   ].join('');
@@ -19845,7 +19850,7 @@ async function loadAnalytics() {
   let lead = 0;
   while (lead < filled.length - 14 && !filled[lead].hits) lead++;
   if (lead) { filled = filled.slice(lead); filledPrev = filledPrev.slice(lead); }
-  anArea(byId('anArea'), filled, (data.prev_by_day || []).length && filledPrev.some(r => r.hits) ? filledPrev : null);
+  anArea(byId('anArea'), filled);
   const sitesBox = byId('anSitesBox');
   if (sitesBox) {
     sitesBox.hidden = true;
@@ -19867,8 +19872,7 @@ async function loadAnalytics() {
   }
   anBars(byId('anChartHours'), hours);
 
-  anList(byId('anRefs'), (data.referrers_30d || []).map(r => ({ name: r.source, hits: r.hits })),
-         'Пока никто не приходил по ссылкам.');
+  anList(byId('anRefs'), anReferrers(data.referrers_30d || []), 'Пока никто не приходил по ссылкам.');
   anList(byId('anEntries'), (data.entry_pages || []).map(r => ({ name: r.path, hits: r.hits })),
          'Пока нет данных.');
   /* Код языка сам по себе нечитаем: показываем название. */
