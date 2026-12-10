@@ -6246,7 +6246,7 @@ function openEntryWizard() {
     .forEach((id) => { const field = wizardEl(id); if (field) field.value = ''; });
   renderWizardCover('');
   const statusEl = wizardEl('entryWizardStatus');
-  if (statusEl) statusEl.textContent = 'Запись создаётся черновиком: на сайте её не будет, пока не опубликуете.';
+  if (statusEl) statusEl.textContent = '';
   modal.hidden = false;
   setTimeout(() => wizardEl('creatorTitle')?.focus(), 0);
 }
@@ -6316,6 +6316,11 @@ function bindEntryWizard() {
   if (!modal) return;
   wizardEl('entryWizardClose')?.addEventListener('click', closeEntryWizard);
   wizardEl('entryWizardCreate')?.addEventListener('click', createFromWizard);
+  // Enter в заголовке создаёт черновик, Esc закрывает: окно на одно действие.
+  wizardEl('creatorTitle')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); createFromWizard(); }
+  });
+  modal.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeEntryWizard(); });
   modal.addEventListener('click', (event) => { if (event.target === modal) closeEntryWizard(); });
   wizardEl('entryWizardTypes')?.addEventListener('click', (event) => {
     const button = event.target.closest('.entry-type');

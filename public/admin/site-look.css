@@ -1988,3 +1988,35 @@ html body #apiKeysCard #apiKeyName { text-align: left !important; }
   html body #apiKeysCard #apiKeyForm { display: grid !important; grid-template-columns: 1fr; gap: 10px !important; }
   html body #apiKeysCard #apiKeyForm > * { width: 100% !important; max-width: none !important; }
 }
+
+/* 3.64 «Новая статья»: окно на одно действие – заголовок, тип, рубрика,
+   автор. Обложка и анонс правятся уже в самой статье. */
+html body #entryWizard { background: rgba(17,17,17,.35) !important; backdrop-filter: none !important; }
+html body #entryWizard .entry-wizard-dialog { width: min(640px, calc(100vw - 32px)) !important; max-height: calc(100dvh - 48px); overflow: auto; padding: 28px 32px 24px !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 24px 60px rgba(0,0,0,.18) !important; background: #fff !important; }
+html body #entryWizard .entry-wizard-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 18px !important; padding: 0 !important; border: 0 !important; }
+html body #entryWizard .entry-wizard-head .homepage-admin-kicker { display: none !important; }
+html body #entryWizard #entryWizardTitle { margin: 0 !important; font: 400 22px/1.2 var(--font-display) !important; }
+html body #entryWizard .homepage-card-editor-close { border: 0 !important; background: none !important; width: 40px; height: 40px; font-size: 22px !important; color: #111; border-radius: 0 !important; }
+html body #entryWizard .entry-wizard-types { display: flex !important; gap: 18px !important; grid-template-columns: none !important; margin: 0 0 20px !important; border-bottom: 1px solid rgba(17,17,17,.12); }
+html body #entryWizard .entry-type { background: none !important; border: 0 !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; padding: 8px 0 !important; margin-bottom: -1px; min-height: 0 !important; box-shadow: none !important; color: rgba(17,17,17,.5) !important; }
+html body #entryWizard .entry-type strong { font: 400 14px/1 var(--font-body) !important; color: inherit !important; }
+html body #entryWizard .entry-type small { display: none !important; }
+html body #entryWizard .entry-type.is-active { color: #111 !important; border-bottom-color: #111 !important; }
+html body #entryWizard .entry-wizard-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 16px !important; }
+html body #entryWizard .entry-wizard-wide { grid-column: 1 / -1; }
+html body #entryWizard .homepage-field > span { font: 400 12px/1.4 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(17,17,17,.55) !important; }
+html body #entryWizard .homepage-field:has(#creatorTitle) > span { display: none !important; }
+html body #entryWizard :is(input, textarea) { border: 0 !important; border-bottom: 1px solid rgba(17,17,17,.2) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; padding: 8px 0 !important; font: 400 15px/1.4 var(--font-body) !important; }
+html body #entryWizard #creatorTitle { font: 400 26px/1.25 var(--font-display) !important; padding: 6px 0 10px !important; border-bottom-color: #111 !important; }
+html body #entryWizard :is(input, textarea):focus { outline: none !important; border-bottom-color: #111 !important; }
+html body #entryWizard .homepage-field:has(#creatorExcerpt), html body #entryWizard .entry-wizard-cover { display: none !important; }
+html body #entryWizard .entry-wizard-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px !important; padding: 0 !important; border: 0 !important; }
+html body #entryWizard #entryWizardStatus { font: 400 13px/1.4 var(--font-body) !important; color: #b3261e !important; }
+html body #entryWizard #entryWizardStatus:empty { visibility: hidden; }
+@media (max-width: 600px) {
+  html body #entryWizard .entry-wizard-dialog { padding: 20px !important; }
+  html body #entryWizard .entry-wizard-grid { grid-template-columns: 1fr; }
+  html body #entryWizard .entry-wizard-types { overflow-x: auto; }
+  html body #entryWizard #entryWizardCreate { width: 100%; }
+}
+html body #entryWizard .entry-wizard-dialog { height: auto !important; min-height: 0 !important; align-self: center !important; margin: auto !important; }
