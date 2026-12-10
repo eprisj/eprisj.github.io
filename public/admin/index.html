@@ -1677,8 +1677,9 @@
         var IS_DAILY = document.documentElement.classList.contains('is-daily-admin');
         var DAILY_HIDDEN = ["reviews-shortcut", "issues", "homepage", "visibility", "studio", "transcripts", "radio", "podcasts", "translations", "polls", "forms", "crm", "appaccess", "passports", "showcase", "brandbook", "design", "appearance", "monitor", "analytics", "settings"];
         if (IS_DAILY) DEFAULT_TAB = 'content';
-        /* «Обзор» убран: сводка дублировала Публикации и Выпуски. */
-        var REMOVED_TABS = ['dashboard'];
+        /* «Обзор» убран: сводка дублировала Публикации и Выпуски.
+           «Выпуски» убраны: номера журнала заводятся не из админки. */
+        var REMOVED_TABS = ['dashboard', 'issues'];
         function hiddenHere(tab) { return REMOVED_TABS.indexOf(tab) !== -1 || (IS_DAILY && DAILY_HIDDEN.indexOf(tab) !== -1); }
         document.querySelectorAll('.tab-btn[data-tab]').forEach(function (b) {
           if (!hiddenHere(b.dataset.tab)) return;
