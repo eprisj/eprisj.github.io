@@ -80,3 +80,4 @@ html body #tab-analytics .an-row:nth-child(n+5) .an-row-track i { animation-dela
 @media (prefers-reduced-motion: reduce) {
   html body #tab-analytics :is(.an-sm-line, .an-sm-fill, .an-sm-last, .an-sm-last-halo, .an-sm-last-label, .an-dev-track i, .an-row-track i) { animation: none !important; }
 }
+html body #tab-analytics .an-sm-last-label { display: none !important; }
