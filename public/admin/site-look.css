@@ -1972,3 +1972,14 @@ html body #tab-analytics .an-axis { font: 400 11px var(--font-body); fill: rgba(
 html body #tab-analytics .an-legend-row { display: none !important; }
 html body #tab-analytics :is(.an-dev-track i, .an-row-track i) { background: #111 !important; }
 html body #tab-analytics :is(.an-dev-track, .an-row-track) { background: rgba(17,17,17,.06) !important; }
+
+/* 3.62 Ключи API */
+html body #apiKeysCard { margin-top: 28px !important; }
+html body #apiKeysCard .api-key-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; padding: 12px 0; border-top: 1px solid rgba(17,17,17,.12); border-bottom: 1px solid rgba(17,17,17,.12); }
+html body #apiKeysCard .api-key-new[hidden] { display: none; }
+html body #apiKeysCard .api-key-new code { flex: 1 1 100%; font: 400 13px/1.5 var(--font-display); word-break: break-all; user-select: all; }
+html body #apiKeysCard .api-key-new p { margin: 0; font: 400 12px/1.4 var(--font-body); color: rgba(17,17,17,.55); }
+html body #apiKeysCard .api-key-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(17,17,17,.1); }
+html body #apiKeysCard .api-key-main { flex: 1; display: grid; gap: 2px; min-width: 0; }
+html body #apiKeysCard .api-key-main strong { font: 500 14px/1.4 var(--font-body); }
+html body #apiKeysCard .api-key-main span, html body #apiKeysCard .api-key-note { font: 400 12px/1.4 var(--font-body); color: rgba(17,17,17,.55); margin: 8px 0 0; }

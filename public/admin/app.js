@@ -11238,7 +11238,7 @@ const _origUpdateEditorState = updateEditorState;
     if (event.target.closest('#authRefreshBtn')) loadAuth();
   });
 
-  function renderAccessTab() { bind(); loadAuth(); return load(); }
+  function renderAccessTab() { bind(); loadAuth(); window._loadApiKeys?.(); return load(); }
   window._renderAppAccessTab = renderAccessTab;
 
   // The sidebar badge counts waiting requests, so a chief editor sees them
@@ -11249,6 +11249,99 @@ const _origUpdateEditorState = updateEditorState;
   };
   setTimeout(refreshBadge, 4000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshBadge(); });
+})();
+
+// ═══════════════════════════════════════════════════════════
+// Ключи API: доступ для скриптов и ассистентов (Claude), которые не входят
+// через Apple. Выпускает и отзывает только пароль администратора; ключ
+// показывается один раз, на сервере хранится лишь его хеш. Ключ работает
+// с правами своей роли через https://api.eprisjournal.com/notebook/.
+// ═══════════════════════════════════════════════════════════
+(function () {
+  const API = 'https://api.eprisjournal.com/notebook/admin/keys';
+  const ROLE = { editor: 'Редактор', admin: 'Главный редактор' };
+  const ERRORS = {
+    name_required: 'Назовите ключ.', invalid_role: 'Неизвестные права.', too_many_keys: 'Слишком много ключей. Отзовите ненужные.',
+    key_not_found: 'Ключ уже удалён.', unauthorized: 'Сервер не принял пароль администратора.', not_found: 'Сервер ещё не умеет ключи.',
+    too_many_attempts: 'Слишком много неверных попыток. Подождите 15 минут.',
+  };
+  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const when = (iso) => iso ? new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  let keys = [];
+  let bound = false;
+
+  async function api(method, path, body) {
+    const res = await fetch(API + path, {
+      method,
+      headers: { 'X-Admin-Password': getAdminPassword(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined, cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(ERRORS[data.error] || data.error || ('Ошибка ' + res.status));
+    return data;
+  }
+
+  function render(note) {
+    const list = document.getElementById('apiKeyList');
+    if (!list) return;
+    const live = keys.filter((k) => !k.revokedAt);
+    list.innerHTML = note ? `<p class="api-key-note">${esc(note)}</p>` : live.length ? live.map((k) => `
+      <div class="api-key-row">
+        <div class="api-key-main"><strong>${esc(k.name)}</strong>
+          <span>${ROLE[k.role] || k.role} · …${esc(k.hint)} · ${k.lastUsedAt ? 'работал ' + when(k.lastUsedAt) : 'ещё не использован'}</span></div>
+        <button class="btn btn-sm" type="button" data-key-revoke="${esc(k.id)}">Отозвать</button>
+      </div>`).join('') : '<p class="api-key-note">Ключей нет.</p>';
+  }
+
+  async function load() {
+    bind();
+    try { keys = (await api('GET', '')).keys || []; render(); }
+    catch (err) { render(err.message); }
+  }
+
+  function bind() {
+    if (bound) return;
+    const form = document.getElementById('apiKeyForm');
+    if (!form) return;
+    bound = true;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = document.getElementById('apiKeyName').value.trim();
+      const role = document.getElementById('apiKeyRole').value;
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        const made = await api('POST', '', { name, role });
+        document.getElementById('apiKeyName').value = '';
+        const box = document.getElementById('apiKeyNew');
+        box.hidden = false;
+        box.querySelector('code').textContent = made.key;
+        keys = [made.apiKey, ...keys];
+        render();
+      } catch (err) { showToast('error', err.message); }
+      finally { btn.disabled = false; }
+    });
+    document.getElementById('apiKeyCopy')?.addEventListener('click', async () => {
+      const code = document.querySelector('#apiKeyNew code')?.textContent || '';
+      try { await navigator.clipboard.writeText(code); showToast('success', 'Ключ скопирован.'); }
+      catch { showToast('error', 'Не удалось скопировать: выделите ключ вручную.'); }
+    });
+    document.getElementById('apiKeyHide')?.addEventListener('click', () => {
+      const box = document.getElementById('apiKeyNew');
+      box.hidden = true; box.querySelector('code').textContent = '';
+    });
+    document.getElementById('apiKeyList')?.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-key-revoke]');
+      if (!btn) return;
+      const k = keys.find((x) => x.id === btn.dataset.keyRevoke);
+      if (!window.confirm(`Отозвать ключ «${k ? k.name : ''}»? Он перестанет работать сразу.`)) return;
+      btn.disabled = true;
+      try { await api('DELETE', '/' + encodeURIComponent(btn.dataset.keyRevoke)); keys = keys.filter((x) => x.id !== btn.dataset.keyRevoke); render(); }
+      catch (err) { showToast('error', err.message); btn.disabled = false; }
+    });
+  }
+
+  window._loadApiKeys = load;
 })();
 
 
