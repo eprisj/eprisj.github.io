@@ -2947,7 +2947,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
         </div>
 
         <article className="mt-12">
-          <header className="mb-10 md:mb-14">
+          <header className="mb-8 md:mb-12">
             {/* Hero image first – matches Figma layout */}
             <div
               className="relative left-1/2 w-screen -translate-x-1/2 aspect-[4/3] sm:aspect-[16/8] lg:aspect-[21/8] overflow-hidden bg-[#E8DED5] mb-8 sm:mb-12 cursor-pointer"
@@ -2974,30 +2974,30 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                 onError={recoverOriginalImage}
               />
             </div>
-            {/* Шапка как в приложении: рубрика, заголовок, вступление, имена,
-                дата и время чтения, короткая линия. Одна колонка, ровный шаг. */}
-            <div className="mx-auto max-w-3xl px-1 text-center">
+            {/* Шапка как в приложении: по левому краю, по ширине текста статьи.
+                Рубрика, заголовок, вступление; подпись между двумя тонкими
+                линиями закрывает шапку и открывает текст. */}
+            <div className="mx-auto max-w-prose text-lg text-left">
               {article.category && (
-                <p className="mb-4 font-mono text-[10px] md:text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--c-gold)]">{article.category}</p>
+                <p className="mb-3 font-mono text-[10px] md:text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--c-gold)]">{article.category}</p>
               )}
-              <h1 className="font-display text-3xl sm:text-4xl md:text-6xl text-[var(--c-accent)] leading-[1.15] md:leading-[1.05] text-balance">
+              <h1 className="font-display text-[28px] sm:text-4xl md:text-5xl text-[var(--c-accent)] leading-[1.15] md:leading-[1.08]">
                 {article.title}
               </h1>
               {article.excerpt && (
-                <p className="mx-auto mt-5 max-w-xl text-[17px] md:text-xl leading-[1.6] text-[rgb(var(--c-accent-rgb)_/_0.68)] text-pretty">{article.excerpt}</p>
+                <p className="mt-4 text-[17px] md:text-xl leading-[1.6] text-[rgb(var(--c-accent-rgb)_/_0.66)]">{article.excerpt}</p>
               )}
-              <div className="mt-7 flex flex-col items-center gap-1.5 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em]">
+              <div className="mt-6 flex flex-col gap-1.5 border-y border-[rgb(var(--c-accent-rgb)_/_0.14)] py-3.5 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em]">
                 {authorName && (
-                  <p className="leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
+                  <p className="leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
                 )}
-                <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[rgb(var(--c-accent-rgb)_/_0.5)]">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[rgb(var(--c-accent-rgb)_/_0.5)]">
                   {article.date && <span>{article.date}</span>}
                   {article.date && readMinutes > 0 && <span aria-hidden="true">·</span>}
                   {readMinutes > 0 && <span>{readMinutes} min read</span>}
                   {bylineRole(article.role, currentLang) && <><span aria-hidden="true">·</span><span className="text-[var(--c-gold)]">{bylineRole(article.role, currentLang)}</span></>}
                 </p>
               </div>
-              <span aria-hidden="true" className="mx-auto mt-9 block h-px w-12 bg-[rgb(var(--c-accent-rgb)_/_0.22)]" />
             </div>
           </header>
 
