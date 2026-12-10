@@ -428,13 +428,26 @@ const editor = byId('editor');
   const native = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
   if (!editor || !native || !native.get || !native.set) return;
   editor.setAttribute('autocomplete', 'off'); // см. index.html: без этого каждый клик по меню стоил ~100 мс
-  let cached = null;
+  /* Документ (16 МБ) живёт в памяти, а в само поле на странице пишется, только
+     когда его видно: раскрыт блок с JSON или поле в фокусе. Запись 16 МБ в
+     скрытую textarea стоила 200–300 мс на каждую паузу в наборе текста. */
+  let cached = null;      // актуальный текст; null — взять из поля
+  let nativeStale = false; // в поле лежит старый текст
+  const rawPanel = editor.closest('details');
+  const shown = () => !rawPanel || rawPanel.open || document.activeElement === editor;
+  const syncNative = () => { if (nativeStale) { native.set.call(editor, cached ?? ''); nativeStale = false; } };
   Object.defineProperty(editor, 'value', {
     configurable: true,
     get() { if (cached === null) cached = native.get.call(this); return cached; },
-    set(v) { native.set.call(this, v); cached = null; },
+    set(v) {
+      cached = v == null ? '' : String(v);
+      if (shown()) { native.set.call(this, cached); nativeStale = false; } else nativeStale = true;
+    },
   });
-  editor.addEventListener('input', () => { cached = null; }, true);
+  Object.defineProperty(editor, 'textLength', { configurable: true, get() { return this.value.length; } });
+  editor.addEventListener('input', () => { cached = null; nativeStale = false; }, true);
+  editor.addEventListener('focus', syncNative);
+  rawPanel?.addEventListener('toggle', () => { if (rawPanel.open) syncNative(); });
 })();
 const statusEl = byId('status');
 const editorStateEl = byId('editorState');
@@ -6898,7 +6911,7 @@ function bindRegistryAuthorBlock(data) {
 }
 
 function renderVisualForm() {
-  const data = getVisualData();
+  const data = getVisualData(true);
   if (!data) {
     return;
   }
@@ -11839,15 +11852,29 @@ const globalTextareaObserver = new MutationObserver((mutations) => {
   for (const m of mutations) {
     if (m.addedNodes.length) { hasAdded = true; break; }
   }
-  if (hasAdded) {
-    document.querySelectorAll('textarea:not(#editor)').forEach(ta => {
-      if (!ta.dataset.expandedOnce) {
-        autoExpandTextarea(ta);
-        ta.dataset.expandedOnce = 'true';
-      }
-    });
-  }
+  if (hasAdded) scheduleTextareaSizing();
 });
+/* Высота новых полей подгоняется одним проходом за кадр: сначала все записи,
+   потом одно чтение, потом запись высот. По одному полю за раз браузер
+   пересчитывал страницу на каждом (обзор: ~70 мс). Скрытые поля (высота 0)
+   ждут следующего раза, а не схлопываются в 0px. */
+let _sizingQueued = false;
+function scheduleTextareaSizing() {
+  if (_sizingQueued) return;
+  _sizingQueued = true;
+  requestAnimationFrame(() => {
+    _sizingQueued = false;
+    const list = [...document.querySelectorAll('textarea:not(#editor):not([data-expanded-once])')];
+    if (!list.length) return;
+    list.forEach((ta) => { ta.style.height = 'auto'; });
+    const heights = list.map((ta) => ta.scrollHeight);
+    list.forEach((ta, i) => {
+      if (!heights[i]) return;
+      ta.style.height = heights[i] + 'px';
+      ta.dataset.expandedOnce = 'true';
+    });
+  });
+}
 globalTextareaObserver.observe(document.body, { childList: true, subtree: true });
 
 // ===== WYSIWYG =====
@@ -15097,7 +15124,7 @@ async function flushModernEditor() {
   }
 
   function reviewAuthorsFromContent() {
-    const data = parseEditorJsonSafe();
+    const data = readEditorJson();
     return Array.isArray(data?.authors)
       ? data.authors.filter((author) => author && author.id).slice().sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id), 'ru'))
       : [];
@@ -16208,7 +16235,7 @@ function safeHttpUrl(value) {
     panel.hidden = !onReviews;
     if (!onReviews) return;
 
-    const data = readData();
+    const data = readEditorJson(); // только чтение
     const review = data ? currentReview(data) : null;
     if (!review) {
       panel.innerHTML = '<p class="rev-tools-empty">Выберите обзор в списке сверху.</p>';
