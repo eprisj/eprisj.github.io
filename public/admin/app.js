@@ -11277,9 +11277,9 @@ const _origUpdateEditorState = updateEditorState;
       const tsLabel = new Date(Number(savedTs)).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const banner = document.createElement('div');
       banner.className = 'autosave-restore-banner';
-      banner.innerHTML = `<span>📋 Найден несохранённый черновик от ${tsLabel}.</span>
-        <button id="restoreDraftBtn" class="btn btn-sm" type="button">Восстановить</button>
-        <button id="discardDraftBtn" class="btn btn-sm" type="button">Отклонить</button>`;
+      banner.innerHTML = `<span>Черновик от ${tsLabel}</span>
+        <button id="restoreDraftBtn" class="autosave-restore-link" type="button">Вернуть</button>
+        <button id="discardDraftBtn" class="autosave-restore-link" type="button">Убрать</button>`;
       // .sub-header doesn't exist in the current layout (leftover from an
       // older structure) — this silently no-op'd forever, so the draft
       // recovery prompt never actually appeared. .topbar is the real header.
@@ -17520,6 +17520,7 @@ function renderFormEditor() {
     host.innerHTML = '<div class="forms-empty forms-empty--loading"><p class="muted" role="status">Загружаем анкеты…</p></div>';
     return;
   }
+  if (!formsDraft) document.getElementById('tab-forms')?.classList.remove('has-form-open');
   if (!formsDraft) {
     /* Пустой экран должен предлагать действие, а не сообщать о пустоте.
        Растянутая рамка со словами «выберите слева» занимала половину окна и
@@ -17542,6 +17543,7 @@ function renderFormEditor() {
   }
   const form = formsDraft;
   const saved = Boolean(form.id);
+  document.getElementById('tab-forms')?.classList.add('has-form-open');
   /* Вкладка запоминается для той же анкеты: после «Сохранить» редактор
      остаётся там, где был. У анкеты с ответами начинаем с ответов. */
   const paneKey = form.id || '__new';
@@ -17555,6 +17557,7 @@ function renderFormEditor() {
   const audit = auditForm(form);
   host.innerHTML = `
     <div class="forms-top">
+      <button type="button" class="forms-back" data-forms-back>← Анкеты</button>
       <input id="formTitle" class="forms-top-title" type="text" value="${escapeHtml(form.title)}" placeholder="Название анкеты" aria-label="Название">
       <div class="forms-top-row">
         <label class="forms-top-status"><span class="sr-only">Статус</span><select id="formStatus">
@@ -17642,6 +17645,15 @@ function renderFormEditor() {
       </div>` : ''}
     </div>
   `;
+  /* Телефон: анкета открывается вместо списка, «← Анкеты» возвращает к нему. */
+  host.querySelector('[data-forms-back]')?.addEventListener('click', () => {
+    if (formsDirty && !window.confirm('Закрыть анкету без сохранения?')) return;
+    formsDraft = null;
+    formsDirty = false;
+    renderFormEditor();
+    renderFormsList();
+    document.querySelector('.main-content')?.scrollTo(0, 0);
+  });
   host.querySelector('.forms-tabs')?.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-forms-tab]');
     if (!btn) return;

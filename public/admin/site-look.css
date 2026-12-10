@@ -1828,3 +1828,71 @@ html body #tab-forms .forms-response-head { background: none !important; border:
 html body #tab-forms .panel-head { justify-content: flex-start !important; padding: 0 !important; margin: 0 0 20px !important; min-height: 0 !important; }
 html body #tab-forms .panel-head > div:first-child:not(.panel-actions) { display: none; }
 html body #formsEditor :is(.forms-fields, .forms-responses, .forms-responses-list) { border-top: 0 !important; }
+
+/* ── 3.57 Одно правило для списков и плашек: ровные строки на всю ширину,
+   тонкая линия между ними, без скруглений, теней, серых подложек и эмодзи.
+   Выбранная строка – жирнее и светлый фон, не чёрная плашка. ── */
+html body .autosave-restore-banner { display: flex !important; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 !important; padding: 10px 40px !important; background: none !important; border: 0 !important; border-bottom: 1px solid rgba(17,17,17,.12) !important; border-radius: 0 !important; box-shadow: none !important; font: 400 13px/1.4 var(--font-body) !important; color: rgba(17,17,17,.7); }
+html body .autosave-restore-banner span { flex: 0 1 auto !important; }
+html body .autosave-restore-link { appearance: none; border: 0; background: none; padding: 6px 0; min-height: 32px; font: 500 13px/1 var(--font-body); color: #111; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body .autosave-restore-link:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+html body #tab-forms .forms-list { gap: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+html body #tab-forms :is(.forms-list-item, .forms-archive-row, .forms-archive-back, .forms-row) {
+  border-radius: 0 !important; box-shadow: none !important; background: none !important;
+  border: 0 !important; border-bottom: 1px solid rgba(17,17,17,.1) !important; margin: 0 !important;
+}
+html body #tab-forms .forms-row .forms-list-item { border-bottom: 0 !important; }
+html body #tab-forms :is(.forms-list-item, .forms-archive-row):hover { background: rgba(17,17,17,.03) !important; }
+html body #tab-forms .forms-list-item.is-active { background: rgba(17,17,17,.05) !important; color: #111 !important; }
+html body #tab-forms .forms-list-item.is-active :is(strong, span, .forms-list-meta) { color: #111 !important; }
+html body #tab-forms .forms-list-item.is-active strong { font-weight: 600 !important; }
+html body #tab-forms .forms-list-item.is-active .forms-dot { background: #111 !important; }
+html body #tab-forms .forms-list-item::before { display: none !important; }
+html body #tab-forms .forms-list-item strong { font: 400 14px/1.35 var(--font-body) !important; }
+html body #tab-forms .forms-archive-row { padding: 14px 12px !important; min-height: 0 !important; }
+html body #tab-forms .forms-archive-row > :first-child:is(span, i, svg, div):not(:only-child) { background: none !important; color: #111 !important; width: 20px !important; height: 20px !important; min-width: 0 !important; }
+html body #tab-forms .forms-archive-row em, html body #tab-forms .forms-list-top em { border-radius: 999px !important; font: 500 11px/18px var(--font-body) !important; min-width: 22px; padding: 0 6px !important; text-align: center; }
+@media (max-width: 860px) {
+  html body .autosave-restore-banner { padding: 10px 20px !important; }
+  html body #tab-forms .panel-actions { display: flex !important; gap: 8px; width: 100%; }
+  html body #tab-forms .panel-actions .btn { flex: 0 0 auto !important; width: auto !important; min-height: 40px !important; }
+  html body #tab-forms #formsReloadBtn { border-color: transparent !important; }
+  html body #tab-forms :is(.forms-list-item, .forms-archive-row) { padding-left: 0 !important; padding-right: 0 !important; }
+  html body #tab-forms .forms-row .forms-list-item { padding-right: 44px !important; }
+}
+html body #formsEditor .forms-back { display: none; }
+html body #tab-forms #formsEditor .forms-top-status select { border: 1px solid rgba(17,17,17,.2) !important; border-radius: 999px !important; }
+html body #tab-forms #formsEditor .forms-link { border: 0 !important; background: none !important; }
+html body #tab-forms .forms-response { border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
+@media (max-width: 860px) {
+  html body #tab-forms.has-form-open :is(.forms-list, .panel-head) { display: none !important; }
+  html body #formsEditor .forms-back { display: inline-flex; align-items: center; justify-self: start; appearance: none; border: 0; background: none; padding: 8px 0; min-height: 44px; font: 500 14px/1 var(--font-body); color: #111; cursor: pointer; }
+  html body #formsEditor .forms-top-title { font-size: 22px !important; }
+  html body #formsEditor .forms-top-row { gap: 8px; }
+  html body #formsEditor .forms-link { flex: 1 1 100%; max-width: none; order: 5; padding: 0; }
+  html body #formsEditor .forms-export { justify-content: flex-start; }
+}
+@media (max-width: 860px) {
+  /* Второстепенные действия – словами, а не рядом одинаковых пилюль. */
+  html body #formsEditor :is(.forms-top-row, .forms-response-tools, .forms-export) .btn:not(.btn-primary) {
+    border: 0 !important; background: none !important; padding: 0 6px !important; min-width: 0 !important;
+    text-decoration: underline; text-underline-offset: 3px; font-size: 13px !important;
+  }
+  html body #formsEditor .forms-response-tools { gap: 4px !important; flex-wrap: wrap; }
+  html body #tab-forms.has-form-open .tab-panel-inner, html body #tab-forms.has-form-open > .card { padding-top: 8px !important; }
+}
+@media (max-width: 860px) {
+  html body #formsEditor :is(.forms-top-row, .forms-response-tools, .forms-export) .btn:not(.btn-primary) { text-decoration: underline !important; }
+  html body #formsEditor .forms-top-status { order: 0; }
+  html body #formsEditor .forms-top-save { order: 1; }
+  html body #formsEditor .forms-top-row > :is(.btn:not(.btn-primary), a) { order: 2; }
+  html body #formsEditor .forms-response-tools { justify-content: flex-start !important; }
+}
+@media (max-width: 860px) {
+  html body #formsEditor .forms-top-row > .forms-link { order: 3; }
+  html body #formsEditor .forms-top-row > :is(.btn:not(.btn-primary), a) { order: 4; }
+  html body #formsEditor .forms-top-save { margin-right: auto !important; }
+  html body #formsEditor .forms-response-head { flex-wrap: wrap; }
+  html body #formsEditor .forms-response-tools { width: 100%; margin: 8px 0 0 !important; }
+}
