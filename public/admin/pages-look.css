@@ -55,3 +55,28 @@ html body #tab-settings .settings-card-head .card-title { margin-bottom: 4px !im
 html body #tab-settings .settings-card-head { margin-bottom: 6px !important; }
 html body #tab-settings .settings-diagnostics:empty { display: none !important; }
 html body #tab-settings .settings-fields label { margin-bottom: 12px !important; }
+
+/* ── Статистика: плавная кривая, мягкая заливка, скруглённые полоски ── */
+html body #tab-analytics .an-smooth .an-grid-line { stroke: rgba(17,17,17,.07) !important; stroke-dasharray: 2 4; stroke-width: 1 !important; }
+html body #tab-analytics .an-smooth .an-axis { fill: rgba(17,17,17,.45) !important; font: 400 11px var(--font-body) !important; }
+html body #tab-analytics .an-sm-line { fill: none; stroke: #111; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: an-draw 1.1s cubic-bezier(.65,0,.35,1) both; }
+html body #tab-analytics .an-sm-fill { animation: an-fade .9s .35s ease-out both; }
+html body #tab-analytics .an-sm-last { fill: #111; stroke: #fff; stroke-width: 2; animation: an-pop .4s 1s ease-out both; transform-box: fill-box; transform-origin: center; }
+html body #tab-analytics .an-sm-last-halo { fill: #111; opacity: .12; transform-box: fill-box; transform-origin: center; animation: an-halo 2.4s 1.2s ease-out infinite; }
+html body #tab-analytics .an-sm-last-label { font: 600 13px var(--font-body); fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 4px; animation: an-fade .4s 1s ease-out both; }
+html body #tab-analytics .an-smooth .an-cross { stroke: rgba(17,17,17,.35) !important; stroke-dasharray: 3 3; stroke-width: 1 !important; }
+html body #tab-analytics .an-sm-dot { fill: #111 !important; stroke: #fff !important; stroke-width: 2.5 !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.25)); }
+html body #tab-analytics :is(.an-dev-track, .an-row-track) { height: 6px !important; border-radius: 999px !important; overflow: hidden; }
+html body #tab-analytics :is(.an-dev-track i, .an-row-track i) { display: block; height: 100% !important; border-radius: 999px !important; transform-origin: left center; animation: an-grow .9s cubic-bezier(.22,1,.36,1) both; }
+html body #tab-analytics .an-row:nth-child(2) .an-row-track i, html body #tab-analytics .an-dev:nth-child(2) i { animation-delay: .05s; }
+html body #tab-analytics .an-row:nth-child(3) .an-row-track i, html body #tab-analytics .an-dev:nth-child(3) i { animation-delay: .1s; }
+html body #tab-analytics .an-row:nth-child(4) .an-row-track i, html body #tab-analytics .an-dev:nth-child(4) i { animation-delay: .15s; }
+html body #tab-analytics .an-row:nth-child(n+5) .an-row-track i { animation-delay: .2s; }
+@keyframes an-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes an-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes an-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes an-halo { 0% { transform: scale(.6); opacity: .25; } 70%, 100% { transform: scale(2); opacity: 0; } }
+@keyframes an-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  html body #tab-analytics :is(.an-sm-line, .an-sm-fill, .an-sm-last, .an-sm-last-halo, .an-sm-last-label, .an-dev-track i, .an-row-track i) { animation: none !important; }
+}

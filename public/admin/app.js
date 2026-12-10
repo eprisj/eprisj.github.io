@@ -19671,29 +19671,61 @@ function anTip(host) {
    осей не сжимаются вместе с графиком), одна линия цвета текста, без
    сглаживания и без «прошлого периода», который до начала подсчёта
    лежал пунктиром на нуле. Перекрестие находит день по X. */
+/* Плавная кривая без выбросов: монотонный кубический сплайн (Фриче–Карлсон).
+   Не уходит ниже нуля и не рисует горбов, которых нет в данных. */
+function anSmoothPath(p) {
+  if (p.length < 2) return p.length ? `M${p[0][0]},${p[0][1]}` : '';
+  const n = p.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  let out = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (p[i + 1][0] - p[i][0]) / 3;
+    out += `C${(p[i][0] + dx).toFixed(1)},${(p[i][1] + m[i] * dx).toFixed(1)} ${(p[i + 1][0] - dx).toFixed(1)},${(p[i + 1][1] - m[i + 1] * dx).toFixed(1)} ${p[i + 1][0].toFixed(1)},${p[i + 1][1].toFixed(1)}`;
+  }
+  return out;
+}
+
 function anArea(host, rows) {
   if (!rows.some(r => r.hits)) { host.innerHTML = '<p class="an-empty">Пока нет данных.</p>'; return; }
   const W = Math.max(300, Math.round(host.clientWidth || 800));
-  const H = W < 600 ? 200 : 260;
-  const padL = 40, padR = 8, padT = 12, padB = 28;
+  const H = W < 600 ? 220 : 300;
+  const padL = 40, padR = 16, padT = 28, padB = 30;
   const scale = anScale(Math.max(4, ...rows.map(r => r.hits)));
   const nice = scale.top;
   const x = (i) => padL + (rows.length === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (rows.length - 1));
   const y = (v) => H - padB - (v / nice) * (H - padT - padB);
-  const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(r.hits).toFixed(1)}`).join(' ');
   const ticks = scale.ticks.map(v => `<line class="an-grid-line" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>
       <text class="an-axis" x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${anNum(v)}</text>`).join('');
   const every = Math.max(1, Math.ceil(rows.length / (W < 600 ? 4 : 8)));
   const labels = rows.map((r, i) => (i % every === 0)
     ? `<text class="an-axis" x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : 'middle'}">${Number(r.date.slice(8))}.${r.date.slice(5, 7)}</text>` : '').join('');
-  const area = `${x(0)},${H - padB} ${pts} ${x(rows.length - 1)},${H - padB}`;
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="an-area-svg" role="img" aria-label="Просмотры по дням">
+  const xy = rows.map((r, i) => [x(i), y(r.hits)]);
+  const line = anSmoothPath(xy);
+  const area = `${line}L${x(rows.length - 1).toFixed(1)},${H - padB}L${x(0).toFixed(1)},${H - padB}Z`;
+  const last = rows.length - 1;
+  const gid = 'anGrad' + Math.random().toString(36).slice(2, 7);
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="an-area-svg an-smooth" role="img" aria-label="Просмотры по дням">
+      <defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#111" stop-opacity=".16"/>
+        <stop offset=".6" stop-color="#111" stop-opacity=".05"/>
+        <stop offset="1" stop-color="#111" stop-opacity="0"/>
+      </linearGradient></defs>
       ${ticks}
-      <polygon points="${area}" class="an-fill-ink"/>
-      <polyline points="${pts}" class="an-line an-line--ink"/>
+      <path d="${area}" class="an-sm-fill" fill="url(#${gid})"/>
+      <path d="${line}" class="an-sm-line" pathLength="1"/>
+      <circle class="an-sm-last-halo" cx="${x(last)}" cy="${y(rows[last].hits)}" r="9"/>
+      <circle class="an-sm-last" cx="${x(last)}" cy="${y(rows[last].hits)}" r="4"/>
+      <text class="an-sm-last-label" x="${x(last) - 12}" y="${y(rows[last].hits) - 14}" text-anchor="end">${anNum(rows[last].hits)}</text>
       ${labels}
       <line class="an-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" visibility="hidden"/>
-      <circle class="an-cross-dot an-cross-dot--ink" r="4" visibility="hidden"/>
+      <circle class="an-cross-dot an-sm-dot" r="5" visibility="hidden"/>
       <rect class="an-hitbox" x="${padL}" y="0" width="${W - padL - padR}" height="${H}" fill="transparent" tabindex="0"/>
     </svg>`;
   const svg = host.querySelector('svg');
