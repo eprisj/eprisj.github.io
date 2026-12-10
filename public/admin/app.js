@@ -19818,7 +19818,9 @@ async function loadAnalytics() {
   const prevHits = prevRows.reduce((n, r) => n + r.hits, 0);
   const periodLabel = span === 7 ? 'За 7 дней' : span === 30 ? 'За 30 дней' : `За ${span} дней`;
   cards.innerHTML = [
-    anCard(periodLabel, anNum(periodHits), 'просмотров', prevHits ? anDelta(periodHits, prevHits) : null),
+    anCard(periodLabel, anNum(periodHits), 'просмотров',
+      /* Сравниваем, только если прошлый период целиком внутри подсчёта. */
+      prevHits && s.since && s.since * 1000 <= Date.now() - 2 * span * 86400000 ? anDelta(periodHits, prevHits) : null),
     anCard('В день', anNum(Math.round(periodHits / Math.max(1, span))), 'в среднем'),
     anCard('Сегодня', anNum(s.today.hits), 'просмотров', anDelta(s.today.hits, s.prev_day.hits)),
     anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–', 'на страницу'),
