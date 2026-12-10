@@ -3027,7 +3027,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                     return (
                       <h3
                         key={index}
-                        className="rich-text font-serif font-semibold text-[var(--c-accent)] text-[17px] sm:text-[19px] leading-[1.5] border-l-2 border-[var(--c-gold)] pl-4 sm:pl-5 mt-12 sm:mt-16 mb-5 sm:mb-6"
+                        className="rich-text font-serif font-semibold text-[var(--c-accent)] text-[17px] sm:text-[19px] leading-[1.5] mt-12 sm:mt-16 mb-5 sm:mb-6"
                         dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.content) }}
                       />
                     );
@@ -3056,7 +3056,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                 case 'quote': {
                   if (typeof block.content !== 'string') return null;
                   return (
-                    <blockquote key={index} className="my-10 sm:my-14 font-serif text-[19px] leading-[1.45] text-[var(--c-accent)] border-l-2 border-[var(--c-gold)] pl-4 sm:pl-6 sm:text-[24px] sm:leading-[1.4]">
+                    <blockquote key={index} className="my-10 sm:my-14 font-serif text-[19px] leading-[1.45] text-[var(--c-accent)] sm:text-[24px] sm:leading-[1.4]">
                       <span className="rich-text" dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.content) }} />
                     </blockquote>
                   );
