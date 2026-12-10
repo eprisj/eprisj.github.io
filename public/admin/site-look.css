@@ -1896,3 +1896,6 @@ html body #tab-forms .forms-response { border-radius: 0 !important; border-left:
   html body #formsEditor .forms-response-head { flex-wrap: wrap; }
   html body #formsEditor .forms-response-tools { width: 100%; margin: 8px 0 0 !important; }
 }
+html body #formsEditor > .forms-pane { margin-top: 0 !important; padding-top: 0 !important; }
+html body #formsEditor .forms-tabs { margin-bottom: 0 !important; }
+html body #formsEditor .forms-export { margin: 0 0 4px !important; }
