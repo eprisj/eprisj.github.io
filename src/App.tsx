@@ -2971,7 +2971,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                   ширину телефона, и роль падала на вторую строку одна. */}
               <div className="mb-7 flex flex-col items-center gap-2">
                 {authorName && (
-                  <p className="font-mono text-[11px] md:text-xs uppercase tracking-[0.18em] leading-relaxed text-[var(--c-accent)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
+                  <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] leading-relaxed text-[var(--c-accent)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
                 )}
                 <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-[rgb(var(--c-accent-rgb)_/_0.55)]">
                   {article.date && <span>{article.date}</span>}
@@ -3946,7 +3946,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
         <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-7xl leading-tight md:leading-[.94]">{review.title}</h1>
         <p className="mt-5 font-mono text-[11px] uppercase tracking-widest opacity-60">{review.subject}</p>
         <div className="mt-6 flex flex-col gap-2">
-          {authorName && <p className="font-mono text-[11px] uppercase tracking-[0.16em] leading-relaxed text-[var(--c-accent)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
+          {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[var(--c-accent)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
             {review.date && <span>{review.date}</span>}
             {review.date && authorRole && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
