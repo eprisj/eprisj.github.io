@@ -10412,7 +10412,7 @@ async function refreshVersionHistory() {
     historyListEl.innerHTML = '<p class="form-hint">Загружаю…</p>';
     const backups = await fetchVersionHistory();
     renderHistoryList(backups);
-    if (historyTimestampEl) historyTimestampEl.textContent = `Обновлено: ${new Date().toLocaleTimeString('ru-RU')}. Версий: ${backups.length}.`;
+    if (historyTimestampEl) historyTimestampEl.textContent = '';
   } catch (error) {
     historyListEl.innerHTML = '';
     if (historyTimestampEl) historyTimestampEl.textContent = 'Ошибка: ' + getErrorMessage(error);
@@ -10488,7 +10488,7 @@ function renderDashboard() {
   setVal('dashCountReviews',  enReviews);
   setVal('dashCountIssues',   issues.length);
   setVal('dashCountLangs',    langs);
-  setVal('dashIssueStatus',   published ? `${published.name} (${published.season || 'опубликован'})` : (issues.length ? `${issues[0].name} — черновик` : 'Нет выпусков'));
+  setVal('dashIssueStatus',   published ? published.name : (issues.length ? `${issues[0].name} – черновик` : 'Нет выпуска'));
 
   // ── Content audit ──
   const auditEl = document.getElementById('dashContentAudit');
@@ -10522,15 +10522,17 @@ function renderDashboard() {
     if (!issues.length) {
       timelineEl.innerHTML = '<p class="dash-empty-hint">Нет выпусков.</p>';
     } else {
-      timelineEl.innerHTML = issues.slice().reverse().map(iss => {
-        const statusLabel = iss.status === 'published' ? 'Опубликован' : iss.status === 'archived' ? 'Архив' : 'Черновик';
+      const ordered = typeof sortIssuesForSite === 'function' ? sortIssuesForSite(issues) : issues.slice().reverse();
+      timelineEl.innerHTML = ordered.map(iss => {
+        const statusLabel = iss.status === 'published' ? 'Текущий' : iss.status === 'archived' ? 'Архив' : 'Черновик';
         const articles = Array.isArray(iss.articleIds) ? iss.articleIds.length : 0;
-        return `<div class="dash-issue-card" onclick="document.querySelector('[data-tab=issues]').click()">
-          <div class="dash-issue-card-status ${iss.status}">${statusLabel}</div>
-          <div class="dash-issue-card-name">${escapeHtml(iss.name || `Выпуск ${iss.id}`)}</div>
-          <div class="dash-issue-card-meta">${escapeHtml(iss.season || '')} · ${articles} ст.</div>
-        </div>`;
+        return `<button type="button" class="dash-issue-card" data-issue-open="${escapeHtml(String(iss.id ?? ''))}">
+          <span class="dash-issue-card-status ${escapeHtml(iss.status || '')}">${statusLabel}</span>
+          <span class="dash-issue-card-name">${escapeHtml(iss.name || `Выпуск ${iss.id}`)}</span>
+          <span class="dash-issue-card-meta">${escapeHtml([iss.season, `${articles} ст.`].filter(Boolean).join(' · '))}</span>
+        </button>`;
       }).join('');
+      timelineEl.onclick = (e) => { if (e.target.closest('.dash-issue-card')) document.querySelector('.tab-btn[data-tab="issues"]')?.click(); };
     }
   }
 }
@@ -16080,9 +16082,11 @@ function safeHttpUrl(value) {
       const hasQuery = Boolean(searchInput?.value.trim());
       renderTableMessage(hasQuery ? 'Совпадений нет' : 'Паспортов пока нет', hasQuery ? 'Попробуйте изменить запрос.' : 'После публикации первая запись появится здесь.');
       renderPassportPreview(null);
+      if (previewEl) previewEl.hidden = !allPassports.length;
       updateSelectionUi();
       return;
     }
+    if (previewEl) previewEl.hidden = false;
 
     if (!currentPreviewCode || !filtered.some((passport) => passportCode(passport) === currentPreviewCode)) {
       currentPreviewCode = passportCode(visiblePassports[0] || filtered[0]);
@@ -17478,7 +17482,7 @@ function renderFormsList() {
     return;
   }
   if (!formsCache.length) {
-    list.innerHTML = '<p class="muted">Пока ни одной анкеты. Нажмите «Новая анкета».</p>';
+    list.innerHTML = '<p class="muted">Анкет пока нет.</p>';
     return;
   }
   const statusLabel = { draft: 'черновик', open: 'открыта', closed: 'закрыта' };
@@ -17708,9 +17712,7 @@ function renderFormEditor() {
        Растянутая рамка со словами «выберите слева» занимала половину окна и
        ничего не давала нажать. */
     host.innerHTML = `<div class="forms-empty">
-      <p class="forms-empty-kicker">Анкеты</p>
-      <h3>Соберите анкету за пару минут</h3>
-      <p class="muted">Вопросы, ссылка автору и ответы — здесь же. Начните с шаблона или с чистого листа.</p>
+      <h3>Начать с шаблона</h3>
       <div class="forms-empty-actions">
         <button class="btn btn-primary" type="button" data-template="author">Анкета автора</button>
         <button class="btn" type="button" data-template="interview">Интервью</button>

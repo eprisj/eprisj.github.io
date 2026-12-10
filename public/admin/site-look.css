@@ -1638,3 +1638,17 @@ html body .wys-export-menu > button {
 }
 html body .wys-export-menu > button:hover, html body .wys-export-menu > button:focus-visible { background: rgba(17,17,17,.06); outline: none; }
 html body .wys-export-menu > button:disabled { color: var(--text-muted); cursor: progress; }
+
+/* ══ v3.50: overview issue rows are buttons, passports without an empty side pane ══ */
+html body #tab-dashboard button.dash-issue-card {
+  width: 100%; margin: 0; padding: 12px 0 !important; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; border-radius: 0;
+}
+html body #tab-dashboard button.dash-issue-card:hover .dash-issue-card-name { text-decoration: underline; text-underline-offset: 3px; }
+html body #tab-dashboard button.dash-issue-card:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+html body #tab-dashboard .dash-issue-card-name { font: 600 14px/1.3 var(--font-body) !important; }
+html body #tab-dashboard .dash-issue-card-meta { font: 400 12px/1.3 var(--font-body) !important; color: var(--text-muted) !important; text-align: right; }
+html body #tab-dashboard .dash-issue-card-status.published { color: #111 !important; font-weight: 600 !important; }
+html body #tab-dashboard #dashIssueStatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #tab-passports .pp-workspace:has(> .pp-preview[hidden]) { grid-template-columns: minmax(0, 1fr); }
+html body #tab-forms .forms-empty h3 { font: 500 12px/1.3 var(--font-body) !important; color: var(--text-muted) !important; margin: 0 0 10px !important; letter-spacing: 0 !important; text-transform: none !important; }
