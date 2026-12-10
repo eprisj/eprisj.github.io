@@ -15562,6 +15562,7 @@ async function flushModernEditor() {
   const PASSPORT_LIST_API = 'https://api.eprisjournal.com/passport-list';
   const PASSPORT_ANNUL_API = 'https://api.eprisjournal.com/passport-annul';
   const PASSPORT_DEDUP_API = 'https://api.eprisjournal.com/passport-deduplicate';
+  const READERS_API = 'https://api.eprisjournal.com/notebook/admin/readers';
   const PASSPORT_CACHE_KEY = 'epris_passports_cache_v2';
   const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
   const REQUEST_TIMEOUT = 12000;
@@ -15623,6 +15624,47 @@ async function flushModernEditor() {
       dateOfIssue: String(fields.dateOfIssue || fields.issueDate || fields.issuedAt || ''),
       dateOfExpiry: String(fields.dateOfExpiry || fields.expiryDate || fields.expiresAt || fields.validUntil || '')
     };
+  }
+
+  /* Stamps the reader earned in the iOS app (reading, quizzes) live in the reader's
+     account, not in the passport record: they come from the readers overview and are
+     matched by passport code, or by name while the server does not send the code. */
+  let appStampsByCode = new Map();
+  let appStampsByName = new Map();
+  const nameKey = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+  function appStamps(passport) {
+    const byCode = appStampsByCode.get(passportCode(passport));
+    if (byCode) return byCode;
+    const fields = passportFields(passport);
+    return appStampsByName.get(nameKey(`${fields.givenNames} ${fields.surname}`)) || null;
+  }
+  function appStampCount(passport) {
+    return appStamps(passport)?.count || 0;
+  }
+
+  async function loadAppStamps(pw) {
+    try {
+      const data = await fetchPassportJson(READERS_API, { headers: { 'X-Admin-Password': pw }, cache: 'no-store' }, REQUEST_TIMEOUT);
+      const byCode = new Map();
+      const byName = new Map();
+      const seenNames = new Set();
+      (data.readers || []).forEach((reader) => {
+        const entry = { count: Number(reader.stamps) || 0, list: Array.isArray(reader.stampList) ? reader.stampList : null, read: Number(reader.read) || 0 };
+        if (reader.passportCode) { byCode.set(String(reader.passportCode), entry); return; }
+        if (!reader.hasPassport) return;
+        const key = nameKey(reader.name);
+        if (!key) return;
+        // Two readers with one name: neither is guessed.
+        if (seenNames.has(key)) byName.delete(key); else byName.set(key, entry);
+        seenNames.add(key);
+      });
+      appStampsByCode = byCode;
+      appStampsByName = byName;
+      renderPassports();
+    } catch (error) {
+      if (error?.name !== 'AbortError') console.warn('[passports] app stamps:', error);
+    }
   }
 
   function passportStamps(passport) {
@@ -15845,6 +15887,7 @@ function safeHttpUrl(value) {
     const publicUrl = passportPublicUrl(code);
     const quality = getPassportQuality(passport);
     const stamps = passportStamps(passport);
+    const app = appStamps(passport);
     const initials = fullName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'EP';
     previewEl.innerHTML = `
       <div class="pp-preview-card">
@@ -15859,7 +15902,8 @@ function safeHttpUrl(value) {
             <li><b>Статус:</b> ${escapeHtml(quality.label)}</li>
             <li><b>Создан:</b> ${escapeHtml(formatPassportDate(passport?.createdAt))}</li>
             <li><b>Срок:</b> ${escapeHtml(quality.expiry.label)}</li>
-            <li><b>Штампы:</b> ${stamps.length} из 6 страниц</li>
+            <li><b>Штампы редакции:</b> ${stamps.length} из 6 страниц</li>
+            <li><b>В приложении:</b> ${app ? `${app.count} шт. · прочитано ${app.read}` : 'нет данных'}</li>
             <li><b>Ссылка:</b> /passport/${escapeHtml(code)}</li>
           </ul>
           <div class="pp-stamp-strip" aria-label="Редакционные отметки">
@@ -15868,6 +15912,7 @@ function safeHttpUrl(value) {
               return `<span class="pp-stamp-slot${stamp ? ' is-filled' : ''}" title="${stamp ? escapeHtml(String(stamp.title || '')) : `Страница ${page} свободна`}"><b>${page}</b>${stamp ? '<i>●</i>' : '<i>○</i>'}</span>`;
             }).join('')}
           </div>
+          ${app?.list?.length ? `<ul class="pp-preview-list pp-app-stamps" aria-label="Штампы в приложении">${app.list.map((st) => `<li><b>${escapeHtml(String(st.title || st.kind || ''))}</b>${st.date ? ` · ${escapeHtml(String(st.date))}` : ''}</li>`).join('')}</ul>` : ''}
           <div class="pp-preview-actions">
             <a href="${escapeHtml(publicUrl)}" target="_blank" rel="noreferrer" class="btn btn-sm">Открыть</a>
             <a href="${escapeHtml(publicUrl)}?edit=1" target="_blank" rel="noreferrer" class="btn btn-sm">Редактировать</a>
@@ -15892,7 +15937,7 @@ function safeHttpUrl(value) {
       showToast('info', 'Нет паспортов для экспорта');
       return;
     }
-    const header = ['code', 'name', 'country', 'city', 'membership_type', 'professional_level', 'created_at', 'expiry', 'has_photo', 'stamp_count', 'public_url', 'photo_url', 'quality'];
+    const header = ['code', 'name', 'country', 'city', 'membership_type', 'professional_level', 'created_at', 'expiry', 'has_photo', 'stamp_count', 'app_stamp_count', 'public_url', 'photo_url', 'quality'];
     const body = rows.map((passport) => {
       const fields = passportFields(passport);
       const code = passportCode(passport);
@@ -15908,6 +15953,7 @@ function safeHttpUrl(value) {
         fields.dateOfExpiry || '',
         safeHttpUrl(passport?.photoUrl) ? 'yes' : 'no',
         passportStamps(passport).length,
+        appStampCount(passport),
         passportPublicUrl(code),
         safeHttpUrl(passport?.photoUrl),
         quality.label
@@ -15949,8 +15995,8 @@ function safeHttpUrl(value) {
         if (filterMode === 'attention') return !quality.complete;
         if (filterMode === 'duplicates') return quality.duplicate;
         if (filterMode === 'expiring') return quality.expiry.state === 'expiring' || quality.expiry.state === 'expired';
-        if (filterMode === 'stamped') return passportStamps(passport).length > 0;
-        if (filterMode === 'unstamped') return passportStamps(passport).length === 0;
+        if (filterMode === 'stamped') return passportStamps(passport).length + appStampCount(passport) > 0;
+        if (filterMode === 'unstamped') return passportStamps(passport).length + appStampCount(passport) === 0;
         return true;
       });
     }
@@ -15970,7 +16016,12 @@ function safeHttpUrl(value) {
     if (photoMetaEl) photoMetaEl.textContent = `${allPassports.filter((passport) => safeHttpUrl(passport?.photoUrl)).length} с фото`;
     if (attentionMetaEl) attentionMetaEl.textContent = `${allPassports.filter((passport) => !getPassportQuality(passport).complete).length} проверить`;
     if (duplicateMetaEl) duplicateMetaEl.textContent = `${duplicateCodes.size} дублей`;
-    if (stampMetaEl) stampMetaEl.textContent = `${allPassports.reduce((sum, passport) => sum + passportStamps(passport).length, 0)} отметок`;
+    if (stampMetaEl) {
+      const desk = allPassports.reduce((sum, passport) => sum + passportStamps(passport).length, 0);
+      const inApp = allPassports.reduce((sum, passport) => sum + appStampCount(passport), 0);
+      stampMetaEl.textContent = `${desk + inApp} штампов`;
+      stampMetaEl.title = `Редакция: ${desk} · в приложении: ${inApp}`;
+    }
 
     if (filtered.length === 0) {
       const hasQuery = Boolean(searchInput?.value.trim());
@@ -15995,6 +16046,7 @@ function safeHttpUrl(value) {
       const meta = [fields.country, fields.city, fields.membershipType].filter(Boolean).join(' · ') || 'Данные участника не заполнены';
       const quality = getPassportQuality(passport);
       const stampCount = passportStamps(passport).length;
+      const appCount = appStampCount(passport);
       const expiryBadge = quality.expiry.state === 'expired'
         ? '<span class="pp-status danger">срок истёк</span>'
         : quality.expiry.state === 'expiring'
@@ -16010,7 +16062,8 @@ function safeHttpUrl(value) {
           <div class="pp-person-meta">${escapeHtml(meta)}</div>
           <span class="pp-status ${quality.complete ? 'ok' : 'warn'}">${escapeHtml(quality.complete ? 'готов' : 'проверить')}</span>
           ${expiryBadge}${duplicateBadge}
-          ${stampCount ? `<span class="pp-status stamped">${stampCount} шт.</span>` : ''}
+          ${stampCount ? `<span class="pp-status stamped" title="Штампы редакции">${stampCount} шт.</span>` : ''}
+          ${appCount ? `<span class="pp-status stamped" title="Штампы за чтение в приложении">${appCount} в приложении</span>` : ''}
         </td>
         <td>
           ${photoUrl ? `<a class="pp-photo-link" href="${escapeHtml(photoUrl)}" target="_blank" rel="noreferrer" title="Открыть оригинал фото"><img class="pp-photo" src="${escapeHtml(photoUrl)}" width="40" height="40" loading="lazy" alt="Фото ${escapeHtml(fullName)}" /></a>` : '<span class="text-muted">Нет фото</span>'}
@@ -16115,6 +16168,7 @@ function safeHttpUrl(value) {
       writeCache(allPassports);
       renderPassports();
       setSyncState('success', 'Реестр актуален', '', { time: lastLoadedAt });
+      loadAppStamps(pw);
     } catch (error) {
       if (requestId !== loadSequence || error?.name === 'AbortError') return;
       const cached = readCache();
