@@ -17264,6 +17264,24 @@ function safeHttpUrl(value) {
    зависит от выката сайта: приём ответа не должен падать оттого, что кто-то
    правит статью.                                                            */
 const FORMS_API = 'https://api.eprisjournal.com/forms';
+/* Короткие подписи типов для выпадашки прямо в строке вопроса. */
+const FORM_TYPE_SHORT = {
+  'short-text': 'Коротко', 'long-text': 'Развёрнуто', email: 'Почта', url: 'Ссылка', number: 'Число', date: 'Дата',
+  'single-choice': 'Один вариант', 'multi-choice': 'Несколько', files: 'Файлы', image: 'Картинка', consent: 'Согласие', section: 'Раздел',
+};
+
+/* Тип по тексту вопроса: редактор пишет вопрос, а не выбирает тип. Правило
+   простое и предсказуемое; ошибку чинит выпадашка в строке. */
+function guessFormFieldType(label) {
+  const t = String(label || '').toLowerCase();
+  if (t.endsWith(':') && !t.includes('?')) return 'section';
+  if (/(фото|photo|image|picture|картин|файл|file|portfolio|портфол|bild|foto|immagin)/.test(t)) return 'files';
+  if (/(e-?mail|почт|mail)/.test(t)) return 'email';
+  if (/(сайт|website|instagram|ссылк|link|url)/.test(t)) return 'url';
+  if (t.length <= 48 && /(имя|name|фамили|город|city|country|страна|возраст|age|телефон|phone|role|должност|nom|nome)/.test(t)) return 'short-text';
+  return 'long-text';
+}
+
 const FORM_FIELD_TYPES = [
   ['short-text', 'Короткий ответ'],
   ['long-text', 'Развёрнутый ответ'],
@@ -17692,27 +17710,9 @@ function renderFormEditor() {
         ${form.fields.map((field, index) => renderFormFieldRow(field, index)).join('') || '<p class="muted">Вопросов пока нет.</p>'}
       </div>
       ${audit.errors.length ? `<div class="forms-audit is-error">${audit.errors.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</div>` : ''}
-      <div class="forms-quick-add">
-        <button class="btn btn-sm" type="button" data-add-field="long-text">+ Вопрос</button>
-        <button class="btn btn-sm" type="button" data-add-field="short-text">+ Короткий</button>
-        <button class="btn btn-sm" type="button" data-add-field="single-choice">+ Выбор</button>
-        <button class="btn btn-sm" type="button" data-add-field="files">+ Файлы</button>
-        <button class="btn btn-sm" type="button" data-add-field="section">+ Раздел</button>
-        <button class="btn btn-sm" type="button" id="formPasteFields">Вставить списком</button>
+      <div class="forms-new">
+        <textarea id="formNewQuestion" rows="1" placeholder="Новый вопрос – Enter. Можно вставить сразу список" aria-label="Новый вопрос"></textarea>
         <button type="button" id="formAddField" hidden></button>
-      </div>
-      <div class="forms-paste" id="formPasteBox" hidden>
-        <textarea id="formPasteInput" rows="6" placeholder="1. Как начался проект?&#10;2. Что пошло не так?" aria-label="Вопросы, по одному в строке"></textarea>
-        <div class="forms-paste-actions">
-          <label class="field"><span>Ответ</span>
-            <select id="formPasteType">
-              <option value="long-text">Развёрнутый</option>
-              <option value="short-text">Короткий</option>
-            </select></label>
-          <label class="forms-field-required"><input type="checkbox" id="formPasteRequired"> обязательные</label>
-          <button class="btn btn-primary btn-sm" type="button" id="formPasteApply">Добавить</button>
-          <span class="muted" id="formPasteCount"></span>
-        </div>
       </div>
     </div>
 
@@ -17823,12 +17823,15 @@ function renderFormFieldRow(field, index) {
   const open = formsOpenFields.has(index);
   return `
     <div class="forms-field${open ? ' is-open' : ''}" data-field-index="${index}" draggable="true">
-      <div class="forms-field-bar" data-field-toggle="${index}">
+      <div class="forms-field-bar">
         <span class="forms-field-grip" title="Перетащите, чтобы переставить">⋮⋮</span>
         <span class="forms-field-index">${String(index + 1).padStart(2, '0')}</span>
-        <span class="forms-field-name">${escapeHtml(field.label || 'Без названия')}${field.required ? '<i>обязательный</i>' : ''}</span>
-        <span class="forms-field-kind">${escapeHtml(typeLabel)}</span>
+        <input class="forms-field-input" type="text" data-field-label="${index}" value="${escapeHtml(field.label || '')}" placeholder="${field.type === 'section' ? 'Название раздела' : 'Вопрос'}" aria-label="Текст вопроса ${index + 1}">
+        <select class="forms-field-type" data-field-type="${index}" aria-label="Тип ответа">
+          ${FORM_FIELD_TYPES.map(([value, label]) => `<option value="${value}"${field.type === value ? ' selected' : ''}>${FORM_TYPE_SHORT[value] || label}</option>`).join('')}
+        </select>
         <span class="forms-field-tools">
+          <button class="btn btn-sm forms-field-more" type="button" data-field-toggle="${index}" aria-expanded="${open}" title="Настройки вопроса">${field.required ? '✱' : '⋯'}</button>
           <button class="btn btn-sm" type="button" data-field-up="${index}" ${index === 0 ? 'disabled' : ''} title="Выше">↑</button>
           <button class="btn btn-sm" type="button" data-field-down="${index}" title="Ниже">↓</button>
           <button class="btn btn-sm" type="button" data-field-copy="${index}" title="Дублировать">⧉</button>
@@ -17836,13 +17839,7 @@ function renderFormFieldRow(field, index) {
         </span>
       </div>
       <div class="forms-field-body">
-        <label class="field"><span>Текст вопроса</span>
-          <input type="text" data-field-label="${index}" value="${escapeHtml(field.label || '')}" placeholder="Например: О чём материал?"></label>
         <div class="forms-field-row">
-          <label class="field"><span>Тип ответа</span>
-            <select data-field-type="${index}">
-              ${FORM_FIELD_TYPES.map(([value, label]) => `<option value="${value}"${field.type === value ? ' selected' : ''}>${label}</option>`).join('')}
-            </select></label>
           ${['section', 'image'].includes(field.type) ? '' : `<label class="forms-field-required"><input type="checkbox" data-field-required="${index}"${field.required ? ' checked' : ''}> обязательный</label>`}
         </div>
         <label class="field"><span>Пояснение под вопросом</span>
@@ -18246,7 +18243,7 @@ function bindFormEditor() {
         const isSection = line.endsWith(':') && !line.includes('?');
         return {
           id: '',
-          type: isSection ? 'section' : type,
+          type: isSection ? 'section' : (type === 'auto' ? guessFormFieldType(line) : type),
           label: isSection ? line.replace(/:$/, '') : line,
           required: isSection ? false : required,
           options: [],
@@ -18287,6 +18284,25 @@ function bindFormEditor() {
     renderFormEditor();
     showToast('success', `Добавлено вопросов: ${parsed.filter((f) => f.type !== 'section').length}`);
     document.querySelector(`[data-field-index="${from}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+
+  /* Один вход для вопросов: пишешь – Enter, вставляешь список – Enter,
+     каждая строка становится вопросом, тип угадывается по тексту. */
+  const newQuestion = host.querySelector('#formNewQuestion');
+  newQuestion?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    const parsed = parsePastedFields(newQuestion.value, 'auto', false);
+    if (!parsed.length) return;
+    collectFormDraft();
+    formsDraft.fields.push(...parsed);
+    formsDirty = true;
+    formsOpenFields.clear();
+    renderFormEditor();
+    if (parsed.length > 1) showToast('success', `Добавлено: ${parsed.length}`);
+    const next = document.getElementById('formNewQuestion');
+    next?.focus();
+    next?.scrollIntoView({ block: 'nearest' });
   });
 
   host.querySelector('#formAddField')?.addEventListener('click', () => {
@@ -18449,7 +18465,7 @@ function bindFormEditor() {
   host.dataset.bound = '1';
   host.addEventListener('click', async (event) => {
     const toggle = event.target.closest('[data-field-toggle]');
-    if (toggle && !event.target.closest('button')) {
+    if (toggle) {
       const index = Number(toggle.dataset.fieldToggle);
       if (formsOpenFields.has(index)) formsOpenFields.delete(index);
       else formsOpenFields.add(index);
