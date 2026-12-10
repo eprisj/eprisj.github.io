@@ -17,7 +17,7 @@
          Cousine for headings, Nunito for text (since 09.11.2026). -->
     <link rel="stylesheet" href="./styles.css?v=7.24" />
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
-    <link rel="stylesheet" href="./site-look.css?v=3.55" />
+    <link rel="stylesheet" href="./site-look.css?v=3.56" />
     <script>
       /* Админка всегда светлая, как сайт. */
       try { localStorage.removeItem('epris_theme'); } catch (e) {}
@@ -426,7 +426,7 @@
                   <button type="button" data-days="90" class="is-on">90 дней</button>
                 </div>
                 <!-- Издание: оба сайта вместе, только журнал или только Daily. -->
-                <div class="an-range" id="anSite" role="group" aria-label="Издание">
+                <div class="an-range" id="anSite" role="group" aria-label="Издание" hidden>
                   <button type="button" data-site="all" class="is-on">Все</button>
                   <button type="button" data-site="main">Журнал</button>
                   <button type="button" data-site="daily">Daily</button>
@@ -442,7 +442,7 @@
               </div>
             </div>
 
-            <div class="an-sites" id="anSites"></div>
+            <div class="an-sites" id="anSites" hidden></div>
             <div class="an-cards" id="anCards"></div>
 
             <section class="an-box an-box--hero">
@@ -453,7 +453,7 @@
               <div class="an-area an-plot" id="anArea"></div>
             </section>
 
-            <section class="an-box an-box--hero" id="anSitesBox">
+            <section class="an-box an-box--hero" id="anSitesBox" hidden>
               <header class="an-box-head"><h3>Журнал и Daily</h3><span class="an-note">просмотры по дням</span></header>
               <div class="an-plot" id="anSitesChart"></div>
             </section>
@@ -1602,7 +1602,7 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.24" type="module"></script>
+    <script src="./app.js?v=7.25" type="module"></script>
     <script>
       // Tab switching + page title update
       document.addEventListener('DOMContentLoaded', function () {
@@ -1658,9 +1658,15 @@
         /* Daily admin: journal-only sections are hidden (styles.css), so it
            opens on Publications and never pins or deep-links a hidden one. */
         var IS_DAILY = document.documentElement.classList.contains('is-daily-admin');
-        var DAILY_HIDDEN = ["reviews-shortcut", "issues", "homepage", "visibility", "studio", "transcripts", "radio", "podcasts", "translations", "polls", "forms", "crm", "appaccess", "passports", "showcase", "brandbook", "design", "appearance", "monitor"];
+        var DAILY_HIDDEN = ["reviews-shortcut", "issues", "homepage", "visibility", "studio", "transcripts", "radio", "podcasts", "translations", "polls", "forms", "crm", "appaccess", "passports", "showcase", "brandbook", "design", "appearance", "monitor", "analytics", "settings"];
         if (IS_DAILY) DEFAULT_TAB = 'content';
-        function hiddenHere(tab) { return IS_DAILY && DAILY_HIDDEN.indexOf(tab) !== -1; }
+        /* «Обзор» убран: сводка дублировала Публикации и Выпуски. */
+        var REMOVED_TABS = ['dashboard'];
+        function hiddenHere(tab) { return REMOVED_TABS.indexOf(tab) !== -1 || (IS_DAILY && DAILY_HIDDEN.indexOf(tab) !== -1); }
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(function (b) {
+          if (!hiddenHere(b.dataset.tab)) return;
+          var it = b.closest('.sb-item'); if (it) it.hidden = true;
+        });
         /* ── Навигация: группы, закрепления, поиск ──────────────────────
            Разделов 25, и раньше они лежали одним списком: поиск по нему был
            не удобством, а единственным способом что-то найти. Теперь список

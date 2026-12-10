@@ -1773,3 +1773,58 @@ html body :is(.sidebar, .auth-card) [hidden], html body .sidebar .autosave-statu
   html body .sb-foot-row .sb-mini svg { display: none !important; }
   html body .sb-foot-row .sb-mini { padding: 0 4px !important; justify-content: center; font-size: 12px !important; min-width: 0; }
 }
+
+/* ── 3.56 Анкеты: шапка, три вкладки, без пояснений ── */
+html body #formsEditor .forms-top { display: grid; gap: 12px; padding: 0 0 16px; border-bottom: 1px solid rgba(17,17,17,.12); }
+html body #formsEditor .forms-top-title { font: 400 28px/1.2 var(--font-display) !important; color: #111; border: 0 !important; border-bottom: 1px solid transparent !important; background: none !important; padding: 4px 0 !important; min-height: 0 !important; width: 100%; box-shadow: none !important; }
+html body #formsEditor .forms-top-title:focus { border-bottom-color: #111 !important; outline: none; }
+html body #formsEditor .forms-top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html body #formsEditor .forms-top-status select { min-height: 36px !important; height: 36px; padding: 0 30px 0 14px !important; border: 1px solid rgba(17,17,17,.2) !important; border-radius: 999px !important; font: 400 13px/1 var(--font-body) !important; background-position: right 10px center; width: auto; }
+html body #formsEditor .forms-link { font: 400 12px/1.3 var(--font-mono, monospace); color: rgba(17,17,17,.6); background: none; padding: 0 4px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #formsEditor .forms-top-save { margin-left: auto; }
+html body #formsEditor .forms-tabs { display: flex; gap: 28px; border-bottom: 1px solid rgba(17,17,17,.12); margin: 0 0 20px; }
+html body #formsEditor .forms-tab { appearance: none; border: 0; background: none; padding: 14px 0 12px; margin-bottom: -1px; font: 400 14px/1 var(--font-body); color: #77776f; border-bottom: 2px solid transparent; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
+html body #formsEditor .forms-tab b { font-weight: 400; font-size: 12px; color: rgba(17,17,17,.45); }
+html body #formsEditor .forms-tab.is-on { color: #111; border-bottom-color: #111; }
+html body #formsEditor .forms-tab:focus-visible { outline: 2px solid #111; outline-offset: 4px; }
+html body #formsEditor .forms-export { display: flex; gap: 8px; justify-content: flex-end; margin: 0 0 16px; }
+html body #formsEditor .forms-quick-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0 !important; border: 0 !important; background: none !important; }
+html body #formsEditor .forms-quick-add > span { display: none; }
+html body #formsEditor .forms-audit { margin: 16px 0 0; padding: 0 !important; border: 0 !important; background: none !important; font: 400 13px/1.5 var(--font-body) !important; color: #a3271f; }
+html body #formsEditor .forms-audit p { margin: 0; font: inherit !important; }
+html body #formsEditor .forms-settings { display: grid; gap: 16px; max-width: 760px; }
+html body #formsEditor .forms-settings-actions { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(17,17,17,.12); }
+html body #formsEditor .forms-paste { margin-top: 16px; display: grid; gap: 12px; }
+html body #formsEditor .forms-field-kind { font: 400 12px/1 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(17,17,17,.5); }
+html body #formsEditor .forms-field-name { font-family: var(--font-body) !important; font-size: 15px !important; letter-spacing: 0 !important; }
+html body #formsEditor .forms-field-name small, html body #formsEditor .forms-field-req { font: 400 11px/1 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #tab-forms .forms-list .forms-list-item, html body #tab-forms .forms-list button { font-family: var(--font-body) !important; letter-spacing: 0 !important; }
+html body .an-note, html body #anSince { display: none !important; }
+@media (max-width: 860px) {
+  html body #formsEditor .forms-top-save { margin-left: 0; }
+  html body #formsEditor .forms-tabs { gap: 20px; overflow-x: auto; }
+}
+html body #tab-forms .forms-list-item, html body #tab-forms .forms-list-item * { font-family: var(--font-body) !important; letter-spacing: 0 !important; }
+html body #formsEditor .forms-field-name i { font: 400 11px/1 var(--font-body); font-style: normal; color: rgba(17,17,17,.5); margin-left: 8px; text-transform: none; letter-spacing: 0; }
+/* «Обзор» убран; в Daily нет статистики и настроек. */
+html body .sb-item:has(> .tab-btn[data-tab="dashboard"]),
+html.is-daily-admin body .sb-item:has(> .tab-btn[data-tab="analytics"]),
+html.is-daily-admin body .sb-item:has(> .tab-btn[data-tab="settings"]) { display: none !important; }
+
+/* Анкеты: верхняя полоса кнопок не нужна отдельной строкой, ответы – без
+   серых коробок, текст ответа – обычным шрифтом. */
+html body #tab-forms .forms-response { background: none !important; border: 0 !important; border-top: 1px solid rgba(17,17,17,.12) !important; box-shadow: none !important; padding: 18px 0 !important; margin: 0 !important; }
+html body #tab-forms .forms-response > * { background: none !important; }
+html body #tab-forms :is(.forms-response-answer, .forms-answer, .forms-response dd, .forms-response-value) { font: 400 15px/1.55 var(--font-body) !important; letter-spacing: 0 !important; color: #111; }
+html body #tab-forms .forms-response h4, html body #tab-forms .forms-response-title { font: 400 16px/1.3 var(--font-display) !important; }
+html body #tab-forms .forms-a { font: 400 15px/1.55 var(--font-body) !important; letter-spacing: 0 !important; color: #111; white-space: pre-wrap; }
+html body #tab-forms .forms-a.is-empty { color: rgba(17,17,17,.4); font-size: 13px !important; }
+html body #tab-forms .forms-q { font: 400 12px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(17,17,17,.55); margin-bottom: 4px; }
+html body #tab-forms .forms-qa { border: 0 !important; padding: 8px 0 !important; }
+html body #tab-forms .forms-response-body { padding: 8px 0 0 !important; border: 0 !important; }
+html body #tab-forms .forms-response-name { font: 400 16px/1.3 var(--font-body) !important; letter-spacing: 0 !important; }
+html body #tab-forms .forms-response-when { font: 400 12px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(17,17,17,.5); }
+html body #tab-forms .forms-response-head { background: none !important; border: 0 !important; padding: 0 !important; }
+html body #tab-forms .panel-head { justify-content: flex-start !important; padding: 0 !important; margin: 0 0 20px !important; min-height: 0 !important; }
+html body #tab-forms .panel-head > div:first-child:not(.panel-actions) { display: none; }
+html body #formsEditor :is(.forms-fields, .forms-responses, .forms-responses-list) { border-top: 0 !important; }

@@ -17487,6 +17487,8 @@ function blankForm(templateKey) {
   };
 }
 
+let formsPane = 'questions';
+let formsPaneFor = null;
 async function openFormEditor(id, templateKey) {
   if (id) {
     try {
@@ -17540,122 +17542,113 @@ function renderFormEditor() {
   }
   const form = formsDraft;
   const saved = Boolean(form.id);
+  /* Вкладка запоминается для той же анкеты: после «Сохранить» редактор
+     остаётся там, где был. У анкеты с ответами начинаем с ответов. */
+  const paneKey = form.id || '__new';
+  if (formsPaneFor !== paneKey) {
+    formsPaneFor = paneKey;
+    formsPane = saved && formsResponses.length ? 'answers' : 'questions';
+  }
+  if (!saved && formsPane === 'answers') formsPane = 'questions';
+  const pane = (name) => `data-forms-pane="${name}"${formsPane === name ? '' : ' hidden'}`;
+  const tab = (name, label) => `<button type="button" role="tab" class="forms-tab${formsPane === name ? ' is-on' : ''}" data-forms-tab="${name}" aria-selected="${formsPane === name}">${label}</button>`;
+  const audit = auditForm(form);
   host.innerHTML = `
-    <div class="forms-editor-head">
-      <label class="field"><span>Название</span><input id="formTitle" type="text" value="${escapeHtml(form.title)}"></label>
-      <div class="forms-editor-row">
-        <label class="field"><span>Статус</span><select id="formStatus">
+    <div class="forms-top">
+      <input id="formTitle" class="forms-top-title" type="text" value="${escapeHtml(form.title)}" placeholder="Название анкеты" aria-label="Название">
+      <div class="forms-top-row">
+        <label class="forms-top-status"><span class="sr-only">Статус</span><select id="formStatus">
           <option value="draft"${form.status === 'draft' ? ' selected' : ''}>Черновик</option>
           <option value="open"${form.status === 'open' ? ' selected' : ''}>Открыта</option>
           <option value="closed"${form.status === 'closed' ? ' selected' : ''}>Закрыта</option>
         </select></label>
-        <label class="field"><span>Доступ</span><select id="formAccess">
-          <option value="link"${form.access === 'link' ? ' selected' : ''}>По ссылке</option>
-          <option value="invite"${form.access === 'invite' ? ' selected' : ''}>По приглашению</option>
-        </select></label>
+        ${saved && form.access !== 'invite' ? `<code class="forms-link">${escapeHtml(formShortUrl(form))}</code>
+          <button class="btn btn-sm" type="button" data-copy-link="${escapeHtml(formShortUrl(form))}">Копировать</button>` : ''}
+        ${saved ? `<a class="btn btn-sm" href="${escapeHtml(formPublicUrl(form))}" target="_blank" rel="noopener">Открыть</a>` : ''}
+        <button class="btn btn-primary btn-sm forms-top-save" type="button" id="formSave">Сохранить</button>
+      </div>
+    </div>
+    <div class="forms-tabs" role="tablist">
+      ${saved ? tab('answers', `Ответы <b>${formsResponses.length}</b>`) : ''}
+      ${tab('questions', `Вопросы <b>${form.fields.length}</b>`)}
+      ${tab('settings', 'Настройки')}
+    </div>
+
+    ${saved ? `<div class="forms-pane forms-responses" ${pane('answers')}>
+      ${formsResponses.length ? `<div class="forms-export">
+        <button class="btn btn-sm" type="button" id="formExportDoc">Word</button>
+        <button class="btn btn-sm" type="button" id="formExportPdf">PDF</button>
+        <button class="btn btn-sm" type="button" id="formExportCsv">CSV</button>
+        <button class="btn btn-sm" type="button" id="formExportZip">Фото</button>
+      </div>` : ''}
+      ${renderFormResponses(form, formsResponses)}
+    </div>` : ''}
+
+    <div class="forms-pane" ${pane('questions')}>
+      <div class="forms-fields" id="formFields">
+        ${form.fields.map((field, index) => renderFormFieldRow(field, index)).join('') || '<p class="muted">Вопросов пока нет.</p>'}
+      </div>
+      ${audit.errors.length ? `<div class="forms-audit is-error">${audit.errors.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</div>` : ''}
+      <div class="forms-quick-add">
+        <button class="btn btn-sm" type="button" data-add-field="long-text">+ Вопрос</button>
+        <button class="btn btn-sm" type="button" data-add-field="short-text">+ Короткий</button>
+        <button class="btn btn-sm" type="button" data-add-field="single-choice">+ Выбор</button>
+        <button class="btn btn-sm" type="button" data-add-field="files">+ Файлы</button>
+        <button class="btn btn-sm" type="button" data-add-field="section">+ Раздел</button>
+        <button class="btn btn-sm" type="button" id="formPasteFields">Вставить списком</button>
+        <button type="button" id="formAddField" hidden></button>
+      </div>
+      <div class="forms-paste" id="formPasteBox" hidden>
+        <textarea id="formPasteInput" rows="6" placeholder="1. Как начался проект?&#10;2. Что пошло не так?" aria-label="Вопросы, по одному в строке"></textarea>
+        <div class="forms-paste-actions">
+          <label class="field"><span>Ответ</span>
+            <select id="formPasteType">
+              <option value="long-text">Развёрнутый</option>
+              <option value="short-text">Короткий</option>
+            </select></label>
+          <label class="forms-field-required"><input type="checkbox" id="formPasteRequired"> обязательные</label>
+          <button class="btn btn-primary btn-sm" type="button" id="formPasteApply">Добавить</button>
+          <span class="muted" id="formPasteCount"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="forms-pane forms-settings" ${pane('settings')}>
+      <label class="field"><span>Вступление</span><textarea id="formDescription" rows="3">${escapeHtml(form.description || '')}</textarea></label>
+      <label class="field"><span>После отправки</span><textarea id="formThankYou" rows="2">${escapeHtml(form.thankYou || '')}</textarea></label>
+      <div class="forms-editor-row">
+        <label class="field"><span>Адрес</span><input id="formSlug" type="text" value="${escapeHtml(form.slug || '')}" placeholder="author-questionnaire"></label>
         <label class="field"><span>Язык</span><select id="formLanguage">
           ${['EN', 'RU', 'UA'].map((lang) => `<option value="${lang}"${form.language === lang ? ' selected' : ''}>${lang}</option>`).join('')}
         </select></label>
+        <label class="field"><span>Доступ</span><select id="formAccess">
+          <option value="link"${form.access === 'link' ? ' selected' : ''}>По ссылке</option>
+          <option value="invite"${form.access === 'invite' ? ' selected' : ''}>Личные ссылки</option>
+        </select></label>
       </div>
-      <label class="field"><span>Адрес ссылки</span><input id="formSlug" type="text" value="${escapeHtml(form.slug || '')}" placeholder="author-questionnaire"><small class="muted">eprisjournal.com/form/<b>${escapeHtml(form.slug || '…')}</b> — латиницей; из русского заголовка адрес переводится сам.</small></label>
-      <label class="field"><span>Вступление</span><textarea id="formDescription" rows="2">${escapeHtml(form.description || '')}</textarea></label>
-      <label class="field"><span>Текст после отправки</span><textarea id="formThankYou" rows="2">${escapeHtml(form.thankYou || '')}</textarea></label>
       <div class="forms-editor-row">
         <label class="field"><span>Закрыть после даты</span>
-          <input id="formClosesAt" type="date" value="${escapeHtml((form.closesAt || '').slice(0, 10))}"><small class="muted">Пусто — без срока.</small></label>
-        <label class="field"><span>Закрыть после N ответов</span>
+          <input id="formClosesAt" type="date" value="${escapeHtml((form.closesAt || '').slice(0, 10))}"></label>
+        <label class="field"><span>Закрыть после ответов</span>
           <input id="formMaxResponses" type="number" min="0" value="${Number(form.maxResponses) || ''}" placeholder="без предела"></label>
       </div>
+      ${saved && form.access === 'invite' ? `<div class="forms-share">
+        <div class="forms-invite-new"><input id="formInviteLabel" type="text" placeholder="Имя автора" aria-label="Имя автора"><button class="btn btn-sm" type="button" id="formInviteAdd">Создать ссылку</button></div>
+        <div id="formInvites"></div>
+      </div>` : ''}
+      ${saved ? `<div class="forms-settings-actions">
+        <button class="btn btn-sm" type="button" id="formDuplicate">Дублировать</button>
+        <button class="btn btn-sm" type="button" data-form-archive-toggle="${escapeHtml(form.id)}">${isFormArchived(formsCache.find((item) => item.id === form.id) || form) ? 'Вернуть из архива' : 'В архив'}</button>
+      </div>` : ''}
     </div>
-
-    <div class="forms-fields" id="formFields">
-      ${form.fields.map((field, index) => renderFormFieldRow(field, index)).join('') || '<p class="muted">Добавьте первый вопрос.</p>'}
-    </div>
-    ${(() => {
-      const audit = auditForm(form);
-      if (!audit.errors.length && !audit.warnings.length) return '';
-      return `<div class="forms-audit${audit.errors.length ? ' is-error' : ''}">
-        ${audit.errors.map((line) => `<p><b>Мешает публикации:</b> ${escapeHtml(line)}</p>`).join('')}
-        ${audit.warnings.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
-      </div>`;
-    })()}
-    <!-- Раньше кнопка была одна: «+ Вопрос» добавляла короткий текст, и тип
-         приходилось менять в раскрытой карточке. Пять частых видов ставятся
-         одним нажатием, остальные — через «ещё». -->
-    <div class="forms-quick-add">
-      <span>Добавить:</span>
-      <button class="btn btn-sm" type="button" data-add-field="short-text">Текст</button>
-      <button class="btn btn-sm" type="button" data-add-field="long-text">Развёрнутый</button>
-      <button class="btn btn-sm" type="button" data-add-field="single-choice">Список</button>
-      <button class="btn btn-sm" type="button" data-add-field="files">Файлы</button>
-      <button class="btn btn-sm" type="button" data-add-field="image">Картинку</button>
-      <button class="btn btn-sm" type="button" data-add-field="section">Раздел</button>
-      <button class="btn btn-sm" type="button" id="formPasteFields">Вставить списком</button>
-    </div>
-    <div class="forms-paste" id="formPasteBox" hidden>
-      <p class="muted">Вставьте вопросы как есть: по одному в строке. Нумерация и тире убираются сами; строка без вопросительного знака, оканчивающаяся двоеточием, становится разделом.</p>
-      <textarea id="formPasteInput" rows="6" placeholder="1. Как начался проект?&#10;2. Что пошло не так?&#10;&#10;О себе:&#10;Имя и род занятий"></textarea>
-      <div class="forms-paste-actions">
-        <label class="field"><span>Тип ответа для всех</span>
-          <select id="formPasteType">
-            <option value="long-text">Развёрнутый ответ</option>
-            <option value="short-text">Короткий ответ</option>
-          </select></label>
-        <label class="forms-field-required"><input type="checkbox" id="formPasteRequired"> сделать обязательными</label>
-        <button class="btn btn-primary btn-sm" type="button" id="formPasteApply">Добавить вопросы</button>
-        <span class="muted" id="formPasteCount"></span>
-      </div>
-    </div>
-    <div class="forms-editor-actions">
-      <button class="btn" type="button" id="formAddField">+ Ещё вопрос</button>
-      <button class="btn btn-primary" type="button" id="formSave">Сохранить</button>
-      ${saved ? `<button class="btn" type="button" data-form-archive-toggle="${escapeHtml(form.id)}">${isFormArchived(formsCache.find((item) => item.id === form.id) || form) ? 'Вернуть из архива' : 'В архив'}</button>` : ''}
-      ${saved ? '<button class="btn" type="button" id="formDuplicate">Дублировать анкету</button>' : ''}
-      ${saved && form.status === 'open' ? '<button class="btn" type="button" id="formPreviewToggle">Предпросмотр</button>' : ''}
-      ${saved ? `<a class="btn" href="${escapeHtml(formPublicUrl(form))}" target="_blank" rel="noopener">Открыть анкету</a>` : ''}
-      ${saved && form.status !== 'open' ? '<span class="muted">Анкета не открыта — по ссылке её пока не заполнить.</span>' : ''}
-    </div>
-
-    ${saved && form.status === 'open' ? '<div class="forms-preview" id="formPreview" hidden><iframe title="Предпросмотр анкеты" loading="lazy"></iframe></div>' : ''}
-    ${saved ? `
-    <div class="forms-share">
-      <p class="panel-kicker">ССЫЛКА ДЛЯ АВТОРА</p>
-      ${form.access === 'invite'
-        ? `<p class="muted">Анкета по приглашению: у каждого автора своя ссылка, и ответ подписан его именем.</p>
-           <div class="forms-invite-new"><input id="formInviteLabel" type="text" placeholder="Имя автора"><button class="btn" type="button" id="formInviteAdd">Создать ссылку</button></div>
-           <div id="formInvites"></div>`
-        : `<div class="forms-link-row">
-             <code class="forms-link">${escapeHtml(formPublicUrl(form))}</code>
-             <button class="btn btn-sm" type="button" data-copy-link="${escapeHtml(formPublicUrl(form))}">Копировать</button>
-           </div>
-           <p class="muted">Короткий вариант той же ссылки: <code>${escapeHtml(formShortUrl(form))}</code>
-             <button class="btn btn-sm" type="button" data-copy-link="${escapeHtml(formShortUrl(form))}">Копировать</button></p>`}
-    </div>
-
-    <div class="forms-responses">
-      <div class="panel-head">
-        <div>
-          <p class="panel-kicker">ОТВЕТЫ · ${formsResponses.length}</p>
-          ${(() => {
-            if (!formsResponses.length) return '';
-            const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-            const week = formsResponses.filter((item) => Date.parse(item.submittedAt) > weekAgo).length;
-            const last = formsResponses[formsResponses.length - 1];
-            const withFiles = formsResponses.filter((item) => Object.values(item.answers || {})
-              .some((value) => Array.isArray(value) && value.some((entry) => entry && entry.fileId))).length;
-            return `<p class="muted">за неделю ${week} · с файлами ${withFiles} · последний ${escapeHtml(new Date(last.submittedAt).toLocaleString('ru-RU'))}</p>`;
-          })()}
-        </div>
-        <div class="panel-actions">
-          <button class="btn" type="button" id="formExportDoc">В Word</button>
-          <button class="btn" type="button" id="formExportPdf">В PDF</button>
-          <button class="btn" type="button" id="formExportCsv">CSV</button>
-          <button class="btn" type="button" id="formExportZip">Фото архивом</button>
-        </div>
-      </div>
-      ${renderFormResponses(form, formsResponses)}
-    </div>` : ''}
   `;
+  host.querySelector('.forms-tabs')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-forms-tab]');
+    if (!btn) return;
+    formsPane = btn.dataset.formsTab;
+    host.querySelectorAll('[data-forms-tab]').forEach((b) => { const on = b === btn; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
+    host.querySelectorAll('[data-forms-pane]').forEach((p) => { p.hidden = p.dataset.formsPane !== formsPane; });
+  });
   bindFormEditor();
   if (saved && form.access === 'invite') renderFormInvites();
   hydrateFormResponsePhotos();
@@ -19338,7 +19331,8 @@ document.getElementById('formsList')?.addEventListener('click', (event) => {
 const ANALYTICS_API = 'https://api.eprisjournal.com/analytics/stats';
 let anDays = 90;
 /* all — eprisjournal.com и daily.eprisjournal.com вместе, main / daily — одно издание. */
-let anSite = IS_DAILY_ADMIN ? 'daily' : 'all';
+// Daily просто прибавляется к журналу: статистика всегда общая.
+let anSite = 'all';
 /* human — читатели (по умолчанию), bot — роботы, all — все записи. */
 let anWho = 'all';
 
@@ -19775,7 +19769,8 @@ async function loadAnalytics() {
 
   /* Общая картина по изданиям: всегда оба сайта, какой бы срез ни был выбран. */
   const sitesEl = byId('anSites');
-  if (sitesEl) {
+  if (sitesEl) sitesEl.hidden = true;
+  if (false) {
     const sites = data.by_site || [];
     const total = sites.reduce((n, r) => n + (r.hits || 0), 0) || 1;
     const names = { main: 'EPRIS Journal · eprisjournal.com', daily: 'Daily · daily.eprisjournal.com' };
@@ -19840,8 +19835,8 @@ async function loadAnalytics() {
   anArea(byId('anArea'), filled, (data.prev_by_day || []).length && filledPrev.some(r => r.hits) ? filledPrev : null);
   const sitesBox = byId('anSitesBox');
   if (sitesBox) {
-    sitesBox.hidden = anSite !== 'all';
-    if (anSite === 'all') anSitesChart(byId('anSitesChart'), anFillDays(data.by_site_day || [], data.span_days || anDays)
+    sitesBox.hidden = true;
+    if (false) anSitesChart(byId('anSitesChart'), anFillDays(data.by_site_day || [], data.span_days || anDays)
       .map(r => ({ date: r.date, main: r.main || 0, daily: r.daily || 0 })));
   }
   anChannels(byId('anChannels'), data.channels || []);
