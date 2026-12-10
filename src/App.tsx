@@ -2797,6 +2797,14 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
     ? translateRole(resolvedAuthor?.role, currentLang)
     : (translateRole(article.role, currentLang) || (isMatchingProfile ? translateRole(resolvedAuthor?.role, currentLang) : undefined));
   const authorPhoto = isMatchingProfile ? resolvedAuthor?.photoUrl : undefined;
+  const readMinutes = useMemo(() => {
+    const text = (article.content || [])
+      .filter((block) => (block.type === 'text' || block.type === 'header' || block.type === 'quote') && typeof block.content === 'string')
+      .map((block) => block.content as string)
+      .join(' ');
+    const words = text.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+    return words ? Math.max(1, Math.round(words / 220)) : 0;
+  }, [article.content]);
   const heroSource = resolveMediaSource(article.imageUrl || article.imageSeed, 2000, 1143);
   // Второй кредит: институция, вместе с которой сделан материал. Она не
   // перебивает подпись автора, а стоит отдельной карточкой под ней.
@@ -2939,7 +2947,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
         </div>
 
         <article className="mt-12">
-          <header className="mb-16">
+          <header className="mb-10 md:mb-14">
             {/* Hero image first – matches Figma layout */}
             <div
               className="relative left-1/2 w-screen -translate-x-1/2 aspect-[4/3] sm:aspect-[16/8] lg:aspect-[21/8] overflow-hidden bg-[#E8DED5] mb-8 sm:mb-12 cursor-pointer"
@@ -2966,24 +2974,30 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                 onError={recoverOriginalImage}
               />
             </div>
-            <div className="text-center">
-              {/* Имена отдельной строкой тем же моно-капсом, что дата, но темнее; дата и роль под ними
-                  мелкими капсом: одной строкой капсом два имени съедали
-                  ширину телефона, и роль падала на вторую строку одна. */}
-              <div className="mb-7 flex flex-col items-center gap-2">
-                {authorName && (
-                  <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
-                )}
-                <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-[rgb(var(--c-accent-rgb)_/_0.55)]">
-                  {article.date && <span>{article.date}</span>}
-                  {article.date && bylineRole(article.role, currentLang) && <span aria-hidden="true" className="w-1 h-1 bg-[rgb(var(--c-accent-rgb)_/_0.35)] rounded-full" />}
-                  {bylineRole(article.role, currentLang) && <span className="text-[var(--c-gold)]">{bylineRole(article.role, currentLang)}</span>}
-                </p>
-              </div>
-              {/* Теги под заголовком убраны (10.12): шапка – имена, дата, заголовок. */}
-              <h1 className="font-display text-3xl sm:text-4xl md:text-7xl text-[var(--c-accent)] leading-tight">
+            {/* Шапка как в приложении: рубрика, заголовок, вступление, имена,
+                дата и время чтения, короткая линия. Одна колонка, ровный шаг. */}
+            <div className="mx-auto max-w-3xl px-1 text-center">
+              {article.category && (
+                <p className="mb-4 font-mono text-[10px] md:text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--c-gold)]">{article.category}</p>
+              )}
+              <h1 className="font-display text-3xl sm:text-4xl md:text-6xl text-[var(--c-accent)] leading-[1.15] md:leading-[1.05] text-balance">
                 {article.title}
               </h1>
+              {article.excerpt && (
+                <p className="mx-auto mt-5 max-w-xl text-[17px] md:text-xl leading-[1.6] text-[rgb(var(--c-accent-rgb)_/_0.68)] text-pretty">{article.excerpt}</p>
+              )}
+              <div className="mt-7 flex flex-col items-center gap-1.5 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em]">
+                {authorName && (
+                  <p className="leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)] text-balance">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
+                )}
+                <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[rgb(var(--c-accent-rgb)_/_0.5)]">
+                  {article.date && <span>{article.date}</span>}
+                  {article.date && readMinutes > 0 && <span aria-hidden="true">·</span>}
+                  {readMinutes > 0 && <span>{readMinutes} min read</span>}
+                  {bylineRole(article.role, currentLang) && <><span aria-hidden="true">·</span><span className="text-[var(--c-gold)]">{bylineRole(article.role, currentLang)}</span></>}
+                </p>
+              </div>
+              <span aria-hidden="true" className="mx-auto mt-9 block h-px w-12 bg-[rgb(var(--c-accent-rgb)_/_0.22)]" />
             </div>
           </header>
 
