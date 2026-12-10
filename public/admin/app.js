@@ -15743,7 +15743,7 @@ function safeHttpUrl(value) {
     if (!fields.givenNames || !fields.surname) missing.push('имя');
     if (!fields.country) missing.push('страна');
     if (!fields.membershipType) missing.push('тип');
-    if (!safeHttpUrl(passport?.photoUrl)) missing.push('фото');
+    if (!passportPhotoUrl(passport)) missing.push('фото');
     const expiry = getExpiryState(passport);
     if (duplicateCodes.has(code)) missing.push('дубль');
     if (expiry.state === 'expired') missing.push('срок истёк');
@@ -15889,37 +15889,64 @@ function safeHttpUrl(value) {
     const stamps = passportStamps(passport);
     const app = appStamps(passport);
     const initials = fullName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'EP';
+    const shortDate = (value) => {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '–' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+    // The two machine lines at the foot of a passport page, as on the site: Latin only, < for the rest.
+    const mrzToken = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '<').replace(/^<+|<+$/g, '');
+    const mrzFit = (line) => (line + '<'.repeat(44)).slice(0, 44);
+    const mrz = [
+      mrzFit(`P<EPR${mrzToken(fields.surname)}<<${mrzToken(fields.givenNames)}`),
+      mrzFit(`${mrzToken(code)}<${mrzToken(fields.country).slice(0, 3)}`)
+    ];
+    const field = (label, value) => `<div><dt>${label}</dt><dd>${escapeHtml(value || '–')}</dd></div>`;
+    const appList = app?.list || [];
     previewEl.innerHTML = `
-      <div class="pp-preview-card">
-        <div class="pp-preview-cover">
-          ${photoUrl ? `<img class="pp-preview-photo" src="${escapeHtml(photoUrl)}" loading="lazy" alt="Фото ${escapeHtml(fullName)}" />` : `<span class="pp-preview-monogram">${escapeHtml(initials)}</span>`}
+      <div class="pp-pass">
+        <div class="pp-pass-page">
+          <div class="pp-pass-band"><span>EPRIS · Passport</span><code>${escapeHtml(code)}</code></div>
+          <div class="pp-pass-id">
+            <div class="pp-pass-photo">
+              ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" loading="lazy" alt="Фото ${escapeHtml(fullName)}" />` : `<span aria-hidden="true">${escapeHtml(initials)}</span>`}
+            </div>
+            <div class="pp-pass-who">
+              <h3 class="pp-pass-name">${escapeHtml(fullName)}</h3>
+              <dl class="pp-pass-fields">
+                ${field('Страна', fields.country)}
+                ${field('Город', fields.city)}
+                ${field('Статус', fields.membershipType)}
+                ${field('Выдан', shortDate(passport?.createdAt))}
+              </dl>
+            </div>
+          </div>
+          <div class="pp-pass-mrz" aria-hidden="true">${mrz.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}</div>
         </div>
-        <div class="pp-preview-body">
-          <span class="pp-preview-code">${escapeHtml(code)}</span>
-          <h3 class="pp-preview-name">${escapeHtml(fullName)}</h3>
-          <p class="pp-preview-meta">${escapeHtml([fields.country, fields.city, fields.membershipType].filter(Boolean).join(' · ') || 'Данные участника не заполнены')}</p>
-          <ul class="pp-preview-list">
-            <li><b>Статус:</b> ${escapeHtml(quality.label)}</li>
-            <li><b>Создан:</b> ${escapeHtml(formatPassportDate(passport?.createdAt))}</li>
-            <li><b>Срок:</b> ${escapeHtml(quality.expiry.label)}</li>
-            <li><b>Штампы редакции:</b> ${stamps.length} из 6 страниц</li>
-            <li><b>В приложении:</b> ${app ? `${app.count} шт. · прочитано ${app.read}` : 'нет данных'}</li>
-            <li><b>Ссылка:</b> /passport/${escapeHtml(code)}</li>
-          </ul>
-          <div class="pp-stamp-strip" aria-label="Редакционные отметки">
+        <p class="pp-pass-check${quality.complete ? ' is-ok' : ''}">${escapeHtml(quality.complete ? `Запись полная · ${quality.expiry.label}` : quality.label)}</p>
+
+        <section class="pp-pass-section" aria-label="Штампы редакции">
+          <h4>Редакция <span>${stamps.length} из 6</span></h4>
+          <div class="pp-pass-pages">
             ${['02', '03', '04', '05', '06', '07'].map((page) => {
               const stamp = stamps.find((item) => String(item.page) === page);
-              return `<span class="pp-stamp-slot${stamp ? ' is-filled' : ''}" title="${stamp ? escapeHtml(String(stamp.title || '')) : `Страница ${page} свободна`}"><b>${page}</b>${stamp ? '<i>●</i>' : '<i>○</i>'}</span>`;
+              return `<span class="pp-pass-slot${stamp ? ' is-filled' : ''}" title="${stamp ? escapeHtml(String(stamp.title || '')) : `Страница ${page} свободна`}">${page}</span>`;
             }).join('')}
           </div>
-          ${app?.list?.length ? `<ul class="pp-preview-list pp-app-stamps" aria-label="Штампы в приложении">${app.list.map((st) => `<li><b>${escapeHtml(String(st.title || st.kind || ''))}</b>${st.date ? ` · ${escapeHtml(String(st.date))}` : ''}</li>`).join('')}</ul>` : ''}
-          <div class="pp-preview-actions">
-            <a href="${escapeHtml(publicUrl)}" target="_blank" rel="noreferrer" class="btn btn-sm">Открыть</a>
-            <a href="${escapeHtml(publicUrl)}?edit=1" target="_blank" rel="noreferrer" class="btn btn-sm">Редактировать</a>
-            <a href="${escapeHtml(publicUrl)}?edit=1&stamp=1" target="_blank" rel="noreferrer" class="btn btn-sm btn-primary">Штампы / печать</a>
-            <button class="btn btn-sm" type="button" data-preview-copy="${escapeHtml(code)}">Скопировать</button>
-            <button class="btn btn-sm btn-danger" type="button" data-preview-annul="${escapeHtml(code)}">Аннулировать</button>
-          </div>
+        </section>
+
+        <section class="pp-pass-section" aria-label="Штампы в приложении">
+          <h4>Приложение <span>${app ? `${app.count} · прочитано ${app.read}` : 'нет данных'}</span></h4>
+          ${appList.length ? `<ul class="pp-pass-app">${appList.map((st) => `
+            <li><span class="pp-pass-ink" aria-hidden="true">${escapeHtml(String(st.milestone ?? ''))}</span><b>${escapeHtml(String(st.title || st.kind || ''))}</b><time>${escapeHtml(st.date ? shortDate(st.date) : '')}</time></li>`).join('')}</ul>`
+            : `<p class="pp-pass-none">${app ? 'Штампов пока нет' : 'Читатель не найден в приложении'}</p>`}
+        </section>
+
+        <div class="pp-pass-actions">
+          <a href="${escapeHtml(publicUrl)}?edit=1&stamp=1" target="_blank" rel="noreferrer" class="btn btn-sm btn-primary">Поставить штамп</a>
+          <a href="${escapeHtml(publicUrl)}" target="_blank" rel="noreferrer" class="btn btn-sm">Открыть</a>
+          <a href="${escapeHtml(publicUrl)}?edit=1" target="_blank" rel="noreferrer" class="btn btn-sm">Редактировать</a>
+          <button class="btn btn-sm" type="button" data-preview-copy="${escapeHtml(code)}">Ссылка</button>
+          <button class="pp-pass-annul" type="button" data-preview-annul="${escapeHtml(code)}">Аннулировать</button>
         </div>
       </div>`;
     previewEl.querySelector('[data-preview-copy]')?.addEventListener('click', async () => {
@@ -15951,11 +15978,11 @@ function safeHttpUrl(value) {
         fields.professionalLevel,
         passport?.createdAt || '',
         fields.dateOfExpiry || '',
-        safeHttpUrl(passport?.photoUrl) ? 'yes' : 'no',
+        passportPhotoUrl(passport) ? 'yes' : 'no',
         passportStamps(passport).length,
         appStampCount(passport),
         passportPublicUrl(code),
-        safeHttpUrl(passport?.photoUrl),
+        passportPhotoUrl(passport),
         quality.label
       ].map(csvCell).join(',');
     });
@@ -15988,7 +16015,7 @@ function safeHttpUrl(value) {
     if (filterMode !== 'all') {
       filtered = filtered.filter((passport) => {
         const quality = getPassportQuality(passport);
-        const hasPhoto = Boolean(safeHttpUrl(passport?.photoUrl));
+        const hasPhoto = Boolean(passportPhotoUrl(passport));
         if (filterMode === 'photo') return hasPhoto;
         if (filterMode === 'missing-photo') return !hasPhoto;
         if (filterMode === 'complete') return quality.complete;
@@ -16013,7 +16040,7 @@ function safeHttpUrl(value) {
 
     if (countEl) countEl.textContent = filtered.length;
     if (totalMetaEl) totalMetaEl.textContent = `${allPassports.length} всего`;
-    if (photoMetaEl) photoMetaEl.textContent = `${allPassports.filter((passport) => safeHttpUrl(passport?.photoUrl)).length} с фото`;
+    if (photoMetaEl) photoMetaEl.textContent = `${allPassports.filter((passport) => passportPhotoUrl(passport)).length} с фото`;
     if (attentionMetaEl) attentionMetaEl.textContent = `${allPassports.filter((passport) => !getPassportQuality(passport).complete).length} проверить`;
     if (duplicateMetaEl) duplicateMetaEl.textContent = `${duplicateCodes.size} дублей`;
     if (stampMetaEl) {
@@ -16066,7 +16093,7 @@ function safeHttpUrl(value) {
           ${appCount ? `<span class="pp-status stamped" title="Штампы за чтение в приложении">${appCount} в приложении</span>` : ''}
         </td>
         <td>
-          ${photoUrl ? `<a class="pp-photo-link" href="${escapeHtml(photoUrl)}" target="_blank" rel="noreferrer" title="Открыть оригинал фото"><img class="pp-photo" src="${escapeHtml(photoUrl)}" width="40" height="40" loading="lazy" alt="Фото ${escapeHtml(fullName)}" /></a>` : '<span class="text-muted">Нет фото</span>'}
+          ${photoUrl ? `<a class="pp-photo-link" href="${escapeHtml(photoUrl)}" target="_blank" rel="noreferrer" title="Открыть оригинал фото"><img class="pp-photo" src="${escapeHtml(photoUrl)}" width="40" height="40" loading="lazy" alt="Фото ${escapeHtml(fullName)}" /></a>` : `<span class="pp-photo pp-photo-none" title="Нет фото" aria-label="Нет фото">${escapeHtml(fullName.split(/\s+/).map((part) => part[0] || '').join('').slice(0, 2).toUpperCase())}</span>`}
         </td>
         <td><div class="text-sm">${escapeHtml(formatPassportDate(passport?.createdAt))}</div></td>
         <td class="text-right">
