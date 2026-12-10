@@ -1575,6 +1575,14 @@ export function translateRole(role: string | undefined, lang: string): string | 
   return set?.[(lang || 'EN').toUpperCase()] || role;
 }
 
+/** Роль для строки под заголовком: общее «Author» там ничего не говорит
+    (имена стоят строкой выше), поэтому прячется; настоящие роли остаются. */
+export function bylineRole(role: string | undefined, lang: string): string | undefined {
+  if (!role) return undefined;
+  if (ROLE_INDEX[role.trim().toLocaleLowerCase()] === ROLE_SETS[0]) return undefined;
+  return translateRole(role, lang);
+}
+
 // Back-compat: the bundled translations map. Prefer getTranslations() for
 // live-aware lookups (it resolves against the active content source).
 export const translations = content.translations;

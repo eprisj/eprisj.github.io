@@ -35,6 +35,7 @@ import {
   getActiveHomepagePicsRelease,
   resolveAuthor,
   translateRole,
+  bylineRole,
   Item,
   Review,
   setPreviewOverride,
@@ -2975,8 +2976,8 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                 )}
                 <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-[rgb(var(--c-accent-rgb)_/_0.55)]">
                   {article.date && <span>{article.date}</span>}
-                  {article.date && article.role && <span aria-hidden="true" className="w-1 h-1 bg-[rgb(var(--c-accent-rgb)_/_0.35)] rounded-full" />}
-                  {article.role && <span className="text-[var(--c-gold)]">{translateRole(article.role, currentLang)}</span>}
+                  {article.date && bylineRole(article.role, currentLang) && <span aria-hidden="true" className="w-1 h-1 bg-[rgb(var(--c-accent-rgb)_/_0.35)] rounded-full" />}
+                  {bylineRole(article.role, currentLang) && <span className="text-[var(--c-gold)]">{bylineRole(article.role, currentLang)}</span>}
                 </p>
               </div>
               <h1 className="font-display text-3xl sm:text-4xl md:text-7xl text-[var(--c-accent)] mb-8 leading-tight">
@@ -3949,8 +3950,8 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
           {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[var(--c-accent)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
             {review.date && <span>{review.date}</span>}
-            {review.date && authorRole && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
-            {authorRole && <span className="text-[var(--c-gold)]">{authorRole}</span>}
+            {review.date && bylineRole(authorRole, currentLang) && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
+            {bylineRole(authorRole, currentLang) && <span className="text-[var(--c-gold)]">{authorRole}</span>}
           </p>
         </div>
         {review.verdict && (
