@@ -179,7 +179,7 @@ const I18N_STRINGS = {
     'nav.upload': 'Загрузка фото',
     'nav.translations': 'Переводы',
     'nav.polls': 'Опросы',
-    'nav.authors': 'About / Команда',
+    'nav.authors': 'Команда',
     'nav.manifest': 'Манифест',
     'nav.forms': 'Анкеты',
     'nav.crm': 'CRM',
@@ -198,7 +198,7 @@ const I18N_STRINGS = {
     'sidebar.loadTitle': 'Загрузить данные с сервера',
     'sidebar.load': 'Загрузить',
     'sidebar.deployTitle': 'Отправить изменения на сервер',
-    'sidebar.deploy': 'Деплой',
+    'sidebar.deploy': 'Выложить',
     'sidebar.siteTitle': 'Открыть сайт',
     'sidebar.site': 'Сайт',
     'sidebar.more': 'Ещё',
@@ -274,7 +274,7 @@ const I18N_STRINGS = {
     'nav.upload': 'Завантаження фото',
     'nav.translations': 'Переклади',
     'nav.polls': 'Опитування',
-    'nav.authors': 'About / Команда',
+    'nav.authors': 'Команда',
     'nav.manifest': 'Маніфест',
     'nav.forms': 'Анкети',
     'nav.crm': 'CRM',
@@ -293,7 +293,7 @@ const I18N_STRINGS = {
     'sidebar.loadTitle': 'Завантажити дані з сервера',
     'sidebar.load': 'Завантажити',
     'sidebar.deployTitle': 'Надіслати зміни на сервер',
-    'sidebar.deploy': 'Деплой',
+    'sidebar.deploy': 'Выложить',
     'sidebar.siteTitle': 'Відкрити сайт',
     'sidebar.site': 'Сайт',
     'sidebar.more': 'Ще',
@@ -641,7 +641,7 @@ document.addEventListener('beforeinput', (event) => {
     // Music moved to its own subdomain (music.eprisjournal.com) - it is
     // always live there regardless of this panel, so a page/navigation
     // toggle here would just be a control that visibly does nothing.
-    { key: 'about',    label: 'About / Команда',    path: '/about',     page: true, navigation: true },
+    { key: 'about',    label: 'Команда',    path: '/about',     page: true, navigation: true },
     { key: 'manifest', label: 'Манифест',           path: '/manifest',  page: true, navigation: false },
     { key: 'issue',    label: 'Текущий выпуск',     path: '/issue',     page: true, navigation: true },
   ];
@@ -4131,7 +4131,7 @@ function renderEditorialMetrics() {
         `<div class="metrics-line"><strong>#${escapeHtml(String(entry.id))}</strong> ${escapeHtml(String(entry.title || '').slice(0, 46))}` +
         `<span class="metrics-why">${escapeHtml(reach.blockers.join('; '))}</span></div>`).join('') + '</div>');
   }
-  if (m.langStats.length) {
+  if (!TRANSLATIONS_OFF && m.langStats.length) {
     parts.push('<div class="metrics-block"><div class="metrics-block-title">Переводы живых материалов</div>' +
       m.langStats.map(({ lang, gaps, checked }) => {
         const done = checked - gaps;
@@ -5361,7 +5361,13 @@ function renderPublicationSummary(data, section) {
     result[state] = (result[state] || 0) + 1;
     return result;
   }, { live: 0, draft: 0, scheduled: 0, hidden: 0 });
-  visualPublicationSummary.innerHTML = `<strong>${entries.length}</strong> записей · <span>${publicationStateIcon('live')} ${counts.live} опубликовано</span> · <span>${publicationStateIcon('draft')} ${counts.draft} черновиков</span> · <span>${publicationStateIcon('scheduled')} ${counts.scheduled} отложено</span> · <span>${publicationStateIcon('hidden')} ${counts.hidden} скрыто</span>`;
+  /* Одна строка без значков; нулевые состояния не называем. */
+  visualPublicationSummary.textContent = [
+    `${entries.length} записей`,
+    counts.draft ? `черновиков ${counts.draft}` : '',
+    counts.scheduled ? `отложено ${counts.scheduled}` : '',
+    counts.hidden ? `скрыто ${counts.hidden}` : '',
+  ].filter(Boolean).join(' · ');
 }
 
 /* ── Ссылка на черновик ──────────────────────────────────────────────────
@@ -6511,8 +6517,8 @@ function refreshVisualEditor() {
         ? getEntryTitle(section, item._entry)
         : item._enTitle + ' (не переведено)';
       const e = item._entry || {};
-      label += ` ${publicationStateIcon(publicationState)} ${publicationStateLabel(publicationState).toUpperCase()}`;
-      return `<option value="${id}">#${id} - ${escapeHtml(label)}</option>`;
+      if (publicationState !== 'live') label += ` · ${publicationStateLabel(publicationState).toLowerCase()}`;
+      return `<option value="${id}">#${id} ${escapeHtml(label)}</option>`;
     })
     .join('');
 
@@ -10031,7 +10037,7 @@ if (aiBtn) aiBtn.addEventListener('click', aiGenerateArticle);
 async function deployVPS() {
   const btn = byId('deployVpsBtn');
   btn.disabled = true;
-  setButtonLabel(btn, 'Деплой…');
+  setButtonLabel(btn, 'Выкладываю…');
   showToast('Запускаю деплой VPS...', 'info');
   try {
     const res = await fetch(`${EPRIS_API}/deploy`, {
@@ -10653,7 +10659,7 @@ const _origUpdateEditorState = updateEditorState;
     const targets = (typeof getTranslationLanguages === 'function' ? getTranslationLanguages(data) : [DEFAULT_LANG])
       .filter((l) => l !== DEFAULT_LANG);
 
-    const canTranslate = (typeof translateRichText === 'function' && typeof translateText === 'function');
+    const canTranslate = !TRANSLATIONS_OFF && (typeof translateRichText === 'function' && typeof translateText === 'function');
     const label = applyBtn.textContent;
     applyBtn.disabled = true;
     const failed = [];
@@ -11053,8 +11059,8 @@ const _origUpdateEditorState = updateEditorState;
       </div>`).join('');
 
     wrap.innerHTML =
-      section('Заявки', pending.length, pendingHtml, 'Новых заявок нет. Человек появится здесь, когда запросит доступ к редакции в приложении.') +
-      section('В редакции', active.length, activeHtml, 'Пока никого. Пригласите первого человека выше.') +
+      section('Заявки', pending.length, pendingHtml, 'Новых заявок нет.') +
+      section('В редакции', active.length, activeHtml, 'Пока никого.') +
       section('Приглашения', state.invites.length, invitesHtml, 'Открытых приглашений нет.') +
       (disabled.length ? section('Отключены', disabled.length, disabledHtml, '') : '');
 
@@ -16010,7 +16016,7 @@ function safeHttpUrl(value) {
       lastLoadedAt = Date.now();
       writeCache(allPassports);
       renderPassports();
-      setSyncState('success', 'Реестр актуален', `Получено записей: ${allPassports.length}. Источник — VPS.`, { time: lastLoadedAt });
+      setSyncState('success', 'Реестр актуален', '', { time: lastLoadedAt });
     } catch (error) {
       if (requestId !== loadSequence || error?.name === 'AbortError') return;
       const cached = readCache();
@@ -19496,17 +19502,15 @@ function anArea(host, rows, prevRows) {
   const area = `${x(0)},${H - padB} ${pts(sm, 'hits')} ${x(rows.length - 1)},${H - padB}`;
   host.innerHTML = `<div class="an-legend-row">
       <span><i class="an-key" style="--k:var(--an-s1)"></i>просмотры</span>
-      <span><i class="an-key" style="--k:var(--an-s2)"></i>посетители</span>
       <span class="an-key-note">среднее за ${win} дн.</span>
       ${prev ? '<span><i class="an-key is-dashed" style="--k:var(--an-s1)"></i>просмотры, прошлый период</span>' : ''}
     </div>
     <svg viewBox="0 0 ${W} ${H}" class="an-area-svg" preserveAspectRatio="none" role="img"
-      aria-label="Просмотры и посетители по дням">
+      aria-label="Просмотры по дням">
       ${ticks}
       <polygon points="${area}" class="an-fill-s1"/>
       ${prev ? `<polyline points="${pts(smPrev, 'hits')}" class="an-line an-line--prev"/>` : ''}
       <polyline points="${pts(sm, 'hits')}" class="an-line an-line--s1"/>
-      <polyline points="${pts(sm, 'unique')}" class="an-line an-line--s2"/>
       ${labels}
       <line class="an-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" visibility="hidden"/>
       <circle class="an-cross-dot an-cross-dot--s1" r="5" visibility="hidden"/>
@@ -19523,14 +19527,13 @@ function anArea(host, rows, prevRows) {
     const r = rows[i];
     cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
     d1.setAttribute('cx', x(i)); d1.setAttribute('cy', y(sm[i].hits)); d1.setAttribute('visibility', 'visible');
-    d2.setAttribute('cx', x(i)); d2.setAttribute('cy', y(sm[i].unique)); d2.setAttribute('visibility', 'visible');
+
     const box = svg.getBoundingClientRect(), hb = host.getBoundingClientRect();
     const items = [
       { color: 'var(--an-s1)', value: anNum(r.hits), label: 'просмотров' },
-      { color: 'var(--an-s2)', value: anNum(r.unique), label: 'посетителей' },
     ];
     if (prev) items.push({ color: 'var(--an-s1)', dashed: true, value: anNum(prev[i].hits), label: 'просмотров ' + anDateLabel(prev[i].date) });
-    tip.show(box.left - hb.left + x(i) / W * box.width, box.top - hb.top + y(Math.max(sm[i].hits, sm[i].unique)) / H * box.height,
+    tip.show(box.left - hb.left + x(i) / W * box.width, box.top - hb.top + y(sm[i].hits) / H * box.height,
       anDateLabel(r.date), items);
   };
   const hide = () => { current = -1; tip.hide(); [cross, d1, d2].forEach(el => el.setAttribute('visibility', 'hidden')); };
@@ -19628,7 +19631,7 @@ function anPagesTable(host, rows, titleOf) {
   if (!rows.length) { host.innerHTML = '<p class="an-empty">Пока нет просмотров.</p>'; return; }
   let sortKey = 'hits';
   const cols = [
-    ['name', 'Страница'], ['hits', 'Просмотры'], ['unique', 'Посетители'], ['avg_sec', 'Время'], ['avg_depth', 'Глубина'],
+    ['name', 'Страница'], ['hits', 'Просмотры'], ['avg_sec', 'Время'], ['avg_depth', 'Глубина'],
   ];
   const render = () => {
     const list = rows.slice().sort((a, b) => sortKey === 'name'
@@ -19648,7 +19651,7 @@ function anPagesTable(host, rows, titleOf) {
       if (r.host === 'daily.eprisjournal.com') { const tag = document.createElement('span'); tag.className = 'an-tag'; tag.textContent = 'Daily'; name.appendChild(tag); }
       const t = document.createElement('span'); t.className = 'an-table-title'; t.textContent = titleOf(r); name.appendChild(t);
       const p = document.createElement('span'); p.className = 'an-table-path'; p.textContent = r.path; name.appendChild(p);
-      for (const [key, fmt] of [['hits', anNum], ['unique', anNum], ['avg_sec', (v) => v ? anMin(v) : '–'], ['avg_depth', (v) => v ? v + '%' : '–']]) {
+      for (const [key, fmt] of [['hits', anNum], ['avg_sec', (v) => v ? anMin(v) : '–'], ['avg_depth', (v) => v ? v + '%' : '–']]) {
         const td = tr.insertCell(); td.className = 'is-num'; td.textContent = fmt(r[key] || 0);
       }
     }
@@ -19684,7 +19687,6 @@ function anBars(host, rows) {
   host.innerHTML = rows.map(r => `<div class="an-bar" title="${r.label}: ${r.hits}">
       <div class="an-bar-stack">
         <i class="an-bar-hits" style="height:${Math.round(r.hits / max * 100)}%"></i>
-        <i class="an-bar-uniq" style="height:${Math.round((r.unique || 0) / max * 100)}%"></i>
       </div><span class="an-bar-label">${r.short}</span>
     </div>`).join('');
 }
@@ -19695,7 +19697,7 @@ function anList(host, rows, emptyText) {
   host.innerHTML = rows.map(r => `<div class="an-row">
       <div class="an-row-main">
         <span class="an-row-name" title="${anEsc(r.name)}">${anEsc(r.name)}</span>
-        <span class="an-row-num">${anNum(r.hits)}${r.unique != null ? ' <b>/ ' + anNum(r.unique) + '</b>' : ''}</span>
+        <span class="an-row-num">${anNum(r.hits)}</span>
       </div>
       <div class="an-row-track"><i style="width:${Math.round(r.hits / max * 100)}%"></i></div>
     </div>`).join('');
@@ -19713,7 +19715,7 @@ function anDevices(host, rows) {
         <b>${pct}%</b>
       </div>
       <div class="an-dev-track"><i class="is-d${i}" style="width:${pct}%"></i></div>
-      <span class="an-dev-sub">${anNum(r.hits)} просмотров, ${anNum(r.unique)} посетителей</span>
+      <span class="an-dev-sub">${anNum(r.hits)} просмотров</span>
     </div>`;
   }).join('');
 }
@@ -19804,27 +19806,19 @@ async function loadAnalytics() {
   const s = data.summary;
   const days = data.by_day_30d || [];
   const sparkHits = days.map(d => d.hits);
-  const sparkUniq = days.map(d => d.unique);
 
+  /* Только просмотры: посетители, визиты и роботы убраны по решению редакции. */
   cards.innerHTML = [
-    anCard('Сегодня', anNum(s.today.hits), anNum(s.today.unique) + ' посетителей',
+    anCard('Сегодня', anNum(s.today.hits), 'просмотров',
            anDelta(s.today.hits, s.prev_day.hits), anSpark(sparkHits.slice(-14))),
-    anCard('За 7 дней', anNum(s.d7.hits), anNum(s.d7.unique) + ' посетителей',
-           anDelta(s.d7.hits, s.prev_7d.hits), anSpark(sparkUniq.slice(-14))),
-    anCard('Визитов', anNum(data.sessions),
-           data.pages_per_session + ' страниц за визит'),
-    anCard('Дочитывают', (100 - (data.bounce_pct || 0)) + '%',
-           'смотрят больше одной страницы'),
+    anCard('За 7 дней', anNum(s.d7.hits), 'просмотров',
+           anDelta(s.d7.hits, s.prev_7d.hits), anSpark(sparkHits.slice(-14))),
+    anCard('За всё время', anNum(s.all.hits), 'просмотров'),
     anCard('Время чтения', data.engagement && data.engagement.reads ? anMin(data.engagement.avg_sec) : '–',
-           'вкладка на экране, в среднем за страницу',
+           'на страницу',
            data.engagement && data.engagement.reads ? anDelta(data.engagement.avg_sec, data.engagement.prev_avg_sec) : null),
     anCard('Глубина', data.engagement && data.engagement.reads ? data.engagement.avg_depth + '%' : '–',
-           data.engagement && data.engagement.reads ? `до конца: ${data.engagement.finished_pct}% прочтений` : 'соберётся после первых визитов'),
-    anCard('Средний визит', anMin(data.avg_session_sec || 0), 'от первой до последней страницы'),
-    anCard('Новых за неделю', anNum(data.new_visitors_7d), 'впервые на сайте'),
-    anCard('Всего за всё время', anNum(s.all.hits), anNum(s.all.unique) + ' посетителей'),
-    anCard('Роботы', anNum(data.bots ? data.bots.total : 0), `за ${data.span_days} дн., сегодня ${anNum(data.bots ? data.bots.today : 0)}`),
-    anCard('Предпросмотры', anNum(data.previews || 0), 'редакция по ссылке предпросмотра'),
+           data.engagement && data.engagement.reads ? `до конца ${data.engagement.finished_pct}%` : ''),
   ].join('');
 
   const since = byId('anSince');

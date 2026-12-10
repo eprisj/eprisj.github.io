@@ -1907,3 +1907,54 @@ html body #formsEditor .forms-tabs { overflow: visible !important; border-right:
   html body #formsEditor .forms-top-title { font-size: 20px !important; text-overflow: ellipsis; }
 }
 html body #formsEditor textarea.forms-top-title { resize: none; overflow: hidden; display: block; field-sizing: content; }
+
+/* ── 3.60 Одна логика на всех страницах ──────────────────────────────
+   Действия одной строкой; главная кнопка одна; «Обновить» и прочие
+   служебные – тихие; без плиток с крупными цифрами и подписей-пояснений. */
+
+/* Публикации: статус и действия – один ряд, текущее состояние не кнопка */
+html body #tab-content .toolbar-publication-row { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #tab-content .toolbar-publication-summary { flex: 1 0 100%; order: -1; margin: 0 0 6px !important; font: 400 12px/1.4 var(--font-body) !important; color: rgba(17,17,17,.55) !important; }
+html body #tab-content :is(#visualPublishBtn, #visualDraftBtn, #visualHideBtn):disabled { display: none !important; }
+html body #tab-content #visualPublishBtn:not(:disabled) { background: #111 !important; color: #fff !important; border-color: #111 !important; }
+html body #tab-content .toolbar-buttons { margin-top: 8px !important; padding: 0 !important; gap: 8px !important; }
+html body #tab-content #addEntryBtn { background: none !important; color: #111 !important; border: 1px solid rgba(17,17,17,.2) !important; }
+html body #tab-content #deleteEntryBtn { border: 0 !important; background: none !important; padding: 0 8px !important; color: rgba(17,17,17,.55) !important; text-decoration: underline; text-underline-offset: 3px; }
+html body #tab-content #deleteEntryBtn:hover { color: #b3261e !important; }
+html body #tab-content #saveEntryBtn { margin-left: auto !important; }
+
+/* Служебное «Обновить» никогда не главная кнопка */
+html body :is(#historyRefreshBtn, #historyReloadBtn, [id$="RefreshBtn"], [id$="ReloadBtn"]).btn-primary,
+html body #tab-history .panel-head .btn-primary { background: none !important; color: #111 !important; border: 1px solid rgba(17,17,17,.2) !important; }
+
+/* Аналитика: период – тот же переключатель, что вкладки анкет */
+html body #anRange { display: inline-flex !important; gap: 18px !important; background: none !important; border: 0 !important; padding: 0 !important; }
+html body #anRange button { appearance: none; background: none !important; border: 0 !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; padding: 6px 0 !important; min-height: 36px; color: rgba(17,17,17,.5) !important; font: 400 14px/1 var(--font-body) !important; box-shadow: none !important; }
+html body #anRange button.is-on { color: #111 !important; border-bottom-color: #111 !important; }
+
+/* Плитки с крупными цифрами – шум */
+html body #tab-visibility :is(.visibility-summary, #visibilitySummary) { display: none !important; }
+html body #accessAuth .auth-pill { display: inline-flex !important; align-items: baseline; gap: 6px; padding: 0 !important; margin: 0 18px 0 0 !important; background: none !important; border: 0 !important; min-height: 0 !important; }
+html body #accessAuth .auth-pill b { font: 600 14px/1.4 var(--font-body) !important; }
+html body #accessAuth .auth-pill span { font: 400 13px/1.4 var(--font-body) !important; color: rgba(17,17,17,.55); }
+html body #accessAuth [id$="Summary"], html body #accessAuth .auth-summary { display: flex !important; flex-wrap: wrap; gap: 4px 0 !important; grid-template-columns: none !important; margin: 0 0 12px !important; }
+html body #tab-appaccess .card-desc { display: none !important; }
+
+/* Паспорта: статистика обычным шрифтом, без табло синхронизации */
+html body #tab-passports :is(.passport-stats, .passports-stats, [class*="stat"]) { font-family: var(--font-body) !important; letter-spacing: 0 !important; }
+html body #tab-passports :is(.sync-state-desc, .passport-sync-desc) { display: none !important; }
+
+/* Настройки: только сами флажки и поля */
+html body #tab-settings label small, html body #tab-settings .card-desc, html body #tab-settings .form-hint:empty { display: none !important; }
+html body #tab-settings .card { padding-top: 0 !important; padding-bottom: 0 !important; margin-bottom: 28px !important; min-height: 0 !important; }
+html body #tab-settings .card-title { margin-bottom: 14px !important; }
+html body #accessAuth .auth-pill b, html body #accessAuth .auth-pill span { display: inline !important; }
+html body #accessAuth .auth-tabs { display: flex !important; align-items: center; gap: 18px !important; border-bottom: 1px solid rgba(17,17,17,.12); margin-bottom: 12px !important; padding: 0 !important; }
+html body #accessAuth .auth-tabs [data-auth-view] { background: none !important; color: rgba(17,17,17,.5) !important; border: 0 !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; padding: 8px 0 !important; margin-bottom: -1px; min-height: 0 !important; font: 400 14px/1 var(--font-body) !important; }
+html body #accessAuth .auth-tabs [data-auth-view].is-active { color: #111 !important; border-bottom-color: #111 !important; }
+html body #accessAuth #authRefreshBtn { margin-left: auto !important; }
+html body #tab-settings .settings-toggle { display: flex !important; align-items: center !important; gap: 12px !important; padding-left: 0 !important; }
+html body #tab-settings .settings-toggle strong { font: 400 14px/1.4 var(--font-body) !important; }
+html body #tab-settings .settings-note { display: none !important; }
+html body #tab-content .toolbar-buttons { margin-top: 0 !important; }
+html body #accessAuth .auth-pill { flex-direction: row !important; }
