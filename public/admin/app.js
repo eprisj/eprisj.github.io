@@ -20086,3 +20086,81 @@ document.addEventListener('click', (e) => {
     loadAnalytics();
   }
 });
+
+// Каждый абзац в редакторе — своё поле, поэтому Cmd/Ctrl+A выделял только его.
+// Второе нажатие (или первое в пустом поле) выделяет всю статью; Cmd/Ctrl+C копирует весь текст.
+(function initWholeArticleSelection() {
+  const canvas = document.getElementById('wysCanvas');
+  if (!canvas) return;
+  let whole = false;
+  const fieldsOf = () => Array.from(canvas.querySelectorAll('[contenteditable="true"]'))
+    .filter((el) => !el.closest('.wys-meta') && !el.parentElement.closest('[contenteditable="true"]') && el.innerText.trim());
+  const clearWhole = () => { whole = false; canvas.classList.remove('is-whole-selected'); };
+  const selectWhole = () => {
+    const fields = fieldsOf();
+    if (!fields.length) return;
+    const range = document.createRange();
+    range.setStartBefore(fields[0]);
+    range.setEndAfter(fields[fields.length - 1]);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    whole = true;
+    canvas.classList.add('is-whole-selected');
+  };
+  document.addEventListener('keydown', (e) => {
+    const mod = e.metaKey || e.ctrlKey;
+    const key = String(e.key || '').toLowerCase();
+    if (whole && !['meta', 'control', 'shift', 'alt'].includes(key) && !(mod && (key === 'c' || key === 'a'))) {
+      // печать поверх выделения из многих полей задела бы только одно поле — просто снимаем выделение
+      if (key.length === 1 || ['backspace', 'delete', 'enter'].includes(key)) e.preventDefault();
+      window.getSelection().collapseToStart();
+      clearWhole();
+      return;
+    }
+    if (!mod || e.shiftKey || e.altKey || key !== 'a') return;
+    const field = e.target.closest?.('#wysCanvas [contenteditable="true"]');
+    if (!field) return;
+    e.preventDefault();
+    const own = field.innerText.replace(/\s+/g, ' ').trim();
+    const picked = window.getSelection().toString().replace(/\s+/g, ' ').trim();
+    if (whole || !own || picked.length >= own.length) { selectWhole(); return; }
+    const range = document.createRange();
+    range.selectNodeContents(field);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }, true);
+  const wholeText = () => {
+    const fields = fieldsOf();
+    return {
+      plain: fields.map((el) => el.innerText.trim()).join('\n\n'),
+      html: fields.map((el) => {
+        const tag = /^(H[1-6]|BLOCKQUOTE)$/.test(el.tagName) ? el.tagName.toLowerCase() : 'p';
+        return `<${tag}>${el.innerHTML}</${tag}>`;
+      }).join('\n'),
+    };
+  };
+  document.addEventListener('copy', (e) => {
+    if (!whole || !e.clipboardData) return;
+    const { plain, html } = wholeText();
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', plain);
+    e.clipboardData.setData('text/html', html);
+  }, true);
+  // Cmd/Ctrl+C при выделенной статье ещё и пишет в буфер напрямую: не во всех браузерах
+  // копирование из выделения, захватившего много полей, доходит до события copy
+  document.addEventListener('keydown', (e) => {
+    if (!whole || !(e.metaKey || e.ctrlKey) || String(e.key || '').toLowerCase() !== 'c' || !navigator.clipboard) return;
+    const { plain, html } = wholeText();
+    // без preventDefault: обычное копирование тоже идёт и попадает в обработчик copy выше
+    const write = window.ClipboardItem
+      ? navigator.clipboard.write([new ClipboardItem({
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+        'text/html': new Blob([html], { type: 'text/html' }),
+      })])
+      : navigator.clipboard.writeText(plain);
+    write.catch(() => navigator.clipboard.writeText(plain).catch(() => {}));
+  }, true);
+  document.addEventListener('cut', (e) => { if (whole) e.preventDefault(); }, true);
+  document.addEventListener('mousedown', () => { if (whole) clearWhole(); }, true);
+})();

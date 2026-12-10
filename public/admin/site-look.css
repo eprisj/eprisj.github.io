@@ -1621,3 +1621,6 @@ html body :is(.an-tag, .auth-tag, .pp-status, .forms-list-item .is-unread, .wys-
 @media (min-width: 601px) { html body #tab-analytics .an-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* phone: «Добавить паспорт» takes the whole row instead of breaking in two lines */
 @media (max-width: 600px) { html body #tab-passports .pp-admin-actions > :is(.btn-primary, :last-child) { grid-column: 1 / -1; white-space: nowrap; } }
+/* whole-article selection: text is highlighted, the editor's own buttons are not */
+html body #wysCanvas.is-whole-selected :is(button, .wys-block-tools, .wys-hero-edit, .wys-gal-add)::selection,
+html body #wysCanvas.is-whole-selected :is(button, .wys-block-tools) *::selection { background: transparent; }
