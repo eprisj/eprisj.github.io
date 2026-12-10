@@ -2786,7 +2786,10 @@ async function writeContentCache(version, text) {
    все записи как есть, а языковые словари урезаны до EN и localizedCollections
    пуст. Админка работает на срезе; перед полной отправкой contentForServer
    дочитывает с сервера всё, чего в срезе нет, иначе POST затёр бы переводы. */
-const CONTENT_LOAD_URL = IS_DAILY_ADMIN ? CONTENT_API_BASE : `${CONTENT_API_BASE}?lang=${DEFAULT_LANGUAGE}`;
+/* Срез временно выключен 10.12: сервер собирает его в памяти на каждый
+   запрос и упирается в лимит памяти сервиса (MemoryHigh 700 МБ). Включать,
+   когда срез будет готовиться заранее или лимит поднимут. */
+const CONTENT_LOAD_URL = CONTENT_API_BASE;
 
 function isLeanContent(payload) {
   return Boolean(payload && Array.isArray(payload.languages) && payload.translations
