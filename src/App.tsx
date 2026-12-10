@@ -2989,7 +2989,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
               )}
               <div className="mt-6 flex flex-col gap-1.5 border-y border-[rgb(var(--c-accent-rgb)_/_0.14)] py-3.5 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em]">
                 {authorName && (
-                  <p className="leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
+                  <p className="leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.5)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
                 )}
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[rgb(var(--c-accent-rgb)_/_0.5)]">
                   {article.date && <span>{article.date}</span>}
@@ -3950,7 +3950,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
         <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-7xl leading-tight md:leading-[.94]">{review.title}</h1>
         <p className="mt-5 font-mono text-[11px] uppercase tracking-widest opacity-60">{review.subject}</p>
         <div className="mt-6 flex flex-col gap-2">
-          {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.72)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
+          {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.56)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
             {review.date && <span>{review.date}</span>}
             {review.date && bylineRole(authorRole, currentLang) && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
