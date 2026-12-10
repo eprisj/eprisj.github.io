@@ -10739,23 +10739,51 @@ const _origUpdateEditorState = updateEditorState;
     return 'author-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
   }
 
+  /* Groups as the About page shows them; ties broken by name, as the site does. */
+  const GROUPS = [['team', 'Команда'], ['collab', 'In collaboration with'], ['off', 'Не на странице']];
+  const groupOf = (a) => (a.active === false || a.showOnTeam === false) ? 'off' : (a.collaborator ? 'collab' : 'team');
+  const orderOf = (a) => (Number.isFinite(Number(a.teamOrder)) ? Number(a.teamOrder) : 9999);
+  function sortedAuthors(authors) {
+    return authors.slice().sort((a, b) => orderOf(a) - orderOf(b) || String(a.name || '').localeCompare(String(b.name || '')));
+  }
+  /* One clean sequence 1..n in page order, so no two people share a place. */
+  function renumber(authors) {
+    const seq = [];
+    GROUPS.forEach(([g]) => sortedAuthors(authors).filter((a) => groupOf(a) === g).forEach((a) => seq.push(a)));
+    seq.forEach((a, i) => { a.teamOrder = i + 1; });
+  }
+
+  let waitTimer = 0;
+  let waitTries = 0;
   function renderAuthorsTab() {
     const wrap = listEl();
     if (!wrap) return;
-    const data = readContent();
+    window.clearTimeout(waitTimer);
+    const data = editor.value ? readContent() : null;
+    const authors = data ? authorsArray(data) : [];
+    // Opened before the content arrived (a link, a reload): wait for it instead of «nobody».
+    if (!authors.length && waitTries < 120) {
+      waitTries += 1;
+      wrap.innerHTML = '<p class="author-empty">Загружаю…</p>';
+      waitTimer = window.setTimeout(renderAuthorsTab, 500);
+      return;
+    }
+    waitTries = 0;
     if (!data) { wrap.innerHTML = '<p class="form-hint">Сначала загрузите контент (вкладка «Контент» → «Загрузить»).</p>'; return; }
-    const authors = authorsArray(data);
     if (!authors.length) {
       wrap.innerHTML = '<p class="author-empty">Пока никого.</p>';
       return;
     }
-    const ordered = authors.slice().sort((a, b) =>
-      (Number.isFinite(Number(a.teamOrder)) ? Number(a.teamOrder) : 9999) -
-      (Number.isFinite(Number(b.teamOrder)) ? Number(b.teamOrder) : 9999));
-    wrap.innerHTML = ordered.map((a) => {
-      const off = a.active === false ? 'скрыт' : (a.showOnTeam === false ? 'не в About' : '');
-      return `
+    const ordered = sortedAuthors(authors);
+    wrap.innerHTML = GROUPS.map(([g, title]) => {
+      const rows = ordered.filter((a) => groupOf(a) === g);
+      if (!rows.length) return '';
+      return `<h3 class="authors-group">${title} <span>${rows.length}</span></h3>` + rows.map((a, i) => {
+        const off = a.active === false ? 'скрыт' : (a.showOnTeam === false ? 'не в About' : '');
+        const name = esc(a.name || '');
+        return `
       <div class="author-row${off ? ' is-off' : ''}">
+        <span class="author-place" aria-hidden="true">${i + 1}</span>
         <button class="author-open" type="button" data-author-edit="${esc(a.id)}">
           ${a.photoUrl
             ? `<img loading="lazy" decoding="async" src="${esc(a.photoUrl)}" alt="" class="author-ava">`
@@ -10764,11 +10792,18 @@ const _origUpdateEditorState = updateEditorState;
           <span class="author-role">${esc(a.role || '')}</span>
           ${off ? `<span class="author-off">${off}</span>` : ''}
         </button>
-        <button class="author-del" type="button" data-author-del="${esc(a.id)}" aria-label="Удалить ${esc(a.name || '')}" title="Удалить">×</button>
+        <span class="author-move">
+          <button type="button" data-author-move="up" data-id="${esc(a.id)}" aria-label="Выше: ${name}" title="Выше" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" data-author-move="down" data-id="${esc(a.id)}" aria-label="Ниже: ${name}" title="Ниже" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button>
+        </span>
+        <button class="author-del" type="button" data-author-del="${esc(a.id)}" aria-label="Удалить ${name}" title="Удалить">×</button>
       </div>`;
+      }).join('');
     }).join('');
     wrap.querySelectorAll('[data-author-edit]').forEach((b) =>
       b.addEventListener('click', () => openEditor(authors.find((a) => String(a.id) === b.getAttribute('data-author-edit')))));
+    wrap.querySelectorAll('[data-author-move]').forEach((b) =>
+      b.addEventListener('click', () => moveAuthor(b.getAttribute('data-id'), b.getAttribute('data-author-move'))));
     wrap.querySelectorAll('[data-author-del]').forEach((b) =>
       b.addEventListener('click', async () => {
         const id = b.getAttribute('data-author-del');
@@ -10790,8 +10825,87 @@ const _origUpdateEditorState = updateEditorState;
         }
         persist(d);
         renderAuthorsTab();
-        if (typeof showToast === 'function') showToast('info', 'Участник удалён — нажмите «Опубликовать», чтобы применить.');
+        schedulePublish();
       }));
+  }
+
+  function moveAuthor(id, dir) {
+    const data = readContent(); if (!data) return;
+    const authors = authorsArray(data);
+    const me = authors.find((a) => String(a.id) === String(id));
+    if (!me) return;
+    const rows = sortedAuthors(authors).filter((a) => groupOf(a) === groupOf(me));
+    const i = rows.indexOf(me);
+    const j = dir === 'up' ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= rows.length) return;
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+    rows.forEach((a, k) => { a.teamOrder = k + 1; });
+    renumber(authors);
+    persist(data);
+    renderAuthorsTab();
+    listEl()?.querySelector(`[data-author-move="${dir}"][data-id="${CSS.escape(String(id))}"]:not(:disabled)`)?.focus();
+    schedulePublish();
+  }
+
+  /* Saving the team publishes it at once: a fresh copy from the server, only the
+     team and its role/bio lines replaced, sent with a version check, so neither
+     someone else's edits nor this tab's unsaved drafts travel with it. */
+  const noteEl = () => document.getElementById('authorsSaveNote');
+  const setNote = (text, tone) => { const n = noteEl(); if (n) { n.textContent = text; n.dataset.tone = tone || ''; } };
+  let publishTimer = 0;
+  let publishing = null;
+  let publishAgain = false;
+  function schedulePublish() {
+    setNote('Сохраняю…');
+    window.clearTimeout(publishTimer);
+    publishTimer = window.setTimeout(runPublish, 700);
+  }
+  async function runPublish() {
+    if (publishing) { publishAgain = true; return; }
+    publishing = publishAuthorsOnServer()
+      .then(() => setNote('Сохранено на сайте', 'ok'))
+      .catch((err) => { setNote('Не сохранено', 'error'); showToast?.('error', 'Команда не сохранилась: ' + err.message); })
+      .finally(() => { publishing = null; if (publishAgain) { publishAgain = false; runPublish(); } });
+    return publishing;
+  }
+  async function publishAuthorsOnServer() {
+    const local = readContent();
+    if (!local) throw new Error('Сначала загрузите контент.');
+    const password = getAdminPassword();
+    if (!password) throw new Error('Нет пароля редакции — войдите заново.');
+    const mine = JSON.parse(JSON.stringify(authorsArray(local)));
+    const ids = new Set(mine.map((a) => String(a.id)));
+    const isTeamKey = (k) => k.startsWith('about.team.');
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const metaRes = await fetch(CONTENT_META_API, { cache: 'no-store' });
+      const meta = await metaRes.json().catch(() => ({}));
+      if (!metaRes.ok || !meta.version) throw new Error('Не удалось получить версию контента.');
+      const res = await fetch(`${CONTENT_API}?cb=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Не удалось прочитать контент: ${res.status}`);
+      const content = await res.json();
+      content.authors = mine;
+      if (!content.translations || typeof content.translations !== 'object') content.translations = {};
+      Object.entries(content.translations).forEach(([, bucket]) => {
+        if (!bucket || typeof bucket !== 'object') return;
+        Object.keys(bucket).forEach((k) => { if (isTeamKey(k) && !ids.has(k.split('.')[2])) delete bucket[k]; });
+      });
+      Object.entries(local.translations || {}).forEach(([lang, bucket]) => {
+        if (!bucket || typeof bucket !== 'object') return;
+        if (!content.translations[lang]) content.translations[lang] = {};
+        Object.keys(bucket).forEach((k) => { if (isTeamKey(k)) content.translations[lang][k] = bucket[k]; });
+      });
+      const save = await fetch(CONTENT_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
+        body: JSON.stringify({ content, expectedVersion: meta.version }),
+      });
+      const answer = await save.json().catch(() => ({}));
+      if (save.status === 409 && attempt < 2) continue;
+      if (!save.ok || !answer.ok) throw new Error(answer.error || `Сервер вернул ${save.status}`);
+      if (meta.version === loadedContentVersion) void adoptVersionAfterOwnSave();
+      return;
+    }
+    throw new Error('Контент менялся во время сохранения. Повторите.');
   }
 
   function openEditor(existing) {
@@ -10818,7 +10932,6 @@ const _origUpdateEditorState = updateEditorState;
         `</div>` +
         `<label><span class="field-label">Сайт</span><input data-af="website" value="${esc(a.website || '')}" placeholder="https://"></label>` +
         `<label><span class="field-label">Instagram</span><input data-af="instagram" value="${esc(a.instagram || '')}" placeholder="@"></label>` +
-        `<label><span class="field-label">Порядок</span><input type="number" min="1" step="1" data-af="teamOrder" value="${esc(a.teamOrder || nextOrder)}"></label>` +
         `<div class="full team-editor-options">` +
           `<label class="checkbox-label"><input type="checkbox" data-af-team ${a.showOnTeam !== false ? 'checked' : ''}><span>В About</span></label>` +
           `<label class="checkbox-label"><input type="checkbox" data-af-active ${a.active !== false ? 'checked' : ''}><span>Виден на сайте</span></label>` +
@@ -10906,28 +11019,15 @@ const _origUpdateEditorState = updateEditorState;
       persist(data);
       card.hidden = true; card.innerHTML = '';
       renderAuthorsTab();
-      if (typeof showToast === 'function') showToast('success', 'Сохранено. Нажмите «Опубликовать».');
+      schedulePublish();
     });
   }
 
-  // Publish the whole content (authors included) straight to the VPS.
   async function applyAuthors() {
-    if (!editor.value) { showToast && showToast('error', 'Сначала загрузите контент.'); return; }
-    const pw = (typeof getAdminPassword === 'function') ? getAdminPassword() : '';
-    if (!pw) { showToast && showToast('error', 'Нет пароля редакции — войдите заново.'); return; }
     const btn = document.getElementById('authorsApplyBtn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Публикую…'; }
-    try {
-      const res = await fetch(CONTENT_API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw }, body: editor.value });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) throw new Error(d.error || ('VPS вернул ' + res.status));
-      if (typeof setLastSyncedSnapshotFromText === 'function') setLastSyncedSnapshotFromText(editor.value);
-      showToast && showToast('success', '✓ About и команда опубликованы — сайт обновлён.');
-    } catch (err) {
-      showToast && showToast('error', 'Не удалось опубликовать: ' + err.message);
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Опубликовать'; }
-    }
+    if (btn) btn.disabled = true;
+    setNote('Сохраняю…');
+    try { await runPublish(); } finally { if (btn) btn.disabled = false; }
   }
 
   document.getElementById('authorAddBtn')?.addEventListener('click', () => openEditor(null));
