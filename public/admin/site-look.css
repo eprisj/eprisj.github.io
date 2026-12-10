@@ -2020,3 +2020,18 @@ html body #entryWizard #entryWizardStatus:empty { visibility: hidden; }
   html body #entryWizard #entryWizardCreate { width: 100%; }
 }
 html body #entryWizard .entry-wizard-dialog { height: auto !important; min-height: 0 !important; align-self: center !important; margin: auto !important; }
+
+/* 3.65 Анкеты одной колонкой на всех экранах: список во всю ширину,
+   открытая анкета встаёт вместо него, «← Анкеты» возвращает. */
+html body #tab-forms .forms-layout { display: block !important; grid-template-columns: none !important; }
+html body #tab-forms .forms-list { width: 100% !important; max-width: none !important; position: static !important; max-height: none !important; overflow: visible !important; border: 0 !important; }
+html body #tab-forms:not(.has-form-open) #formsEditor { display: none !important; }
+html body #tab-forms.has-form-open :is(.forms-list, .panel-head, .forms-templates) { display: none !important; }
+html body #formsEditor .forms-back { display: inline-flex !important; align-items: center; justify-self: start; appearance: none; border: 0; background: none; padding: 8px 0; min-height: 40px; font: 500 14px/1 var(--font-body); color: #111; cursor: pointer; margin-bottom: 4px; }
+html body #tab-forms .forms-list-item { padding: 16px 4px !important; }
+html body #tab-forms .forms-list-item strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; font-size: 15px !important; }
+html body #formsEditor { max-width: 860px; }
+html body #formsEditor .forms-tpl { margin: 0 0 14px; font: 400 13px/1.6 var(--font-body); color: rgba(17,17,17,.55); }
+html body #formsEditor .forms-tpl button { appearance: none; border: 0; background: none; padding: 0 4px; font: inherit; color: #111; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body #formsEditor .forms-tpl button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+html body #tab-forms #formsEditor { max-width: 920px !important; width: 100% !important; }

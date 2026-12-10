@@ -17629,16 +17629,8 @@ function renderFormEditor() {
     /* Пустой экран должен предлагать действие, а не сообщать о пустоте.
        Растянутая рамка со словами «выберите слева» занимала половину окна и
        ничего не давала нажать. */
-    host.innerHTML = `<div class="forms-empty">
-      <h3>Начать с шаблона</h3>
-      <div class="forms-empty-actions">
-        <button class="btn btn-primary" type="button" data-template="author">Анкета автора</button>
-        <button class="btn" type="button" data-template="interview">Интервью</button>
-        <button class="btn" type="button" data-template="pitch">Заявка на материал</button>
-        <button class="btn" type="button" data-template="portfolio">Портфолио</button>
-        <button class="btn" type="button" data-template="blank">С нуля</button>
-      </div>
-    </div>`;
+    /* Одна колонка: без открытой анкеты виден только список. */
+    host.innerHTML = '';
     // Шаблоны на пустом экране работают теми же кнопками, что и в шапке.
     host.querySelectorAll('[data-template]').forEach((button) => {
       button.addEventListener('click', () => openFormEditor('', button.dataset.template === 'blank' ? '' : button.dataset.template));
@@ -17691,6 +17683,11 @@ function renderFormEditor() {
     </div>` : ''}
 
     <div class="forms-pane" ${pane('questions')}>
+      ${!saved ? `<p class="forms-tpl">Шаблон:
+        <button type="button" data-form-template="author">анкета автора</button>
+        <button type="button" data-form-template="interview">интервью</button>
+        <button type="button" data-form-template="pitch">заявка на материал</button>
+        <button type="button" data-form-template="portfolio">портфолио</button></p>` : ''}
       <div class="forms-fields" id="formFields">
         ${form.fields.map((field, index) => renderFormFieldRow(field, index)).join('') || '<p class="muted">Вопросов пока нет.</p>'}
       </div>
@@ -17751,6 +17748,9 @@ function renderFormEditor() {
   /* Телефон: анкета открывается вместо списка, «← Анкеты» возвращает к нему. */
   // Название переносится по строкам, но остаётся одной строкой текста.
   host.querySelector('#formTitle')?.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
+  host.querySelectorAll('[data-form-template]').forEach((button) => {
+    button.addEventListener('click', () => openFormEditor('', button.dataset.formTemplate));
+  });
   host.querySelector('[data-forms-back]')?.addEventListener('click', () => {
     if (formsDirty && !window.confirm('Закрыть анкету без сохранения?')) return;
     formsDraft = null;
