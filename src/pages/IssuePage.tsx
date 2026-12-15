@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { Download, BookOpen, ArrowRight } from 'lucide-react';
 import type { Article, Issue } from '../data';
 import { SupportJournal } from '../components/SupportJournal';
-import { EDITIONS, EditionReader, EditionShowcase, editionWords, pageFromHash, useEditionManifest } from './EditionReader';
+import { EDITIONS, EditionReader, editionWords, pageFromHash, pageSrc, useEditionManifest } from './EditionReader';
+import type { EditionManifest } from './EditionReader';
 
 const COVER_BASE =
   'https://raw.githubusercontent.com/eprisj/eprisj.github.io/main/%D1%81over';
@@ -345,8 +346,8 @@ export function IssuePage({
 
   return (
     <div className="pt-16 min-h-screen bg-[var(--c-bg)]">
-      <WinterIssueCard lang={lang} />
-      <EditionShowcase manifest={manifest} base={edition.base} lang={lang} onRead={setReaderPage} onSite={onOpenArticleId} />
+      <WinterIssue lang={lang} />
+      <PastEdition manifest={manifest} base={edition.base} lang={lang} onRead={setReaderPage} />
 
       {/* Вместо архива прежних выпусков – поддержка журнала: полное издание
           уже вобрало всё, что в них выходило. */}
@@ -419,31 +420,89 @@ function DownloadButton({
   );
 }
 
-/* Зимний выпуск «Fox Fires» живёт отдельной страницей /winter/ (статика на сервере, вне этого репозитория).
-   Карточка над осенним изданием ведёт туда. */
-const WINTER: Record<string, { kicker: string; line: string; open: string }> = {
-  EN: { kicker: 'Winter 2026 · New issue', line: 'Forty stories and two reviews from October to December, laid out as a printed magazine.', open: 'Leaf through' },
-  RU: { kicker: 'Зима 2026 · Новый выпуск', line: 'Сорок материалов и две рецензии с октября по декабрь, свёрстанные как печатный журнал.', open: 'Листать' },
-  UA: { kicker: 'Зима 2026 · Новий випуск', line: 'Сорок матеріалів і дві рецензії з жовтня по грудень, зверстані як друкований журнал.', open: 'Гортати' },
-  DE: { kicker: 'Winter 2026 · Neue Ausgabe', line: 'Vierzig Beiträge und zwei Kritiken von Oktober bis Dezember, gesetzt wie ein gedrucktes Magazin.', open: 'Durchblättern' },
-  IT: { kicker: 'Inverno 2026 · Nuovo numero', line: 'Quaranta articoli e due recensioni da ottobre a dicembre, impaginati come una rivista stampata.', open: 'Sfoglia' },
-  ES: { kicker: 'Invierno 2026 · Nuevo número', line: 'Cuarenta artículos y dos reseñas de octubre a diciembre, maquetados como una revista impresa.', open: 'Hojear' },
-  FR: { kicker: 'Hiver 2026 · Nouveau numéro', line: 'Quarante articles et deux critiques d’octobre à décembre, mis en page comme un magazine imprimé.', open: 'Feuilleter' },
+/* Зимний выпуск «Fox Fires» – главный на /issue: живёт отдельной страницей /winter/ (статика на сервере,
+   вне этого репозитория; листалка открывается на странице по #page=N). Осеннее полное издание ниже,
+   маленькой карточкой со своей читалкой. */
+const WINTER_BASE = 'https://eprisjournal.com/winter/';
+const WINTER_PDF = `${WINTER_BASE}epris-winter-2026-fox-fires.pdf`;
+const WINTER_SECTIONS: { num: string; page: number; title: string }[] = [
+  { num: 'I', page: 7, title: 'Conversations' },
+  { num: 'II', page: 206, title: 'Painting, Sculpture, Matter' },
+  { num: 'III', page: 393, title: 'Looking Back, Looking Twice' },
+  { num: 'IV', page: 482, title: 'Architecture and the City' },
+  { num: 'V', page: 607, title: 'Design and the Table' },
+];
+const wPage = (n: number, size: 'l' | 's') => `${WINTER_BASE}pages/w-${String(n).padStart(3, '0')}-${size}.webp`;
+const WINTER: Record<string, { kicker: string; lede: string; open: string; pdf: string; meta: string; inside: string; earlier: string }> = {
+  EN: { kicker: 'Winter 2026 · Issue No. 02', lede: 'Forty stories and two reviews from October to December, laid out as a printed magazine. Read it page by page, or take the PDF with you.', open: 'Leaf through', pdf: 'Download PDF', meta: '666 pages · 40 stories · 2 reviews · 5 sections', inside: 'Inside the issue', earlier: 'Earlier issue' },
+  RU: { kicker: 'Зима 2026 · Выпуск № 02', lede: 'Сорок материалов и две рецензии с октября по декабрь, свёрстанные как печатный журнал. Листайте здесь или возьмите PDF с собой.', open: 'Листать', pdf: 'Скачать PDF', meta: '666 страниц · 40 материалов · 2 рецензии · 5 разделов', inside: 'Внутри выпуска', earlier: 'Прошлый выпуск' },
+  UA: { kicker: 'Зима 2026 · Випуск № 02', lede: 'Сорок матеріалів і дві рецензії з жовтня по грудень, зверстані як друкований журнал. Гортайте тут або візьміть PDF із собою.', open: 'Гортати', pdf: 'Завантажити PDF', meta: '666 сторінок · 40 матеріалів · 2 рецензії · 5 розділів', inside: 'Усередині випуску', earlier: 'Попередній випуск' },
+  DE: { kicker: 'Winter 2026 · Ausgabe Nr. 02', lede: 'Vierzig Beiträge und zwei Kritiken von Oktober bis Dezember, gesetzt wie ein gedrucktes Magazin.', open: 'Durchblättern', pdf: 'PDF herunterladen', meta: '666 Seiten · 40 Beiträge · 2 Kritiken · 5 Rubriken', inside: 'In dieser Ausgabe', earlier: 'Frühere Ausgabe' },
+  IT: { kicker: 'Inverno 2026 · Numero 02', lede: 'Quaranta articoli e due recensioni da ottobre a dicembre, impaginati come una rivista stampata.', open: 'Sfoglia', pdf: 'Scarica il PDF', meta: '666 pagine · 40 articoli · 2 recensioni · 5 sezioni', inside: 'In questo numero', earlier: 'Numero precedente' },
+  ES: { kicker: 'Invierno 2026 · Número 02', lede: 'Cuarenta artículos y dos reseñas de octubre a diciembre, maquetados como una revista impresa.', open: 'Hojear', pdf: 'Descargar PDF', meta: '666 páginas · 40 artículos · 2 reseñas · 5 secciones', inside: 'En este número', earlier: 'Número anterior' },
+  FR: { kicker: 'Hiver 2026 · Numéro 02', lede: 'Quarante articles et deux critiques d’octobre à décembre, mis en page comme un magazine imprimé.', open: 'Feuilleter', pdf: 'Télécharger le PDF', meta: '666 pages · 40 articles · 2 critiques · 5 rubriques', inside: 'Dans ce numéro', earlier: 'Numéro précédent' },
 };
+const pill = 'inline-flex items-center gap-2 border border-[var(--c-accent)] rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors';
+const pillLoud = `${pill} bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-transparent hover:text-[var(--c-accent)]`;
+const pillQuiet = `${pill} text-[var(--c-accent)] hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)]`;
+const kick = 'font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.58)]';
 
-function WinterIssueCard({ lang = 'EN' }: { lang?: string }) {
+function WinterIssue({ lang = 'EN' }: { lang?: string }) {
   const w = WINTER[lang] || WINTER.EN;
   return (
-    <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10">
-      <a href="/winter/" className="group grid grid-cols-[96px_1fr] sm:grid-cols-[150px_1fr] gap-4 sm:gap-7 items-center border border-[var(--c-accent)] p-3 sm:p-4 hover:bg-[rgb(var(--c-accent-rgb)_/_0.04)] transition-colors">
-        <img src="https://eprisjournal.com/winter/pages/w-001-s.webp" alt="Fox Fires – EPRIS Journal, Winter 2026" width={420} height={596} className="w-full h-auto block" />
-        <div>
-          <p className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.58)] mb-2">{w.kicker}</p>
-          <p className="font-crimson text-2xl sm:text-[34px] leading-[1.05] text-[var(--c-accent)] mb-2 sm:mb-3">Fox Fires</p>
-          <p className="font-serif text-[14px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-3 sm:mb-4">{w.line}</p>
-          <span className="inline-flex items-center gap-2 border border-[var(--c-accent)] rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest bg-[var(--c-accent)] text-[var(--c-bg)] group-hover:bg-transparent group-hover:text-[var(--c-accent)] transition-colors">{w.open}</span>
+    <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10 pb-4">
+      <article className="border border-[var(--c-accent)] grid grid-cols-1 sm:grid-cols-[40%_1fr] items-stretch overflow-hidden">
+        <a href={WINTER_BASE} className="block bg-[#2b3633] group" aria-label={w.open}>
+          <img src={wPage(1, 'l')} alt="Fox Fires – EPRIS Journal, Winter 2026" width={1240} height={1759} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
+        </a>
+        <div className="flex flex-col p-5 sm:p-8">
+          <span className={`${kick} mb-2`}>{w.kicker}</span>
+          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4">Fox Fires</h1>
+          <p className="font-serif text-[15px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-6">{w.lede}</p>
+          <div className={`mt-auto border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-3 mb-5 ${kick}`}>{w.meta}</div>
+          <div className="flex flex-wrap gap-2.5">
+            <a href={WINTER_BASE} className={pillLoud}><BookOpen size={13} aria-hidden="true" /> {w.open}</a>
+            <a href={WINTER_PDF} download className={pillQuiet}><Download size={13} aria-hidden="true" /> {w.pdf}</a>
+          </div>
         </div>
-      </a>
+      </article>
+      <section className="mt-12 sm:mt-16">
+        <p className={`${kick} mb-5`}>{w.inside}</p>
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
+          {WINTER_SECTIONS.map((sec) => (
+            <a key={sec.num} href={`${WINTER_BASE}#page=${sec.page}`} className="self-start group">
+              <div className="aspect-[148/210] overflow-hidden border border-[rgb(var(--c-accent-rgb)_/_0.24)] group-hover:border-[var(--c-accent)] transition-colors">
+                <img src={wPage(sec.page, 's')} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+              </div>
+              <p className="font-mono text-[9px] uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.45)] mt-2">{sec.num}</p>
+              <p className="font-crimson text-[15px] sm:text-base leading-tight text-[var(--c-accent)] group-hover:text-[var(--c-gold)] transition-colors">{sec.title}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PastEdition({ manifest, base, lang = 'EN', onRead }: { manifest: EditionManifest; base: string; lang?: string; onRead: (page: number) => void }) {
+  const w = WINTER[lang] || WINTER.EN;
+  const e = editionWords(lang);
+  return (
+    <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-10 sm:pt-14">
+      <p className={`${kick} mb-4`}>{w.earlier}</p>
+      <div className="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr] gap-4 sm:gap-6 items-center border-t border-b border-[rgb(var(--c-accent-rgb)_/_0.14)] py-4">
+        <button type="button" onClick={() => onRead(1)} aria-label={e.read} className="block">
+          <img src={pageSrc(base, 1)} alt={`${manifest.title} – ${manifest.season}`} className="w-full aspect-[230/300] object-cover" />
+        </button>
+        <div>
+          <p className={`${kick} mb-1`}>{manifest.season} · {manifest.edition}</p>
+          <p className="font-crimson text-xl sm:text-2xl leading-tight text-[var(--c-accent)] mb-3">{manifest.title}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => onRead(1)} className={pillQuiet}><BookOpen size={12} aria-hidden="true" /> {e.read}</button>
+            <a href={`${base}${manifest.pdf}`} download className={pillQuiet}><Download size={12} aria-hidden="true" /> PDF</a>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
