@@ -420,11 +420,11 @@ function DownloadButton({
   );
 }
 
-/* Зимний выпуск «Fox Fires» – главный на /issue: живёт отдельной страницей /winter/ (статика на сервере,
+/* Зимний выпуск «The Unfinished» – главный на /issue: живёт отдельной страницей /winter/ (статика на сервере,
    вне этого репозитория; листалка открывается на странице по #page=N). Осеннее полное издание ниже,
    маленькой карточкой со своей читалкой. */
 const WINTER_BASE = 'https://eprisjournal.com/winter/';
-const WINTER_PDF = `${WINTER_BASE}epris-winter-2026-fox-fires.pdf`;
+const WINTER_PDF = `${WINTER_BASE}epris-winter-2026-the-unfinished.pdf`;
 const WINTER_SECTIONS: { num: string; page: number; title: string }[] = [
   { num: 'I', page: 7, title: 'Conversations' },
   { num: 'II', page: 206, title: 'Painting, Sculpture, Matter' },
@@ -452,12 +452,12 @@ function WinterIssue({ lang = 'EN' }: { lang?: string }) {
   return (
     <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10 pb-4">
       <article className="border border-[var(--c-accent)] grid grid-cols-1 sm:grid-cols-[40%_1fr] items-stretch overflow-hidden">
-        <a href={WINTER_BASE} className="block bg-[#2b3633] group" aria-label={w.open}>
-          <img src={wPage(1, 'l')} alt="Fox Fires – EPRIS Journal, Winter 2026" width={1240} height={1759} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
+        <a href={WINTER_BASE} className="block bg-[#dcdcdc] group" aria-label={w.open}>
+          <img src={wPage(1, 'l')} alt="The Unfinished – EPRIS Journal, Winter 2026" width={1240} height={1759} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
         </a>
         <div className="flex flex-col p-5 sm:p-8">
           <span className={`${kick} mb-2`}>{w.kicker}</span>
-          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4">Fox Fires</h1>
+          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4">The Unfinished</h1>
           <p className="font-serif text-[15px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-6">{w.lede}</p>
           <div className={`mt-auto border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-3 mb-5 ${kick}`}>{w.meta}</div>
           <div className="flex flex-wrap gap-2.5">
