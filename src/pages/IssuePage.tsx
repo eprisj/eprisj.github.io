@@ -345,6 +345,7 @@ export function IssuePage({
 
   return (
     <div className="pt-16 min-h-screen bg-[var(--c-bg)]">
+      <WinterIssueCard lang={lang} />
       <EditionShowcase manifest={manifest} base={edition.base} lang={lang} onRead={setReaderPage} onSite={onOpenArticleId} />
 
       {/* Вместо архива прежних выпусков – поддержка журнала: полное издание
@@ -415,5 +416,34 @@ function DownloadButton({
       <Download size={large ? 16 : 13} />
       {t('issue.download')}
     </button>
+  );
+}
+
+/* Зимний выпуск «Fox Fires» живёт отдельной страницей /winter/ (статика на сервере, вне этого репозитория).
+   Карточка над осенним изданием ведёт туда. */
+const WINTER: Record<string, { kicker: string; line: string; open: string }> = {
+  EN: { kicker: 'Winter 2026 · New issue', line: 'Forty stories and two reviews from October to December, laid out as a printed magazine.', open: 'Leaf through' },
+  RU: { kicker: 'Зима 2026 · Новый выпуск', line: 'Сорок материалов и две рецензии с октября по декабрь, свёрстанные как печатный журнал.', open: 'Листать' },
+  UA: { kicker: 'Зима 2026 · Новий випуск', line: 'Сорок матеріалів і дві рецензії з жовтня по грудень, зверстані як друкований журнал.', open: 'Гортати' },
+  DE: { kicker: 'Winter 2026 · Neue Ausgabe', line: 'Vierzig Beiträge und zwei Kritiken von Oktober bis Dezember, gesetzt wie ein gedrucktes Magazin.', open: 'Durchblättern' },
+  IT: { kicker: 'Inverno 2026 · Nuovo numero', line: 'Quaranta articoli e due recensioni da ottobre a dicembre, impaginati come una rivista stampata.', open: 'Sfoglia' },
+  ES: { kicker: 'Invierno 2026 · Nuevo número', line: 'Cuarenta artículos y dos reseñas de octubre a diciembre, maquetados como una revista impresa.', open: 'Hojear' },
+  FR: { kicker: 'Hiver 2026 · Nouveau numéro', line: 'Quarante articles et deux critiques d’octobre à décembre, mis en page comme un magazine imprimé.', open: 'Feuilleter' },
+};
+
+function WinterIssueCard({ lang = 'EN' }: { lang?: string }) {
+  const w = WINTER[lang] || WINTER.EN;
+  return (
+    <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10">
+      <a href="/winter/" className="group grid grid-cols-[96px_1fr] sm:grid-cols-[150px_1fr] gap-4 sm:gap-7 items-center border border-[var(--c-accent)] p-3 sm:p-4 hover:bg-[rgb(var(--c-accent-rgb)_/_0.04)] transition-colors">
+        <img src="https://eprisjournal.com/winter/pages/w-001-s.webp" alt="Fox Fires – EPRIS Journal, Winter 2026" width={420} height={596} className="w-full h-auto block" />
+        <div>
+          <p className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.58)] mb-2">{w.kicker}</p>
+          <p className="font-crimson text-2xl sm:text-[34px] leading-[1.05] text-[var(--c-accent)] mb-2 sm:mb-3">Fox Fires</p>
+          <p className="font-serif text-[14px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-3 sm:mb-4">{w.line}</p>
+          <span className="inline-flex items-center gap-2 border border-[var(--c-accent)] rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest bg-[var(--c-accent)] text-[var(--c-bg)] group-hover:bg-transparent group-hover:text-[var(--c-accent)] transition-colors">{w.open}</span>
+        </div>
+      </a>
+    </div>
   );
 }

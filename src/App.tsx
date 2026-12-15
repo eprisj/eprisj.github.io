@@ -1104,7 +1104,7 @@ function NavBar({
      points to Daily, Daily points back to the journal and the museum. */
   const externalLinks = isDailySite()
     ? [{ href: 'https://eprisjournal.com/', label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
-    : [{ href: 'https://daily.eprisjournal.com/', label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
+    : [{ href: 'https://eprisjournal.com/winter/', label: 'Winter' }, { href: 'https://daily.eprisjournal.com/', label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
 
   const tabHref = (tab: string) => tab === 'gallery' ? '/' : `/${tab}`;
   const handleTabLink = (event: MouseEvent<HTMLAnchorElement>, tab: string) => {
