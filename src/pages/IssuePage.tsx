@@ -420,27 +420,27 @@ function DownloadButton({
   );
 }
 
-/* Зимний выпуск «The Unfinished» – главный на /issue: живёт отдельной страницей /winter/ (статика на сервере,
+/* Зимний выпуск «Inside» – главный на /issue: живёт отдельной страницей /winter/ (статика на сервере,
    вне этого репозитория; листалка открывается на странице по #page=N). Осеннее полное издание ниже,
    маленькой карточкой со своей читалкой. */
 const WINTER_BASE = 'https://eprisjournal.com/winter/';
-const WINTER_PDF = `${WINTER_BASE}epris-winter-2026-the-unfinished.pdf`;
+const WINTER_PDF = `${WINTER_BASE}epris-winter-2026-inside.pdf`;
 const WINTER_SECTIONS: { num: string; page: number; title: string }[] = [
   { num: 'I', page: 7, title: 'Conversations' },
-  { num: 'II', page: 206, title: 'Painting, Sculpture, Matter' },
-  { num: 'III', page: 393, title: 'Looking Back, Looking Twice' },
-  { num: 'IV', page: 482, title: 'Architecture and the City' },
-  { num: 'V', page: 607, title: 'Design and the Table' },
+  { num: 'II', page: 213, title: 'Painting, Sculpture, Matter' },
+  { num: 'III', page: 402, title: 'Looking Back, Looking Twice' },
+  { num: 'IV', page: 491, title: 'Architecture and the City' },
+  { num: 'V', page: 617, title: 'Design and the Table' },
 ];
 const wPage = (n: number, size: 'l' | 's') => `${WINTER_BASE}pages/w-${String(n).padStart(3, '0')}-${size}.webp`;
 const WINTER: Record<string, { kicker: string; lede: string; open: string; pdf: string; meta: string; inside: string; earlier: string }> = {
-  EN: { kicker: 'Winter 2026 · Issue No. 02', lede: 'Forty stories and two reviews from October to December, laid out as a printed magazine. Read it page by page, or take the PDF with you.', open: 'Leaf through', pdf: 'Download PDF', meta: '666 pages · 40 stories · 2 reviews · 5 sections', inside: 'Inside the issue', earlier: 'Earlier issue' },
-  RU: { kicker: 'Зима 2026 · Выпуск № 02', lede: 'Сорок материалов и две рецензии с октября по декабрь, свёрстанные как печатный журнал. Листайте здесь или возьмите PDF с собой.', open: 'Листать', pdf: 'Скачать PDF', meta: '666 страниц · 40 материалов · 2 рецензии · 5 разделов', inside: 'Внутри выпуска', earlier: 'Прошлый выпуск' },
-  UA: { kicker: 'Зима 2026 · Випуск № 02', lede: 'Сорок матеріалів і дві рецензії з жовтня по грудень, зверстані як друкований журнал. Гортайте тут або візьміть PDF із собою.', open: 'Гортати', pdf: 'Завантажити PDF', meta: '666 сторінок · 40 матеріалів · 2 рецензії · 5 розділів', inside: 'Усередині випуску', earlier: 'Попередній випуск' },
-  DE: { kicker: 'Winter 2026 · Ausgabe Nr. 02', lede: 'Vierzig Beiträge und zwei Kritiken von Oktober bis Dezember, gesetzt wie ein gedrucktes Magazin.', open: 'Durchblättern', pdf: 'PDF herunterladen', meta: '666 Seiten · 40 Beiträge · 2 Kritiken · 5 Rubriken', inside: 'In dieser Ausgabe', earlier: 'Frühere Ausgabe' },
-  IT: { kicker: 'Inverno 2026 · Numero 02', lede: 'Quaranta articoli e due recensioni da ottobre a dicembre, impaginati come una rivista stampata.', open: 'Sfoglia', pdf: 'Scarica il PDF', meta: '666 pagine · 40 articoli · 2 recensioni · 5 sezioni', inside: 'In questo numero', earlier: 'Numero precedente' },
-  ES: { kicker: 'Invierno 2026 · Número 02', lede: 'Cuarenta artículos y dos reseñas de octubre a diciembre, maquetados como una revista impresa.', open: 'Hojear', pdf: 'Descargar PDF', meta: '666 páginas · 40 artículos · 2 reseñas · 5 secciones', inside: 'En este número', earlier: 'Número anterior' },
-  FR: { kicker: 'Hiver 2026 · Numéro 02', lede: 'Quarante articles et deux critiques d’octobre à décembre, mis en page comme un magazine imprimé.', open: 'Feuilleter', pdf: 'Télécharger le PDF', meta: '666 pages · 40 articles · 2 critiques · 5 rubriques', inside: 'Dans ce numéro', earlier: 'Numéro précédent' },
+  EN: { kicker: 'Winter 2026 · Issue No. 02', lede: 'Forty stories and two reviews from October to December, laid out as a printed magazine. Read it page by page, or take the PDF with you.', open: 'Leaf through', pdf: 'Download PDF', meta: '676 pages · 40 stories · 2 reviews · 5 sections', inside: 'Inside the issue', earlier: 'Earlier issue' },
+  RU: { kicker: 'Зима 2026 · Выпуск № 02', lede: 'Сорок материалов и две рецензии с октября по декабрь, свёрстанные как печатный журнал. Листайте здесь или возьмите PDF с собой.', open: 'Листать', pdf: 'Скачать PDF', meta: '676 страниц · 40 материалов · 2 рецензии · 5 разделов', inside: 'Внутри выпуска', earlier: 'Прошлый выпуск' },
+  UA: { kicker: 'Зима 2026 · Випуск № 02', lede: 'Сорок матеріалів і дві рецензії з жовтня по грудень, зверстані як друкований журнал. Гортайте тут або візьміть PDF із собою.', open: 'Гортати', pdf: 'Завантажити PDF', meta: '676 сторінок · 40 матеріалів · 2 рецензії · 5 розділів', inside: 'Усередині випуску', earlier: 'Попередній випуск' },
+  DE: { kicker: 'Winter 2026 · Ausgabe Nr. 02', lede: 'Vierzig Beiträge und zwei Kritiken von Oktober bis Dezember, gesetzt wie ein gedrucktes Magazin.', open: 'Durchblättern', pdf: 'PDF herunterladen', meta: '676 Seiten · 40 Beiträge · 2 Kritiken · 5 Rubriken', inside: 'In dieser Ausgabe', earlier: 'Frühere Ausgabe' },
+  IT: { kicker: 'Inverno 2026 · Numero 02', lede: 'Quaranta articoli e due recensioni da ottobre a dicembre, impaginati come una rivista stampata.', open: 'Sfoglia', pdf: 'Scarica il PDF', meta: '676 pagine · 40 articoli · 2 recensioni · 5 sezioni', inside: 'In questo numero', earlier: 'Numero precedente' },
+  ES: { kicker: 'Invierno 2026 · Número 02', lede: 'Cuarenta artículos y dos reseñas de octubre a diciembre, maquetados como una revista impresa.', open: 'Hojear', pdf: 'Descargar PDF', meta: '676 páginas · 40 artículos · 2 reseñas · 5 secciones', inside: 'En este número', earlier: 'Número anterior' },
+  FR: { kicker: 'Hiver 2026 · Numéro 02', lede: 'Quarante articles et deux critiques d’octobre à décembre, mis en page comme un magazine imprimé.', open: 'Feuilleter', pdf: 'Télécharger le PDF', meta: '676 pages · 40 articles · 2 critiques · 5 rubriques', inside: 'Dans ce numéro', earlier: 'Numéro précédent' },
 };
 const pill = 'inline-flex items-center gap-2 border border-[var(--c-accent)] rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors';
 const pillLoud = `${pill} bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-transparent hover:text-[var(--c-accent)]`;
@@ -452,12 +452,12 @@ function WinterIssue({ lang = 'EN' }: { lang?: string }) {
   return (
     <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10 pb-4">
       <article className="border border-[var(--c-accent)] grid grid-cols-1 sm:grid-cols-[40%_1fr] items-stretch overflow-hidden">
-        <a href={WINTER_BASE} className="block bg-[#dcdcdc] group" aria-label={w.open}>
-          <img src={wPage(1, 'l')} alt="The Unfinished – EPRIS Journal, Winter 2026" width={1240} height={1759} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
+        <a href={WINTER_BASE} className="block bg-[#3d78b4] group" aria-label={w.open}>
+          <img src={wPage(1, 'l')} alt="Inside – EPRIS Journal, Winter 2026" width={1240} height={1759} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
         </a>
         <div className="flex flex-col p-5 sm:p-8">
           <span className={`${kick} mb-2`}>{w.kicker}</span>
-          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4">The Unfinished</h1>
+          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4">Inside</h1>
           <p className="font-serif text-[15px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-6">{w.lede}</p>
           <div className={`mt-auto border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-3 mb-5 ${kick}`}>{w.meta}</div>
           <div className="flex flex-wrap gap-2.5">
