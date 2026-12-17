@@ -34,7 +34,7 @@ const DAILY_CONTENT_PATH = process.env.EPRIS_DAILY_CONTENT_PATH
   || (existsSync('/opt/epris-content/daily/site-content.json') ? '/opt/epris-content/daily/site-content.json' : '');
 /* Messengers keep a card's picture by its address: raise the number whenever the pictures in public/og are redrawn,
    or Telegram goes on showing the old ones (2026-12-02: the pre-flower card was still there). */
-const OG_V = '?v=2';
+const OG_V = '?v=3';
 const DAILY_IMAGE = `${DAILY_ORIGIN}/og/daily.jpg${OG_V}`;
 const isDaily = (article) => article && article.edition === 'daily';
 const originOf = (article) => (isDaily(article) ? DAILY_ORIGIN : SITE_ORIGIN);
@@ -679,7 +679,7 @@ const ROUTES = {
   about: 'About',
   manifest: 'Manifesto',
   studio: 'Studio',
-  issue: 'The Temperature of Time · Autumn 2026',
+  issue: 'Inside · Winter 2026',
   radio: 'Radio',
   podcasts: 'Podcasts',
   collaboation: 'Collaboration Registry',
@@ -720,7 +720,7 @@ const ROUTE_DESCRIPTIONS = {
   about: 'Meet EPRIS, an independent international journal and cultural platform for art, architecture and interior design.',
   manifest: 'The EPRIS declaration on meaningful modernity, cultural accessibility and independent editorial practice.',
   studio: 'Editorial, visual and cultural projects by EPRIS Studio.',
-  issue: 'The Temperature of Time – EPRIS Journal, Autumn 2026, the complete edition: every story, laid out as a printed magazine. Read it online or download the PDF.',
+  issue: 'Inside – EPRIS Journal, Winter 2026: forty stories and two reviews from October to December, laid out as a printed magazine. Read it online or download the PDF.',
   design: 'A curated selection of contemporary furniture, objects and interior design by EPRIS.',
   radio: 'Listen to EPRIS Radio: sound, music and cultural programming.',
   podcasts: 'Conversations and audio stories about contemporary art, architecture, design and cities.',
