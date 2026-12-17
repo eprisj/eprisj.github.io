@@ -69,7 +69,7 @@ import { SupportJournal } from './components/SupportJournal';
 import { PatronPlaque } from './components/PatronPlaque';
 import { useLockedPageScroll } from './hooks/useLockedPageScroll';
 import type { HomepageArchiveEntry, HomepagePicsCategory, HomepageSectionKey, SiteSettings, SiteTheme, VisibilitySectionKey } from './data';
-import { Search, ArrowUpRight, FileText, Menu, X, Globe, MapPin, ExternalLink, ArrowLeft, ArrowRight, Quote, Play, Music, Image as ImageIcon, CheckSquare, Square, BarChart, Lightbulb, Share2, Link2, Check } from 'lucide-react';
+import { Search, ArrowUpRight, FileText, Menu, X, Globe, MapPin, ExternalLink, ArrowLeft, ArrowRight, Quote, Play, Music, CheckSquare, Square, BarChart, Lightbulb, Share2, Link2, Check } from 'lucide-react';
 
 // Issue-draft preview: when the admin opens /issue?preview=1, load the unsaved
 // content JSON it stashed in localStorage and override the data layer before any
@@ -1039,6 +1039,60 @@ const GO_LABEL: Record<string, string> = {
 };
 const goUrl = (q: string) => `https://go.eprisjournal.com/${q.trim() ? `?q=${encodeURIComponent(q.trim().slice(0, 120))}` : ''}`;
 
+/* One search field for the whole site, drawn like EPRIS go: a single dark frame with the button inside it,
+   and under it one quiet line with the picture search and the hint. No card around it, no second ring on
+   focus: the frame itself is the field. The search overlay and the results page both use it. */
+function SearchField({
+  id, value, onChange, placeholder, submitLabel, goLabel, hint, autoFocus = false, centered = false,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  submitLabel: string;
+  goLabel: string;
+  hint?: string;
+  autoFocus?: boolean;
+  centered?: boolean;
+}) {
+  return (
+    <div className="w-full flex flex-col gap-4">
+      <div className="w-full h-14 flex items-center gap-2 rounded-xl border-2 border-[var(--c-accent)] bg-[var(--c-bg)] pl-5 pr-1.5 transition-shadow focus-within:shadow-[0_4px_18px_rgb(var(--c-accent-rgb)_/_0.1)]">
+        <input
+          id={id}
+          type="search"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          maxLength={120}
+          autoComplete="off"
+          enterKeyHint="search"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          className="flex-1 min-w-0 h-full bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none font-sans text-lg text-[var(--c-accent)] placeholder:text-[rgb(var(--c-accent-rgb)_/_0.4)] [&::-webkit-search-cancel-button]:hidden"
+        />
+        <button
+          type="submit"
+          className="shrink-0 h-11 px-6 rounded-[9px] bg-[var(--c-accent)] text-[var(--c-bg)] font-sans font-semibold text-[15px] hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--c-accent)] focus-visible:ring-offset-[var(--c-bg)]"
+        >
+          {submitLabel}
+        </button>
+      </div>
+      <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.5)] ${centered ? 'justify-center' : ''}`}>
+        <a
+          href={goUrl(value)}
+          aria-label={`${goLabel}: EPRIS go`}
+          className="inline-flex items-center gap-1.5 hover:text-[var(--c-accent)] transition-colors focus-visible:outline-none focus-visible:underline underline-offset-4"
+        >
+          {goLabel}
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+        {hint && <span className="hidden sm:inline">{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
 /* Daily's logo: the EPRIS flower (public/daily-flower.svg; a new name, never reuse one: .svg is cached as immutable) beside the DAILY
    wordmark. Drawn through a CSS mask so it takes the header's text colour:
    dark on the light bar, light on the dark home cell. */
@@ -1131,10 +1185,10 @@ function NavBar({
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
-    if (q) {
-      onSearch(q);
-      setSearchQuery('');
-    }
+    // The button is always live now (as in EPRIS go): an empty search keeps the field open instead of closing it.
+    if (!q) return;
+    onSearch(q);
+    setSearchQuery('');
     setIsSearchOpen(false);
   };
 
@@ -1388,40 +1442,21 @@ function NavBar({
               exit={{ opacity: 0, y: -10, scale: 0.99 }}
               transition={{ duration: 0.28, ease: EASE }}
               onSubmit={handleSearch}
-              className="w-full max-w-3xl rounded-[28px] border border-[rgb(var(--c-accent-rgb)_/_0.14)] bg-[rgb(var(--c-bg-rgb)_/_0.68)] p-5 shadow-[0_24px_80px_-52px_rgb(var(--c-accent-rgb)_/_0.72)] sm:p-8"
+              role="search"
+              className="w-full max-w-[640px]"
             >
               <label id="site-search-title" htmlFor="site-search-input" className="sr-only">{t('search.dialogTitle')}</label>
-              <input 
+              <SearchField
                 id="site-search-input"
-                type="search"
-                placeholder={t('search.placeholder')}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                maxLength={120}
-                autoComplete="off"
-                enterKeyHint="search"
-                className="w-full bg-transparent border-b-2 border-[var(--c-accent)] text-3xl md:text-5xl font-serif text-[var(--c-accent)] placeholder-[rgb(var(--c-accent-rgb)_/_0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--c-bg)] py-4 text-center"
+                onChange={setSearchQuery}
+                placeholder={t('search.placeholder')}
+                submitLabel={t('search.submit')}
+                goLabel={GO_LABEL[currentLang] || GO_LABEL.EN}
+                hint={t('search.hint')}
                 autoFocus
+                centered
               />
-              <div className="mt-6 flex items-center justify-center gap-4">
-                <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-widest opacity-50">{t('search.hint')}</span>
-                <button
-                  type="submit"
-                  disabled={!searchQuery.trim()}
-                  className="min-h-11 px-6 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] font-mono text-xs uppercase tracking-widest disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
-                >
-                  {t('search.submit')}
-                </button>
-                <a
-                  href={goUrl(searchQuery)}
-                  aria-label={`${GO_LABEL[currentLang] || GO_LABEL.EN}: EPRIS go`}
-                  className="min-h-11 px-5 rounded-full border border-[var(--c-accent)] inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
-                >
-                  <ImageIcon size={14} aria-hidden="true" />
-                  {GO_LABEL[currentLang] || GO_LABEL.EN}
-                  <ArrowUpRight size={12} aria-hidden="true" />
-                </a>
-              </div>
             </motion.form>
           </motion.div>
         )}
@@ -4337,36 +4372,17 @@ function SearchResults({
           const nextQuery = draftQuery.trim();
           if (nextQuery) onSearch(nextQuery);
         }}
-        className="flex flex-col sm:flex-row gap-3 mb-8"
+        className="max-w-[640px] mb-8"
       >
         <label htmlFor="results-search-input" className="sr-only">{t('search.dialogTitle')}</label>
-        <input
+        <SearchField
           id="results-search-input"
-          type="search"
           value={draftQuery}
-          onChange={(event) => setDraftQuery(event.target.value)}
-          maxLength={120}
-          autoComplete="off"
-          enterKeyHint="search"
-          className="min-h-12 flex-1 bg-transparent border border-[rgb(var(--c-accent-rgb)_/_0.24)] px-4 font-serif text-lg placeholder:opacity-45 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
+          onChange={setDraftQuery}
           placeholder={t('search.inputHint')}
+          submitLabel={t('search.submit')}
+          goLabel={GO_LABEL[lang || 'EN'] || GO_LABEL.EN}
         />
-        <button
-          type="submit"
-          disabled={!draftQuery.trim()}
-          className="min-h-12 px-6 bg-[var(--c-accent)] text-[var(--c-bg)] font-mono text-xs uppercase tracking-widest disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
-        >
-          {t('search.submit')}
-        </button>
-        <a
-          href={goUrl(query)}
-          aria-label={`${GO_LABEL[lang || 'EN'] || GO_LABEL.EN}: EPRIS go`}
-          className="min-h-12 px-6 border border-[rgb(var(--c-accent-rgb)_/_0.24)] inline-flex items-center justify-center gap-2 font-mono text-xs uppercase tracking-widest hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
-        >
-          <ImageIcon size={14} aria-hidden="true" />
-          {GO_LABEL[lang || 'EN'] || GO_LABEL.EN}
-          <ArrowUpRight size={12} aria-hidden="true" />
-        </a>
       </form>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8 pb-6 border-b border-[rgb(var(--c-accent-rgb)_/_0.24)]" aria-live="polite">
         <div>
