@@ -1026,6 +1026,19 @@ const LANG_LABELS: Record<string, string> = {
   FR: 'Français'
 };
 
+/* The picture search: EPRIS go (go.eprisjournal.com), opened with what was typed in the site search. */
+const GO_LABEL: Record<string, string> = {
+  EN: 'Pictures',
+  RU: 'Картинки',
+  UA: 'Зображення',
+  TR: 'Görseller',
+  DE: 'Bilder',
+  IT: 'Immagini',
+  ES: 'Imágenes',
+  FR: 'Images'
+};
+const goUrl = (q: string) => `https://go.eprisjournal.com/${q.trim() ? `?q=${encodeURIComponent(q.trim().slice(0, 120))}` : ''}`;
+
 /* Daily's logo: the EPRIS flower (public/daily-flower.svg; a new name, never reuse one: .svg is cached as immutable) beside the DAILY
    wordmark. Drawn through a CSS mask so it takes the header's text colour:
    dark on the light bar, light on the dark home cell. */
@@ -1399,6 +1412,15 @@ function NavBar({
                 >
                   {t('search.submit')}
                 </button>
+                <a
+                  href={goUrl(searchQuery)}
+                  aria-label={`${GO_LABEL[currentLang] || GO_LABEL.EN}: EPRIS go`}
+                  className="min-h-11 px-5 rounded-full border border-[var(--c-accent)] inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
+                >
+                  <ImageIcon size={14} aria-hidden="true" />
+                  {GO_LABEL[currentLang] || GO_LABEL.EN}
+                  <ArrowUpRight size={12} aria-hidden="true" />
+                </a>
               </div>
             </motion.form>
           </motion.div>
@@ -4285,6 +4307,7 @@ function SearchResults({
   onGoToTab,
   onSearch,
   t,
+  lang,
 }: {
   query: string;
   articles: Article[];
@@ -4296,6 +4319,7 @@ function SearchResults({
   onGoToTab: (tab: string) => void;
   onSearch: (query: string) => void;
   t: (key: string) => string;
+  lang?: string;
 }) {
   const [draftQuery, setDraftQuery] = useState(query);
   useEffect(() => setDraftQuery(query), [query]);
@@ -4334,6 +4358,15 @@ function SearchResults({
         >
           {t('search.submit')}
         </button>
+        <a
+          href={goUrl(query)}
+          aria-label={`${GO_LABEL[lang || 'EN'] || GO_LABEL.EN}: EPRIS go`}
+          className="min-h-12 px-6 border border-[rgb(var(--c-accent-rgb)_/_0.24)] inline-flex items-center justify-center gap-2 font-mono text-xs uppercase tracking-widest hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
+        >
+          <ImageIcon size={14} aria-hidden="true" />
+          {GO_LABEL[lang || 'EN'] || GO_LABEL.EN}
+          <ArrowUpRight size={12} aria-hidden="true" />
+        </a>
       </form>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8 pb-6 border-b border-[rgb(var(--c-accent-rgb)_/_0.24)]" aria-live="polite">
         <div>
@@ -5551,6 +5584,7 @@ export default function App() {
                 onGoToTab={handleSetTab}
                 onSearch={handleSearch}
                 t={t}
+                lang={currentLang}
               />
               </SafePart>
             ) : (
