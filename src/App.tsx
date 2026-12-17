@@ -15,6 +15,7 @@ const CodexPage = lazy(() => import('./codex/CodexPage').then((m) => ({ default:
 const ExpertisePage = lazy(() => import('./expertise/ExpertisePage').then((m) => ({ default: m.ExpertisePage })));
 const SunsetPage = lazy(() => import('./book/SunsetPage').then((m) => ({ default: m.SunsetPage })));
 import { ratioOf, rememberRatio } from './lib/mediaRatio';
+import { buildTopics, topicSlug, topicsBySize, topicTitle, topicDescription, TOPICS_INDEX_TITLE, TOPICS_INDEX_DESCRIPTION, type Topic } from './lib/topics';
 const FormPage = lazy(() => import('./pages/FormPage').then((m) => ({ default: m.FormPage })));
 import {
   Article,
@@ -2812,7 +2813,7 @@ function CreditCard({ person, currentLang }: { person: Author; currentLang: stri
   );
 }
 
-function ArticleView({ article, instant = false, onHeroReady, related, onArticleClick, onTagClick, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
+function ArticleView({ article, instant = false, onHeroReady, related, onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
   const [isArticleLangOpen, setIsArticleLangOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -3450,16 +3451,30 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
             )}
             {article.tags && (
               <div className="flex flex-wrap gap-2.5 mt-8">
-                {article.tags.map((tag: string, i: number) => (
-                  <button
-                    type="button"
-                    key={i}
-                    onClick={() => onTagClick(tag)}
-                    className="px-3.5 py-1.5 rounded-full border-[1.5px] border-[rgb(var(--c-accent-rgb)_/_0.24)] bg-[rgb(var(--c-accent-rgb)_/_0.03)] font-mono text-xs font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.75)] hover:border-[var(--c-accent)] hover:bg-[rgb(var(--c-accent-rgb)_/_0.06)] hover:text-[var(--c-accent)] transition-colors cursor-pointer"
-                  >
-                    {tag}
-                  </button>
-                ))}
+                {article.tags.map((tag: string, i: number) => {
+                  const tagClass = "px-3.5 py-1.5 rounded-full border-[1.5px] border-[rgb(var(--c-accent-rgb)_/_0.24)] bg-[rgb(var(--c-accent-rgb)_/_0.03)] font-mono text-xs font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.75)] hover:border-[var(--c-accent)] hover:bg-[rgb(var(--c-accent-rgb)_/_0.06)] hover:text-[var(--c-accent)] transition-colors cursor-pointer";
+                  /* A tag with a topic page is a real link: search engines follow it to /topic/<slug>/,
+                     which gathers every article on the subject. Other tags still open the site search. */
+                  const href = tagHref?.(tag);
+                  return href ? (
+                    <a
+                      key={i}
+                      href={href}
+                      onClick={(event) => {
+                        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        onTagClick(tag);
+                      }}
+                      className={tagClass}
+                    >
+                      {tag}
+                    </a>
+                  ) : (
+                    <button type="button" key={i} onClick={() => onTagClick(tag)} className={tagClass}>
+                      {tag}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -4442,6 +4457,101 @@ function SearchResults({
 }
 
 
+/* /topic/<slug>/ and the /topic/ index. Plain lists of links: a crawler follows them, a reader scans them.
+   Kept close to what scripts/generate-og-pages.mjs prerenders for the same addresses. */
+function TopicPage({
+  slug,
+  topics,
+  onArticleClick,
+  onOpenTopic,
+  onAllArticles,
+}: {
+  slug: string;
+  topics: Map<string, Topic<Article>>;
+  onArticleClick: (article: Article) => void;
+  onOpenTopic: (slug: string) => void;
+  onAllArticles: () => void;
+}) {
+  const plainClick = (event: MouseEvent, run: () => void) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    run();
+  };
+  const linkClass = 'underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline';
+
+  if (!slug) {
+    const list = topicsBySize(topics);
+    return (
+      <div className="max-w-4xl mx-auto pt-8 sm:pt-12">
+        <h1 className="font-display text-3xl sm:text-5xl text-[var(--c-accent)] mb-4">{TOPICS_INDEX_TITLE}</h1>
+        <p className="font-serif text-lg text-[rgb(var(--c-accent-rgb)_/_0.7)] max-w-2xl mb-10">{TOPICS_INDEX_DESCRIPTION}</p>
+        <ul className="grid sm:grid-cols-2 gap-x-10 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+          {list.map((topic) => (
+            <li key={topic.slug} className="border-b border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+              <a
+                href={`/topic/${topic.slug}/`}
+                onClick={(event) => plainClick(event, () => onOpenTopic(topic.slug))}
+                className="min-h-14 flex items-baseline justify-between gap-4 py-4 font-serif text-xl text-[var(--c-accent)] hover:opacity-70 transition-opacity focus-visible:outline-none focus-visible:underline"
+              >
+                <span>{topic.name}</span>
+                <span className="font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.5)]">{topic.articles.length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  const topic = topics.get(slug);
+  if (!topic) {
+    return (
+      <div className="max-w-4xl mx-auto py-24 text-center">
+        <p className="font-serif text-2xl mb-4">There is no topic at this address.</p>
+        <a href="/topic/" onClick={(event) => plainClick(event, () => onOpenTopic(''))} className={`font-sans text-[rgb(var(--c-accent-rgb)_/_0.65)] ${linkClass}`}>All topics</a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto pt-8 sm:pt-12">
+      <p className="font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.55)] mb-3">
+        <a href="/topic/" onClick={(event) => plainClick(event, () => onOpenTopic(''))} className={linkClass}>{TOPICS_INDEX_TITLE}</a>
+      </p>
+      <h1 className="font-display text-3xl sm:text-5xl text-[var(--c-accent)] mb-4">{topic.name}</h1>
+      <p className="font-serif text-lg text-[rgb(var(--c-accent-rgb)_/_0.7)] max-w-2xl mb-10">{topicDescription(topic.name, topic.articles.length)}</p>
+      <ul className="flex flex-col gap-4">
+        {topic.articles.map((article) => (
+          <li key={article.id}>
+            <a
+              href={`/article/${getSlugForArticle(article)}/`}
+              onClick={(event) => plainClick(event, () => onArticleClick(article))}
+              className="min-h-24 flex items-center gap-5 text-left border border-[rgb(var(--c-accent-rgb)_/_0.24)] hover:border-[var(--c-accent)] transition-colors p-4 sm:p-5 focus-visible:outline-none focus-visible:border-[var(--c-accent)]"
+            >
+              {article.imageUrl ? (
+                <div className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 bg-[#E8DED5] overflow-hidden">
+                  <img src={resolveMediaSource(article.imageUrl, 192, 192)} alt="" loading="lazy" width="192" height="192" className="w-full h-full object-cover" />
+                </div>
+              ) : null}
+              <div className="min-w-0 flex-1">
+                {(article.category || article.author) && (
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.45)] mb-1">{[article.category, article.author].filter(Boolean).join(' · ')}</p>
+                )}
+                <h2 className="font-display text-lg sm:text-xl text-[var(--c-accent)] line-clamp-2">{article.title}</h2>
+                {article.excerpt && <p className="font-serif text-sm text-[rgb(var(--c-accent-rgb)_/_0.65)] line-clamp-2 mt-1">{article.excerpt}</p>}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2 font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.6)]">
+        <a href="/topic/" onClick={(event) => plainClick(event, () => onOpenTopic(''))} className={linkClass}>All topics</a>
+        <a href="/articles/" onClick={(event) => plainClick(event, onAllArticles)} className={linkClass}>All articles</a>
+      </p>
+    </div>
+  );
+}
+
 const VALID_TABS = ['gallery', 'articles', 'reviews', 'about', 'manifest', 'issue', 'studio', 'radio', 'podcasts', 'design', 'museum', 'passport'];
 /** The only sections EPRIS Daily has; everything else belongs to the journal. */
 /* 17.11.2026: every article is English only for now. The language pill is hidden everywhere and the language is forced to EN; saved translations stay in the data. Set to false to bring the switch back. */
@@ -4534,13 +4644,16 @@ function findMatchingArticle(item: Item, articles: Article[]): Article | undefin
   } catch { /* нестандартный адрес – предпросмотра просто не будет */ }
 })();
 
-function parsePath(pathname: string, search = ''): { tab?: string; articleId?: number; reviewId?: number; passportCode?: string; searchQuery?: string; formSlug?: string; formInvite?: string; museumHall?: string } {
+function parsePath(pathname: string, search = ''): { tab?: string; articleId?: number; reviewId?: number; passportCode?: string; searchQuery?: string; formSlug?: string; formInvite?: string; museumHall?: string; topic?: string } {
   const p = pathname.replace(/^\//, '').replace(/\/$/, '');
   if (!p) return {};
   if (p === 'search') {
     const query = new URLSearchParams(search).get('q')?.trim().slice(0, 120);
     return { tab: 'gallery', searchQuery: query || undefined };
   }
+  /* /topic/ is the index of topics, /topic/<slug>/ one topic. An empty string means the index. */
+  const topicMatch = p.match(/^topic(?:\/([a-z0-9-]{1,80}))?$/);
+  if (topicMatch) return { tab: 'articles', topic: topicMatch[1] || '' };
   const reviewMatch = p.match(/^review\/(.+)$/);
   if (reviewMatch) {
     const id = REVIEW_SLUG_MAP.get(reviewMatch[1]);
@@ -4604,7 +4717,10 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
   podcasts: { title: 'EPRIS Podcasts', description: 'Conversations and audio stories about contemporary art, architecture, design and cities.' },
 };
 
-function updateMetaTags(article: Article | null, review: Review | null, activeTab: string, activeSearch: string, settings: SiteSettings) {
+/* What updateMetaTags needs to know about an open topic page: null when none is open, slug '' for the index. */
+type TopicMeta = { slug: string; name: string; count: number; articleUrls: string[] } | null;
+
+function updateMetaTags(article: Article | null, review: Review | null, activeTab: string, activeSearch: string, settings: SiteSettings, topicMeta: TopicMeta = null) {
   const setMeta = (property: string, content: string) => {
     let el = document.querySelector(`meta[property="${property}"]`) || document.querySelector(`meta[name="${property}"]`);
     if (!el) {
@@ -4769,6 +4885,57 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
         },
       ],
     });
+  } else if (topicMeta) {
+    /* Same title, description, canonical and data as the prerendered /topic/ pages in generate-og-pages.mjs. */
+    const isIndex = !topicMeta.slug;
+    const found = isIndex || topicMeta.count > 0;
+    const title = `${isIndex ? TOPICS_INDEX_TITLE : found ? topicTitle(topicMeta.name, topicMeta.slug) : 'Topic not found'} | ${publicationName}`;
+    const description = isIndex ? TOPICS_INDEX_DESCRIPTION : found ? topicDescription(topicMeta.name, topicMeta.count) : `No topic at this address on ${publicationName}.`;
+    const canonicalUrl = isIndex ? `${SITE}/topic/` : `${SITE}/topic/${topicMeta.slug}/`;
+    document.title = title;
+    setMeta('og:title', title);
+    setMeta('og:description', description);
+    setMeta('og:image', defaultOgImage);
+    setMeta('og:type', 'website');
+    setMeta('og:url', canonicalUrl);
+    setMeta('twitter:card', 'summary_large_image');
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
+    setMeta('twitter:image', defaultOgImage);
+    setMeta('description', description);
+    setMeta('keywords', [topicMeta.name, publicationName, 'contemporary art', 'architecture', 'design'].filter(Boolean).join(', '));
+    setMeta('robots', found ? 'index, follow, max-image-preview:large' : 'noindex, follow');
+    setCanonical(canonicalUrl);
+    if (found) {
+      setJsonLd('runtime-seo', {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'CollectionPage',
+            name: title,
+            url: canonicalUrl,
+            description,
+            isPartOf: { '@type': 'WebSite', name: publicationName, url: `${SITE}/` },
+            ...(isIndex ? {} : { about: { '@type': 'Thing', name: topicMeta.name } }),
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: topicMeta.articleUrls.length,
+              itemListElement: topicMeta.articleUrls.map((url, index) => ({ '@type': 'ListItem', position: index + 1, url })),
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: publicationName, item: `${SITE}/` },
+              { '@type': 'ListItem', position: 2, name: TOPICS_INDEX_TITLE, item: `${SITE}/topic/` },
+              ...(isIndex ? [] : [{ '@type': 'ListItem', position: 3, name: topicMeta.name, item: canonicalUrl }]),
+            ],
+          },
+        ],
+      });
+    } else {
+      clearJsonLd('runtime-seo');
+    }
   } else if (activeSearch) {
     const title = `Search: ${activeSearch} | ${publicationName}`;
     const description = `Search results for “${activeSearch}” across ${publicationName}.`;
@@ -5039,6 +5206,8 @@ export default function App() {
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string; title?: string; description?: string } | null>(null);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<Item | null>(null);
   const [activeSearch, setActiveSearch] = useState(initialRoute.searchQuery || '');
+  /* Open topic page: null = none, '' = the /topic/ index, otherwise the topic's slug. */
+  const [activeTopic, setActiveTopic] = useState<string | null>(initialRoute.topic ?? null);
   // Live content: fetch the latest from the VPS on mount and re-render when it
   // swaps in. Until then (or if the VPS is unreachable) the bundled JSON renders.
   const [contentVersion, setContentVersion] = useState(0);
@@ -5117,6 +5286,7 @@ export default function App() {
     document.documentElement.lang = languageTags[currentLang] || currentLang.toLowerCase();
   }, [currentLang]);
   const { items, articles, reviews } = getContentForLanguage(currentLang);
+  const topics = useMemo(() => (isDailySite() ? new Map<string, Topic<Article>>() : buildTopics(articles)), [articles]);
   const homepageArchive = getHomepageArchive();
   const homepageArticles = homepageArticleFeed(articles);
   const homepageArticlePool = homepageArticlePoolSize(articles);
@@ -5335,8 +5505,17 @@ export default function App() {
   };
 
   useEffect(() => {
-    updateMetaTags(selectedArticle, selectedReview, activeTab, activeSearch, siteSettings);
-  }, [selectedArticle, selectedReview, activeTab, activeSearch, contentVersion]);
+    const topic = activeTopic ? topics.get(activeTopic) : undefined;
+    const topicMeta: TopicMeta = activeTopic === null ? null : {
+      slug: activeTopic,
+      name: topic ? topic.name : '',
+      count: activeTopic ? (topic ? topic.articles.length : 0) : topics.size,
+      articleUrls: activeTopic
+        ? (topic ? topic.articles.map((a) => `${siteOrigin()}/article/${getSlugForArticle(a)}/`) : [])
+        : topicsBySize(topics).map((tp) => `${siteOrigin()}/topic/${tp.slug}/`),
+    };
+    updateMetaTags(selectedArticle, selectedReview, activeTab, activeSearch, siteSettings, selectedArticle || selectedReview || activeSearch ? null : topicMeta);
+  }, [selectedArticle, selectedReview, activeTab, activeSearch, activeTopic, topics, contentVersion]);
 
 
   const handleImageClick = useCallback((src: string, alt: string, description?: string, title?: string) => {
@@ -5360,6 +5539,7 @@ export default function App() {
     const normalizedQuery = q.trim().replace(/\s+/g, ' ').slice(0, 120);
     if (!normalizedQuery) return;
     setActiveSearch(normalizedQuery);
+    setActiveTopic(null);
     setSelectedArticleId(null);
     setPreviewArticleId(null);
     setActiveTab('gallery');
@@ -5374,9 +5554,32 @@ export default function App() {
     setPreviewArticleId(null);
     setSelectedReviewId(null);
     setActiveSearch('');
+    setActiveTopic(null);
     setPassportCode(undefined);
     navigate(target === 'gallery' ? '/' : `/${target}`);
   }, [fallbackTab, navigate]);
+
+  /* A topic page, or the /topic/ index for ''. Tags under an article open the topic when it has a page,
+     the site search otherwise. */
+  const handleOpenTopic = useCallback((slug: string) => {
+    setActiveTopic(slug);
+    setActiveSearch('');
+    setSelectedArticleId(null);
+    setPreviewArticleId(null);
+    setSelectedReviewId(null);
+    setActiveTab('articles');
+    navigate(slug ? `/topic/${slug}/` : '/topic/');
+    window.scrollTo(0, 0);
+  }, [navigate]);
+  const handleTagClick = useCallback((tag: string) => {
+    const slug = topicSlug(tag);
+    if (slug && topics.has(slug)) handleOpenTopic(slug);
+    else handleSearch(tag);
+  }, [topics, handleOpenTopic, handleSearch]);
+  const tagHref = useCallback((tag: string) => {
+    const slug = topicSlug(tag);
+    return slug && topics.has(slug) ? `/topic/${slug}/` : undefined;
+  }, [topics]);
 
   /* Переход из превью в раздел ведёт к началу раздела.
 
@@ -5427,8 +5630,8 @@ export default function App() {
   const handleCloseArticle = useCallback(() => {
     setArticleLanding(false);
     setSelectedArticleId(null);
-    navigateAway(activeTab === 'gallery' ? '/' : `/${activeTab}`);
-  }, [activeTab, navigateAway]);
+    navigateAway(activeTopic !== null ? (activeTopic ? `/topic/${activeTopic}/` : '/topic/') : activeTab === 'gallery' ? '/' : `/${activeTab}`);
+  }, [activeTab, activeTopic, navigateAway]);
   const handlePreviewArticle = useCallback((article: Article) => {
     setPreviewArticleId(article.id);
   }, []);
@@ -5455,6 +5658,7 @@ export default function App() {
         window.history.replaceState(null, '', '/articles');
       }
       setActiveSearch(parsed.searchQuery || '');
+      setActiveTopic(parsed.topic ?? null);
       if (parsed.articleId !== undefined) {
         setSelectedArticleId(parsed.articleId);
         setActiveTab('articles');
@@ -5501,6 +5705,7 @@ export default function App() {
     setActiveTab(fallbackTab);
     setSelectedArticleId(null);
     setActiveSearch('');
+    setActiveTopic(null);
     setPassportCode(undefined);
     window.history.replaceState(null, '', fallbackTab === 'gallery' ? '/' : `/${fallbackTab}`);
   }, [activeTab, contentVersion, fallbackTab]);
@@ -5533,7 +5738,7 @@ export default function App() {
     window.location.replace(`${target}/article/${entrySlug(articleInOtherEdition) || articleInOtherEdition.id}${window.location.search}`);
   }, [articleInOtherEdition]);
 
-  const routeKey = activeSearch ? `search-${activeSearch}` : activeTab;
+  const routeKey = activeSearch ? `search-${activeSearch}` : activeTopic !== null ? `topic-${activeTopic}` : activeTab;
   const previousRouteKey = useRef(routeKey);
   const routeDirection = routePosition(routeKey) >= routePosition(previousRouteKey.current) ? 1 : -1;
   useEffect(() => {
@@ -5594,13 +5799,23 @@ export default function App() {
                 articles={articles}
                 items={items}
                 reviews={reviews}
-                onClear={() => { setActiveSearch(''); navigate(activeTab === 'gallery' ? '/' : `/${activeTab}`); }}
+                onClear={() => { setActiveSearch(''); setActiveTopic(null); navigate(activeTab === 'gallery' ? '/' : `/${activeTab}`); }}
                 onArticleClick={(article) => handleSelectArticle(article.id, article)}
                 onItemClick={(item) => { setActiveSearch(''); handleSetTab('gallery'); setSelectedGalleryItem(item); }}
                 onGoToTab={handleSetTab}
                 onSearch={handleSearch}
                 t={t}
                 lang={currentLang}
+              />
+              </SafePart>
+            ) : activeTopic !== null ? (
+              <SafePart label="тема">
+              <TopicPage
+                slug={activeTopic}
+                topics={topics}
+                onArticleClick={(article) => handleSelectArticle(article.id, article)}
+                onOpenTopic={handleOpenTopic}
+                onAllArticles={() => handleSetTab('articles')}
               />
               </SafePart>
             ) : (
@@ -5656,7 +5871,7 @@ export default function App() {
 
       <AnimatePresence>
         {selectedArticle && (
-          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleSearch} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
+          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
         )}
       </AnimatePresence>
       <AnimatePresence>{selectedReview && <ReviewView review={selectedReview} t={t} onClose={handleCloseReview} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />}</AnimatePresence>

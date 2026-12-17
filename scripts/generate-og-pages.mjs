@@ -368,6 +368,59 @@ const publicArticles = (content.articles || []).filter(isPublicEntry).filter(isS
 // The journal's own lists (home, /articles, sitemap, RSS) leave Daily out;
 // Daily gets its own set under dist/daily/ further down.
 const mainArticles = publicArticles.filter((a) => !isDaily(a));
+
+/* ── Topics ────────────────────────────────────────────────────────────
+   /topic/<slug>/ gathers every journal article carrying one tag, /topic/ lists the topics. Kept in step by hand
+   with src/lib/topics.ts (the app renders the same pages): same slugs, same threshold, same skip list, same
+   titles. Only tags shared by three articles or more get a page: a page of one or two links is thin. */
+const TOPIC_MIN_ARTICLES = 3;
+const TOPIC_SKIP = new Set(['story', 'editorial', 'essay']);
+const TOPIC_NAMES = { interview: 'Interviews' };
+const topicSlug = (tag) => String(tag || '')
+  .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/&/g, ' and ')
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '');
+function topicName(spellings) {
+  const capitals = (s) => (s.match(/[A-Z]/g) || []).length;
+  const best = [...spellings.entries()].sort((a, b) => capitals(b[0]) - capitals(a[0]) || b[1] - a[1])[0][0];
+  return capitals(best) ? best : best.charAt(0).toUpperCase() + best.slice(1);
+}
+const topicStamp = (a) => { const t = Date.parse(a.publishedAt || a.date || ''); return Number.isFinite(t) ? t : 0; };
+const topics = (() => {
+  const groups = new Map();
+  for (const article of mainArticles) {
+    const seen = new Set();
+    for (const raw of Array.isArray(article.tags) ? article.tags : []) {
+      const tag = String(raw || '').trim();
+      const slug = topicSlug(tag);
+      if (!slug || seen.has(slug) || TOPIC_SKIP.has(slug)) continue;
+      seen.add(slug);
+      const group = groups.get(slug) || { spellings: new Map(), articles: [] };
+      group.spellings.set(tag, (group.spellings.get(tag) || 0) + 1);
+      group.articles.push(article);
+      groups.set(slug, group);
+    }
+  }
+  const out = new Map();
+  for (const [slug, group] of groups) {
+    if (group.articles.length < TOPIC_MIN_ARTICLES) continue;
+    out.set(slug, { slug, name: TOPIC_NAMES[slug] || topicName(group.spellings), articles: [...group.articles].sort((a, b) => topicStamp(b) - topicStamp(a)) });
+  }
+  return out;
+})();
+const topicList = [...topics.values()].sort((a, b) => b.articles.length - a.articles.length || a.name.localeCompare(b.name));
+const TOPIC_TITLES = { interview: 'Interviews with Artists, Architects and Designers' };
+const topicTitle = (name, slug = '') => TOPIC_TITLES[slug] || `${name}: Articles & Interviews`;
+const topicDescription = (name, count) =>
+  `${count} stories about ${name} from EPRIS Journal: features, interviews and reviews on contemporary art, architecture and design.`;
+const TOPICS_INDEX_TITLE = 'Topics';
+const TOPICS_INDEX_DESCRIPTION = 'Every subject EPRIS Journal keeps returning to, from architecture and sculpture to single architects, artists and cities, with all the articles on each.';
+/* The topics an article belongs to, as links: under its text on the prerendered page. */
+const articleTopics = (article) => (isDaily(article) ? [] : (Array.isArray(article.tags) ? article.tags : [])
+  .map((tag) => topics.get(topicSlug(tag))).filter(Boolean)
+  .filter((topic, index, list) => list.indexOf(topic) === index));
 let dailyContent = { articles: [] };
 if (DAILY_CONTENT_PATH) {
   try { dailyContent = JSON.parse(readFileSync(DAILY_CONTENT_PATH, 'utf-8').replace(/\u2014/g, '\u2013').replace(/&mdash;/g, '&ndash;')); }
@@ -523,6 +576,7 @@ for (const article of [...mainArticles, ...dailyArticles]) {
         isoDay(article) ? ` · <time datetime="${isoDay(article)}">${isoDay(article)}</time>` : ''}</small></p>
       ${imageUrl ? `<p><img src="${escapeAttr(imageUrl)}" alt="${title}" width="1200" height="800" /></p>` : ''}
       ${articleParagraphs(article)}
+      ${articleTopics(article).length ? `<p>Topics: ${articleTopics(article).map((topic) => `<a href="${SITE_ORIGIN}/topic/${topic.slug}/">${escapeHtml(topic.name)}</a>`).join(', ')}</p>` : ''}
       ${relatedLinks(article)}
       <nav><a href="${ORIGIN}/articles/">All articles</a> · <a href="${ORIGIN}/">${PUB}</a></nav>
     </article>`);
@@ -798,6 +852,8 @@ const reviewLinks = publicReviews.map((r) => {
   const sl = entrySlug(r);
   return `<li><a href="${SITE_ORIGIN}/review/${sl || r.id}/">${escapeHtml(r.title || '')}</a></li>`;
 }).join('\n');
+const topicLinks = topicList.map((topic) =>
+  `<li><a href="${SITE_ORIGIN}/topic/${topic.slug}/">${escapeHtml(topic.name)}</a> (${topic.articles.length})</li>`).join('\n');
 const sectionLinks = Object.entries(ROUTES)
   .filter(([r]) => !ALIAS_ROUTES[r] && !HIDDEN_PUBLIC_ROUTES.has(r) && r)
   .map(([r, l]) => `<li><a href="${SITE_ORIGIN}/${r}/">${escapeHtml(l)}</a></li>`).join('\n');
@@ -828,6 +884,7 @@ function routeBody(route, label) {
       <h1>${escapeHtml(heading)}</h1>
       <p>${escapeAttr(ROUTE_DESCRIPTIONS[route] || '')}</p>
       <ul>${list}</ul>
+      ${route === 'articles' && topicLinks ? `<h2>Topics</h2><ul>${topicLinks}</ul>` : ''}
       ${route !== 'articles' ? `<h2>Latest articles</h2><ul>${articleLinks}</ul>` : ''}
     </main>`);
 }
@@ -895,6 +952,7 @@ for (const f of FORM_PAGES) {
       <p>${escapeHtml(SITE_DESCRIPTION)}</p>
       <h2>Latest articles</h2><ul>${articleLinks}</ul>
       <h2>Reviews</h2><ul>${reviewLinks}</ul>
+      ${topicLinks ? `<h2>Topics</h2><ul>${topicLinks}</ul>` : ''}
       <h2>Sections</h2><ul>${sectionLinks}
       <li><a href="https://museum.eprisjournal.com/">EPRIS Museum</a></li>
       <li><a href="${DAILY_ORIGIN}/">Daily</a></li></ul>
@@ -903,6 +961,91 @@ for (const f of FORM_PAGES) {
   writeFileSync(join(distDir, 'index.html'),
     indexHtml.replace('</head>', `  ${homeIdentity}\n  </head>`).replace('<div id="root"></div>', homeBody));
   console.log('Generated: / (prerendered home)');
+}
+
+/* ── Topic pages ─────────────────────────────────────────────────────── */
+function topicHead({ title, description, url, isIndex, name, itemUrls }) {
+  const fullTitle = `${title} | EPRIS Journal`;
+  const graph = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: fullTitle,
+    url,
+    description,
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+    about: isIndex ? undefined : { '@type': 'Thing', name },
+    publisher: ORGANIZATION,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: itemUrls.length,
+      itemListElement: itemUrls.map((item, index) => ({ '@type': 'ListItem', position: index + 1, url: item })),
+    },
+  };
+  const breadcrumbs = breadcrumbSchema([
+    { name: SITE_NAME, url: `${SITE_ORIGIN}/` },
+    { name: TOPICS_INDEX_TITLE, url: `${SITE_ORIGIN}/topic/` },
+    ...(isIndex ? [] : [{ name, url }]),
+  ]);
+  return `<title>${escapeHtml(fullTitle)}</title>
+    <meta name="description" content="${escapeAttr(description)}" />
+    <meta name="keywords" content="${escapeAttr([name, ...SITE_KEYWORDS].filter(Boolean).join(', '))}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="${url}" />
+    <meta property="og:title" content="${escapeAttr(fullTitle)}" />
+    <meta property="og:description" content="${escapeAttr(description)}" />
+    <meta property="og:image" content="${DEFAULT_IMAGE}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:site_name" content="EPRIS Journal" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeAttr(fullTitle)}" />
+    <meta name="twitter:description" content="${escapeAttr(description)}" />
+    <meta name="twitter:image" content="${DEFAULT_IMAGE}" />
+    <script type="application/ld+json">${safeJson(graph)}</script>
+    <script type="application/ld+json">${safeJson(breadcrumbs)}</script>`;
+}
+rmSync(join(distDir, 'topic'), { recursive: true, force: true });
+if (topicList.length) {
+  for (const topic of topicList) {
+    const url = `${SITE_ORIGIN}/topic/${topic.slug}/`;
+    const description = topicDescription(topic.name, topic.articles.length);
+    const head = topicHead({
+      title: topicTitle(topic.name, topic.slug), description, url, isIndex: false, name: topic.name,
+      itemUrls: topic.articles.map((a) => `${SITE_ORIGIN}/article/${slugOf(a)}/`),
+    });
+    const others = topicList.filter((t) => t !== topic).slice(0, 12);
+    const body = prerenderBody(`<main>
+      <p><a href="${SITE_ORIGIN}/topic/">${TOPICS_INDEX_TITLE}</a></p>
+      <h1>${escapeHtml(topic.name)}</h1>
+      <p>${escapeHtml(description)}</p>
+      ${topic.articles.map((a) => `<article>
+        <h2><a href="${SITE_ORIGIN}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a></h2>
+        ${a.excerpt ? `<p>${escapeHtml(metaDescription(a.excerpt, 260))}</p>` : ''}
+        <p><small>${escapeHtml([a.category, a.author || 'EPRIS Editorial'].filter(Boolean).join(' · '))}${isoDay(a) ? ` · <time datetime="${isoDay(a)}">${isoDay(a)}</time>` : ''}</small></p>
+      </article>`).join('\n')}
+      ${others.length ? `<h2>More topics</h2><ul>${others.map((t) => `<li><a href="${SITE_ORIGIN}/topic/${t.slug}/">${escapeHtml(t.name)}</a></li>`).join('')}</ul>` : ''}
+      <nav><a href="${SITE_ORIGIN}/topic/">All topics</a> · <a href="${SITE_ORIGIN}/articles/">All articles</a> · <a href="${SITE_ORIGIN}/">EPRIS Journal</a></nav>
+    </main>`);
+    const dir = join(distDir, 'topic', topic.slug);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), template.replace('<!--TITLE-->', head).replace('<div id="root"></div>', body));
+  }
+  const indexUrl = `${SITE_ORIGIN}/topic/`;
+  const indexHead = topicHead({
+    title: TOPICS_INDEX_TITLE, description: TOPICS_INDEX_DESCRIPTION, url: indexUrl, isIndex: true, name: '',
+    itemUrls: topicList.map((t) => `${SITE_ORIGIN}/topic/${t.slug}/`),
+  });
+  const indexBody = prerenderBody(`<main>
+      <h1>${TOPICS_INDEX_TITLE}</h1>
+      <p>${escapeHtml(TOPICS_INDEX_DESCRIPTION)}</p>
+      <ul>${topicLinks}</ul>
+      <nav><a href="${SITE_ORIGIN}/articles/">All articles</a> · <a href="${SITE_ORIGIN}/">EPRIS Journal</a></nav>
+    </main>`);
+  mkdirSync(join(distDir, 'topic'), { recursive: true });
+  writeFileSync(join(distDir, 'topic', 'index.html'), template.replace('<!--TITLE-->', indexHead).replace('<div id="root"></div>', indexBody));
+  console.log(`Generated: /topic/ and ${topicList.length} topic pages`);
 }
 
 const searchHead = `<title>Search | EPRIS Journal</title>
@@ -936,6 +1079,8 @@ const sitemapEntries = [
   ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
   ...publicReviews.map((review) => ({ loc: `${SITE_ORIGIN}/review/${slugOf(review)}/`, priority: '0.7', changefreq: 'monthly', lastmod: lastModified(review), images: imagesOf(review) })),
   ...STATIC_PAGES.map((page) => ({ loc: `${SITE_ORIGIN}/${page}/`, priority: page === 'app' ? '0.6' : '0.3', changefreq: 'yearly' })),
+  ...(topicList.length ? [{ loc: `${SITE_ORIGIN}/topic/`, priority: '0.6', changefreq: 'weekly', lastmod: lastModified(mainArticles[0] || {}) }] : []),
+  ...topicList.map((topic) => ({ loc: `${SITE_ORIGIN}/topic/${topic.slug}/`, priority: '0.6', changefreq: 'weekly', lastmod: lastModified(topic.articles[0]) })),
 ];
 const sitemapXml = sitemapDocument(sitemapEntries);
 writeFileSync(join(distDir, 'sitemap.xml'), sitemapXml);
