@@ -1201,7 +1201,7 @@ function NavBar({
           type="button"
           aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
           onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="relative z-10 w-11 h-11 inline-flex items-center justify-center rounded-full text-[var(--c-accent)] hover:bg-[rgb(var(--c-accent-rgb)_/_0.08)] active:scale-95 transition"
+          className="relative z-10 w-11 h-11 inline-flex items-center justify-center rounded-full text-[var(--c-accent)] active:scale-95 transition"
         >
           <AnimatePresence initial={false} mode="wait">
             <motion.span
@@ -1242,7 +1242,7 @@ function NavBar({
             aria-label={`${LANG_LABELS[currentLang] || currentLang}. Select language`}
             aria-haspopup="dialog"
             aria-expanded={isLangOpen}
-            className="relative h-11 px-2.5 inline-flex items-center justify-center gap-1 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] font-mono text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--c-accent)] hover:bg-[rgb(var(--c-accent-rgb)_/_0.07)] active:scale-95 transition after:absolute after:-inset-1.5 after:content-['']"
+            className="relative h-11 px-2.5 inline-flex items-center justify-center gap-1 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] font-mono text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--c-accent)] hover:border-[var(--c-accent)] active:scale-95 transition after:absolute after:-inset-1.5 after:content-['']"
           >
             <Globe size={12} aria-hidden="true" className="opacity-70" />
             {currentLang}
@@ -1273,11 +1273,11 @@ function NavBar({
                 href={tabHref(tab.id)}
                 onClick={(event) => handleTabLink(event, tab.id)}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center group h-full overflow-hidden ${
-                  activeTab === tab.id ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'hover:bg-[rgb(var(--c-accent-rgb)_/_0.08)] text-[var(--c-accent)]'
+                className={`relative flex flex-col items-center justify-center group h-full overflow-hidden focus-visible:outline-none ${
+                  activeTab === tab.id ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-accent)]'
                 } transition-colors duration-200`}
               >
-                <span className="font-normal relative z-10">{tab.label}</span>
+                <span className="font-normal relative z-10 decoration-1 underline-offset-[6px] group-hover:underline group-focus-visible:underline">{tab.label}</span>
                 {activeTab === tab.id && (
                   <motion.div
                     layoutId="nav-pill"
@@ -1292,9 +1292,9 @@ function NavBar({
               <a
                 key={link.href}
                 href={link.href}
-                className="relative flex h-full flex-col items-center justify-center overflow-hidden text-[var(--c-accent)] transition-colors duration-200 hover:bg-[rgb(var(--c-accent-rgb)_/_0.08)]"
+                className="group relative flex h-full flex-col items-center justify-center overflow-hidden text-[var(--c-accent)] focus-visible:outline-none"
               >
-                <span className="relative z-10 font-normal">{link.label}</span>
+                <span className="relative z-10 font-normal decoration-1 underline-offset-[6px] group-hover:underline group-focus-visible:underline">{link.label}</span>
               </a>
             ))}
           </div>
