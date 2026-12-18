@@ -1273,7 +1273,7 @@ function NavBar({
                 href={tabHref(tab.id)}
                 onClick={(event) => handleTabLink(event, tab.id)}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center group h-full overflow-hidden focus-visible:outline-none [&:hover>span]:underline [&:focus-visible>span]:underline ${
+                className={`relative flex flex-col items-center justify-center group h-full overflow-hidden focus-visible:outline-none [&:focus-visible>span]:underline ${
                   activeTab === tab.id ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-accent)]'
                 } transition-colors duration-200`}
               >
@@ -1292,7 +1292,7 @@ function NavBar({
               <a
                 key={link.href}
                 href={link.href}
-                className="group relative flex h-full flex-col items-center justify-center overflow-hidden text-[var(--c-accent)] focus-visible:outline-none [&:hover>span]:underline [&:focus-visible>span]:underline"
+                className="group relative flex h-full flex-col items-center justify-center overflow-hidden text-[var(--c-accent)] focus-visible:outline-none [&:focus-visible>span]:underline"
               >
                 <span className="relative z-10 font-normal decoration-1 underline-offset-[6px]">{link.label}</span>
               </a>
