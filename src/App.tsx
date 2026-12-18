@@ -1172,7 +1172,7 @@ function NavBar({
      points to Daily, Daily points back to the journal and the museum. */
   const externalLinks = isDailySite()
     ? [{ href: 'https://eprisjournal.com/', label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
-    : [{ href: 'https://eprisjournal.com/winter/', label: 'Winter' }, { href: 'https://daily.eprisjournal.com/', label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
+    : [{ href: 'https://daily.eprisjournal.com/', label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
 
   const tabHref = (tab: string) => tab === 'gallery' ? '/' : `/${tab}`;
   const handleTabLink = (event: MouseEvent<HTMLAnchorElement>, tab: string) => {
@@ -1273,11 +1273,11 @@ function NavBar({
                 href={tabHref(tab.id)}
                 onClick={(event) => handleTabLink(event, tab.id)}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center group h-full overflow-hidden focus-visible:outline-none ${
+                className={`relative flex flex-col items-center justify-center group h-full overflow-hidden focus-visible:outline-none [&:hover>span]:underline [&:focus-visible>span]:underline ${
                   activeTab === tab.id ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-accent)]'
                 } transition-colors duration-200`}
               >
-                <span className="font-normal relative z-10 decoration-1 underline-offset-[6px] group-hover:underline group-focus-visible:underline">{tab.label}</span>
+                <span className="font-normal relative z-10 decoration-1 underline-offset-[6px]">{tab.label}</span>
                 {activeTab === tab.id && (
                   <motion.div
                     layoutId="nav-pill"
@@ -1292,9 +1292,9 @@ function NavBar({
               <a
                 key={link.href}
                 href={link.href}
-                className="group relative flex h-full flex-col items-center justify-center overflow-hidden text-[var(--c-accent)] focus-visible:outline-none"
+                className="group relative flex h-full flex-col items-center justify-center overflow-hidden text-[var(--c-accent)] focus-visible:outline-none [&:hover>span]:underline [&:focus-visible>span]:underline"
               >
-                <span className="relative z-10 font-normal decoration-1 underline-offset-[6px] group-hover:underline group-focus-visible:underline">{link.label}</span>
+                <span className="relative z-10 font-normal decoration-1 underline-offset-[6px]">{link.label}</span>
               </a>
             ))}
           </div>
