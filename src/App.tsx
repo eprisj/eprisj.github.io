@@ -1101,6 +1101,12 @@ function isApolloLook() {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('look-apollo');
 }
 
+/* В новом виде поиск – это EPRIS go в том же оформлении (?look=new включает его там). */
+const GO_NEW_URL = 'https://go.eprisjournal.com/?look=new';
+function openGoSearch() {
+  window.location.href = GO_NEW_URL;
+}
+
 /* Daily's logo: the EPRIS flower (public/daily-flower.svg; a new name, never reuse one: .svg is cached as immutable) beside the DAILY
    wordmark. Drawn through a CSS mask so it takes the header's text colour:
    dark on the light bar, light on the dark home cell. */
@@ -1311,7 +1317,7 @@ function NavBar({
         <div className="flex">
           <button
             type="button"
-            onClick={() => setIsSearchOpen(true)}
+            onClick={() => (isApolloLook() && !isDailySite() ? openGoSearch() : setIsSearchOpen(true))}
             aria-label="Open search"
             className="apollo-nav-search w-16 flex items-center justify-center hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors"
           >
@@ -1558,7 +1564,7 @@ function NavBar({
                 <span className="font-mono text-xs font-bold tracking-widest">{currentLang}</span>
               </button>
               <div className="p-4 flex justify-center">
-                <button type="button" aria-label="Open search" className="h-12 min-w-12 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] inline-flex items-center justify-center" onClick={() => { setIsMenuOpen(false); setIsSearchOpen(true); }}>
+                <button type="button" aria-label="Open search" className="h-12 min-w-12 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] inline-flex items-center justify-center" onClick={() => { setIsMenuOpen(false); if (isApolloLook() && !isDailySite()) openGoSearch(); else setIsSearchOpen(true); }}>
                   <Search size={24} />
                 </button>
               </div>
