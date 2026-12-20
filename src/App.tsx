@@ -3910,7 +3910,7 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
       <article className="apollo-hero">
         <a href={`/article/${getSlugForArticle(lead)}/`} onClick={apolloOpen(lead, onOpen)}>
           <span className="apollo-hero-img">
-            <img src={leadSrc} srcSet={derivedSrcSet(leadSrc)} sizes="100vw" alt="" decoding="async" referrerPolicy="no-referrer" style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
+            <img src={leadSrc} srcSet={derivedSrcSet(leadSrc) ? `${derivedSrcSet(leadSrc)}, ${leadSrc} 2400w` : undefined} sizes="100vw" alt="" decoding="async" referrerPolicy="no-referrer" style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
           </span>
           <span className="apollo-hero-text">
             <h3 className="apollo-display">{lead.previewTitle || lead.title}</h3>
