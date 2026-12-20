@@ -1660,9 +1660,9 @@ function TeamMemberCard({
      ритм колонки, разная маска. */
   const isLogo = author.photoIsLogo === true;
   return (
-    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-8 sm:gap-12 max-w-2xl mx-auto">
+    <div className="apollo-member flex flex-col sm:flex-row items-center sm:items-start gap-8 sm:gap-12 max-w-2xl mx-auto">
       {author.photoUrl && (
-        <div className={`w-32 h-32 sm:w-40 sm:h-40 overflow-hidden shrink-0 border border-[rgb(var(--c-accent-rgb)_/_0.24)] ${isLogo ? 'rounded-2xl bg-white p-4' : 'rounded-full'}`}>
+        <div className={`apollo-member-photo w-32 h-32 sm:w-40 sm:h-40 overflow-hidden shrink-0 border border-[rgb(var(--c-accent-rgb)_/_0.24)] ${isLogo ? 'rounded-2xl bg-white p-4' : 'rounded-full'}`}>
           <img src={author.photoUrl} alt={author.name} className={`w-full h-full ${isLogo ? 'object-contain' : 'object-cover'}`} />
         </div>
       )}
@@ -4589,7 +4589,7 @@ function SearchResults({
     : [];
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="apollo-search max-w-4xl mx-auto">
       <form
         role="search"
         onSubmit={(event) => {
@@ -4637,7 +4637,7 @@ function SearchResults({
               key={hit.key}
               type="button"
               onClick={hit.onOpen}
-              className="min-h-24 flex items-center gap-5 text-left border border-[rgb(var(--c-accent-rgb)_/_0.24)] hover:border-[var(--c-accent)] transition-colors p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
+              className="apollo-hit min-h-24 flex items-center gap-5 text-left border border-[rgb(var(--c-accent-rgb)_/_0.24)] hover:border-[var(--c-accent)] transition-colors p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-gold)]"
             >
               {hit.imageUrl ? (
                 <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-[#E8DED5] overflow-hidden">
@@ -4692,7 +4692,7 @@ function TopicPage({
   if (!slug) {
     const list = topicsBySize(topics);
     return (
-      <div className="max-w-4xl mx-auto pt-8 sm:pt-12">
+      <div className="apollo-topic max-w-4xl mx-auto pt-8 sm:pt-12">
         <h1 className="font-display text-3xl sm:text-5xl text-[var(--c-accent)] mb-4">{TOPICS_INDEX_TITLE}</h1>
         <p className="font-serif text-lg text-[rgb(var(--c-accent-rgb)_/_0.7)] max-w-2xl mb-10">{TOPICS_INDEX_DESCRIPTION}</p>
         <ul className="grid sm:grid-cols-2 gap-x-10 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
@@ -4724,7 +4724,7 @@ function TopicPage({
   }
 
   return (
-    <div className="max-w-4xl mx-auto pt-8 sm:pt-12">
+    <div className="apollo-topic max-w-4xl mx-auto pt-8 sm:pt-12">
       <p className="font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.55)] mb-3">
         <a href="/topic/" onClick={(event) => plainClick(event, () => onOpenTopic(''))} className={linkClass}>{TOPICS_INDEX_TITLE}</a>
       </p>
@@ -4736,7 +4736,7 @@ function TopicPage({
             <a
               href={`/article/${getSlugForArticle(article)}/`}
               onClick={(event) => plainClick(event, () => onArticleClick(article))}
-              className="min-h-24 flex items-center gap-5 text-left border border-[rgb(var(--c-accent-rgb)_/_0.24)] hover:border-[var(--c-accent)] transition-colors p-4 sm:p-5 focus-visible:outline-none focus-visible:border-[var(--c-accent)]"
+              className="apollo-hit min-h-24 flex items-center gap-5 text-left border border-[rgb(var(--c-accent-rgb)_/_0.24)] hover:border-[var(--c-accent)] transition-colors p-4 sm:p-5 focus-visible:outline-none focus-visible:border-[var(--c-accent)]"
             >
               {article.imageUrl ? (
                 <div className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 bg-[#E8DED5] overflow-hidden">
@@ -6050,6 +6050,11 @@ export default function App() {
       <div>
         {activeTab === 'issue' ? (
           <LazyTab>
+            {!daily && isApolloLook() && (
+              <div className="apollo-issue-mast max-w-[1600px] mx-auto px-4 sm:px-8 md:px-16">
+                <ApolloMasthead home={false} title={t('nav.issue')} brandName={brandName} onHome={handleHome} />
+              </div>
+            )}
             <IssuePage archive={issueArchive} t={t} lang={currentLang} onArticleClick={(article) => handleSelectArticle(article.id, article)} onOpenArticleId={(id) => handleSelectArticle(id)} />
           </LazyTab>
         ) : activeTab === 'design' ? (

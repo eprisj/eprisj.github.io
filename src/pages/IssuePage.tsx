@@ -345,7 +345,7 @@ export function IssuePage({
   if (!manifest) return <div className="pt-16 min-h-screen bg-[var(--c-bg)]">{detail}</div>;
 
   return (
-    <div className="pt-16 min-h-screen bg-[var(--c-bg)]">
+    <div className="apollo-ip pt-16 min-h-screen bg-[var(--c-bg)]">
       <WinterIssue lang={lang} />
       <PastEdition manifest={manifest} base={edition.base} lang={lang} onRead={setReaderPage} />
 
