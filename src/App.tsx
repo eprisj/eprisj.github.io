@@ -1094,6 +1094,13 @@ function SearchField({
   );
 }
 
+/* Новый вид в духе Apollo Magazine – пробный, только у того, кто зашёл через eprisjournal.com/new
+   (флаг в localStorage, класс look-apollo на <html> ставит main.tsx до первого кадра; /classic снимает).
+   Без класса сайт выглядит как прежде: стили apollo.css привязаны к html.look-apollo. */
+function isApolloLook() {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains('look-apollo');
+}
+
 /* Daily's logo: the EPRIS flower (public/daily-flower.svg; a new name, never reuse one: .svg is cached as immutable) beside the DAILY
    wordmark. Drawn through a CSS mask so it takes the header's text colour:
    dark on the light bar, light on the dark home cell. */
@@ -1253,7 +1260,7 @@ function NavBar({
       {/* ── Desktop header ── */}
       <nav className="apollo-nav hidden lg:flex fixed top-0 left-0 w-full z-50 bg-[var(--c-bg)] border-b border-[var(--c-accent)] text-xs font-display lowercase tracking-widest text-[var(--c-accent)] h-16">
         {/* Logo Section */}
-        <div className="apollo-logo w-64 px-6 flex items-center shrink-0 z-50 bg-[var(--c-bg)] text-[var(--c-accent)]">
+        <div className={`apollo-logo w-64 px-6 flex items-center shrink-0 z-50 ${activeTab === 'gallery' && !isApolloLook() ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'bg-[var(--c-bg)] text-[var(--c-accent)]'} transition-colors duration-200`}>
           <a href="/" className="flex items-center font-display text-current" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`} aria-current={activeTab === 'gallery' ? 'page' : undefined}>
             {isDailySite()
               ? <span className="inline-flex items-center gap-3"><DailyMark className="h-8 w-8" /><span className="text-xl tracking-[0.2em] pl-[0.2em] normal-case leading-none">{brandName}</span></span>
@@ -1306,10 +1313,14 @@ function NavBar({
             type="button"
             onClick={() => setIsSearchOpen(true)}
             aria-label="Open search"
-            className="w-16 flex items-center justify-center hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors"
+            className="apollo-nav-search w-16 flex items-center justify-center hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors"
           >
             <Search size={16} />
           </button>
+          {!isDailySite() && isApolloLook() && <div className="apollo-nav-actions">
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--line">Get the app</a>
+            <a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--dark">Support</a>
+          </div>}
           
           <div className="relative w-16">
             <button
@@ -2813,9 +2824,10 @@ function CreditCard({ person, currentLang }: { person: Author; currentLang: stri
   );
 }
 
-function ArticleView({ article, instant = false, onHeroReady, related, onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
+function ArticleView({ article, instant = false, onHeroReady, related, more = [], onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; more?: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
   const [isArticleLangOpen, setIsArticleLangOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const moreList = more.filter((m) => !related.some((r) => r.id === m.id)).slice(0, 5);
   const scrollRef = useRef<HTMLDivElement>(null);
   // Only offer languages this article actually has a translation for – a
   // language that would silently fall back to the base text still shows as
@@ -2956,17 +2968,18 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: '3%' }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-0 z-[60] bg-[var(--c-bg)] overflow-y-auto overflow-x-hidden"
+      className="apollo-article fixed inset-0 z-[60] bg-[var(--c-bg)] overflow-y-auto overflow-x-hidden"
     >
       {/* max-w-3xl (was 4xl): at the 20px body size this reads, 4xl gave
           ~832px of column - about 80 characters per line, past the ~65-75
           range comfortable for continuous reading. 3xl brings that to
           roughly 68 on a 1440px desktop, flagged directly as too wide. */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-12 md:py-24 relative">
+      <div className="apollo-article-wrap max-w-3xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-12 md:py-24 relative">
         {/* Back/lang pills stay fixed over the scrolling article. They carry their
             own translucent blurred background; a full-width fade behind them
             only veiled the cover photo grey, so there is none. */}
-        <div className="fixed top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 md:left-16 md:right-16 z-50 flex items-center justify-between">
+        <div className="apollo-article-bar fixed top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 md:left-16 md:right-16 z-50 flex items-center justify-between">
+          {isApolloLook() && <a href="/" className="apollo-article-mark" onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey) return; event.preventDefault(); onClose(); }}>{isDailySite() ? 'daily' : 'EPRIS'}</a>}
           <button
             type="button"
             onClick={onClose}
@@ -3004,11 +3017,11 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
           </div>
         </div>
 
-        <article className="mt-12">
-          <header className="mb-8 md:mb-12">
+        <article className="apollo-article-grid mt-12">
+          <header className="apollo-article-header mb-8 md:mb-12">
             {/* Hero image first – matches Figma layout */}
             <div
-              className="relative left-1/2 w-screen -translate-x-1/2 aspect-[4/3] sm:aspect-[16/8] lg:aspect-[21/8] overflow-hidden bg-[#E8DED5] mb-8 sm:mb-12 cursor-pointer"
+              className="apollo-article-hero relative left-1/2 w-screen -translate-x-1/2 aspect-[4/3] sm:aspect-[16/8] lg:aspect-[21/8] overflow-hidden bg-[#E8DED5] mb-8 sm:mb-12 cursor-pointer"
               role="button"
               tabIndex={0}
               aria-label="View full image"
@@ -3031,25 +3044,27 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
                 onLoad={onHeroReady}
                 onError={recoverOriginalImage}
               />
+              {/* Заголовок поверх снимка, как у Apollo; настоящий h1 ниже (на широком экране виден только читалкам). */}
+              {isApolloLook() && <span className="apollo-article-hero-title apollo-display" aria-hidden="true">{article.title}</span>}
             </div>
             {/* Шапка как в приложении: по левому краю, по ширине текста статьи.
                 Рубрика, заголовок, вступление; подпись между двумя тонкими
                 линиями закрывает шапку и открывает текст. */}
-            <div className="mx-auto max-w-prose text-lg text-left">
+            <div className="apollo-article-head mx-auto max-w-prose text-lg text-left">
               {article.category && (
-                <p className="mb-3 font-mono text-[10px] md:text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--c-gold)]">{article.category}</p>
+                <p className="apollo-article-kicker mb-3 font-mono text-[10px] md:text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--c-gold)]">{article.category}</p>
               )}
-              <h1 className="font-display text-[28px] sm:text-4xl md:text-5xl text-[var(--c-accent)] leading-[1.15] md:leading-[1.08]">
+              <h1 className="apollo-article-h1 font-display text-[28px] sm:text-4xl md:text-5xl text-[var(--c-accent)] leading-[1.15] md:leading-[1.08]">
                 {article.title}
               </h1>
               {article.excerpt && (
-                <p className="mt-4 text-[17px] md:text-xl leading-[1.6] text-[rgb(var(--c-accent-rgb)_/_0.66)]">{article.excerpt}</p>
+                <p className="apollo-article-stand mt-4 text-[17px] md:text-xl leading-[1.6] text-[rgb(var(--c-accent-rgb)_/_0.66)]">{article.excerpt}</p>
               )}
-              <div className="mt-6 flex flex-col gap-1.5 border-y border-[rgb(var(--c-accent-rgb)_/_0.14)] py-3.5 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em]">
+              <div className="apollo-article-byline mt-6 flex flex-col gap-1.5 border-y border-[rgb(var(--c-accent-rgb)_/_0.14)] py-3.5 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em]">
                 {authorName && (
-                  <p className="leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.5)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
+                  <p className="apollo-article-author leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.5)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>
                 )}
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[rgb(var(--c-accent-rgb)_/_0.5)]">
+                <p className="apollo-article-date flex flex-wrap items-center gap-x-3 gap-y-1 text-[rgb(var(--c-accent-rgb)_/_0.5)]">
                   {article.date && <span>{article.date}</span>}
                   {article.date && readMinutes > 0 && <span aria-hidden="true">·</span>}
                   {readMinutes > 0 && <span>{readMinutes} min read</span>}
@@ -3059,7 +3074,23 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
             </div>
           </header>
 
-          <div className="prose prose-lg prose-stone mx-auto font-serif text-[rgb(var(--c-accent-rgb)_/_0.8)]">
+          {isApolloLook() && article.category && <p className="apollo-article-rubric" aria-hidden="true">{article.category}</p>}
+          {isApolloLook() && moreList.length > 0 && (
+            <aside className="apollo-article-aside" aria-labelledby="apollo-more-title">
+              <h2 id="apollo-more-title">More from EPRIS</h2>
+              <ol>
+                {moreList.map((m, i) => (
+                  <li key={m.id}>
+                    <a href={`/article/${getSlugForArticle(m)}/`} onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey) return; event.preventDefault(); onArticleClick(m); }}>
+                      <span className="apollo-article-aside-n">{i + 1}</span><span>{m.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </aside>
+          )}
+
+          <div className="apollo-article-body prose prose-lg prose-stone mx-auto font-serif text-[rgb(var(--c-accent-rgb)_/_0.8)]">
             {article.content === undefined && (
               <div aria-busy="true" aria-label="Loading" className="space-y-4 animate-pulse">
                 {[92, 100, 85, 96, 70].map((w, i) => <div key={i} className="h-4 rounded bg-black/10" style={{ width: `${w}%` }} />)}
@@ -3381,7 +3412,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
               блок-подвал статьи. Единый вес: border-t-2 на разделителях,
               border-[1.5px] на пилюлях, тексты на ступень темнее и жирнее -
               подвал читается одним куском, а не остатком после статьи. */}
-          <footer className="mt-10 sm:mt-16 pt-8 sm:pt-12 border-t-2 border-[rgb(var(--c-accent-rgb)_/_0.14)]">
+          <footer className="apollo-article-foot mt-10 sm:mt-16 pt-8 sm:pt-12 border-t-2 border-[rgb(var(--c-accent-rgb)_/_0.14)]">
             {leadCards.length > 0 && (
               <div className="mb-4 sm:mb-5 flex flex-col gap-4 sm:gap-5">
                 {leadCards.map((person) => <CreditCard key={person.id} person={person} currentLang={currentLang} />)}
@@ -3499,7 +3530,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, onArticle
           </footer>
 
           {related.length > 0 && (
-            <section className="mt-12 sm:mt-20 pt-10 sm:pt-14 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+            <section className="apollo-related mt-12 sm:mt-20 pt-10 sm:pt-14 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
               <h2 className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-8">
                 {t('article.related')}
               </h2>
@@ -3764,66 +3795,180 @@ function EditorialList({ children, columns = 1 }: { children: React.ReactNode; c
   );
 }
 
-/* Главная в духе Apollo Magazine: полоса из пяти материалов, затем лид на всю ширину
-   с чёрным блоком под снимком, дальше сетка. Только для основного журнала (не Daily). */
-function ApolloFront({ articles, onOpen, t }: { articles: Article[]; onOpen: (article: Article) => void; t: (key: string) => string }) {
+/* Главная в духе Apollo Magazine (apollo-magazine.com): полоса из шести материалов под шапкой,
+   обложка во весь экран с заголовком капителью поверх снимка, «мозаика» (крупная карточка и две
+   узкие со сдвигом, затем зеркально), полоса обзоров, ещё мозаика, чёрный блок текущего выпуска.
+   Только для основного журнала: у Daily своя лента. */
+type ApolloSlot = { size: 'large' | 'medium'; ratio: string };
+const APOLLO_MOSAIC_A: ApolloSlot[] = [{ size: 'large', ratio: '4 / 3' }, { size: 'medium', ratio: '4 / 3' }, { size: 'medium', ratio: '3 / 4' }];
+const APOLLO_MOSAIC_B: ApolloSlot[] = [{ size: 'medium', ratio: '2 / 3' }, { size: 'medium', ratio: '4 / 3' }, { size: 'large', ratio: '3 / 4' }];
+
+/* Текущий выпуск. Данные те же, что на /issue (pages/IssuePage.tsx, WINTER*): страница выпуска
+   грузится лениво, поэтому несколько строк повторены здесь, а не импортированы. */
+const APOLLO_ISSUE = {
+  base: 'https://eprisjournal.com/winter/',
+  pdf: 'https://eprisjournal.com/winter/epris-winter-2026-inside.pdf',
+  cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp',
+  season: 'Winter 2026 · Issue No. 02',
+  title: 'Inside',
+  contents: ['Conversations', 'Painting, Sculpture, Matter', 'Looking Back, Looking Twice', 'Architecture and the City', 'Design and the Table'],
+  lede: 'Forty stories and two reviews from October to December, laid out as a printed magazine. Read it page by page, or take the PDF with you.',
+};
+
+function apolloOpen<T>(item: T, onOpen: (item: T) => void) {
+  return (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    onOpen(item);
+  };
+}
+
+function ApolloCard({ article, slot, onOpen }: { article: Article; slot: ApolloSlot; onOpen: (article: Article) => void }) {
+  const src = resolveMediaSource(article.previewImageUrl || article.imageUrl || article.imageSeed, slot.size === 'large' ? 1200 : 700, slot.size === 'large' ? 900 : 700);
+  const stand = article.previewHideExcerpt ? '' : (article.previewExcerpt || article.excerpt || '');
+  return (
+    <article className={`apollo-m apollo-m--${slot.size}`}>
+      <a href={`/article/${getSlugForArticle(article)}/`} onClick={apolloOpen(article, onOpen)}>
+        {article.category && <span className="apollo-label">{article.category}</span>}
+        <span className="apollo-m-img" style={{ aspectRatio: slot.ratio }}>
+          <img src={src} srcSet={derivedSrcSet(src)} sizes={slot.size === 'large' ? '(min-width: 1024px) 40vw, 100vw' : '(min-width: 1024px) 24vw, 100vw'} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={article.previewFocus || article.imageFocus ? { objectPosition: article.previewFocus || article.imageFocus } : undefined} />
+        </span>
+        <h3>{article.previewTitle || article.title}</h3>
+        {slot.size === 'large' && stand && <p className="apollo-stand">{stand}</p>}
+        <span className="apollo-meta">
+          {!article.previewHideAuthor && <span className="apollo-author">{displayArticleAuthor(article)}</span>}
+          {article.date && <span className="apollo-date">{article.date}</span>}
+        </span>
+      </a>
+    </article>
+  );
+}
+
+function ApolloMosaic({ articles, variant, onOpen }: { articles: Article[]; variant: 'a' | 'b'; onOpen: (article: Article) => void }) {
+  if (!articles.length) return null;
+  const slots = variant === 'a' ? APOLLO_MOSAIC_A : APOLLO_MOSAIC_B;
+  return (
+    <div className={`apollo-mosaic apollo-mosaic--${variant}`}>
+      {articles.map((article, i) => <ApolloCard key={article.id} article={article} slot={slots[i]} onOpen={onOpen} />)}
+    </div>
+  );
+}
+
+function ApolloIssueBlock() {
+  const issue = APOLLO_ISSUE;
+  return (
+    <section className="apollo-issue" aria-labelledby="apollo-issue-title">
+      <div className="apollo-issue-inner">
+        <h2 id="apollo-issue-title" className="apollo-display">Current Issue</h2>
+        <p className="apollo-issue-season">{issue.season}</p>
+        <a href={issue.base} className="apollo-issue-cover" aria-label={`${issue.title}: leaf through`}>
+          <img src={issue.cover} alt={`${issue.title} – EPRIS Journal, Winter 2026`} width={1240} height={1617} loading="lazy" decoding="async" />
+        </a>
+        <p className="apollo-issue-contents">{issue.contents.join(' | ')}</p>
+        <p className="apollo-issue-lede">{issue.lede}</p>
+        <div className="apollo-issue-actions">
+          <a href={issue.base} className="apollo-btn apollo-btn--light">Leaf through</a>
+          <a href={issue.pdf} download className="apollo-btn apollo-btn--ghost">Download PDF</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, onAllReviews, t }: {
+  articles: Article[]; reviews: Review[]; onOpen: (article: Article) => void; onOpenReview: (review: Review) => void;
+  onAllArticles?: () => void; onAllReviews?: () => void; t: (key: string) => string;
+}) {
   const list = orderArticles(articles).filter((a) => !a.hideInList);
   if (!list.length) return null;
   const lead = list[0];
-  const strip = list.slice(1, 6);
-  const rest = list.slice(6);
-  const href = (a: Article) => `/article/${getSlugForArticle(a)}/`;
-  const go = (a: Article) => (event: React.MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    onOpen(a);
-  };
-  const title = (a: Article) => a.previewTitle || a.title;
-  const stand = (a: Article) => (a.previewHideExcerpt ? '' : (a.previewExcerpt || a.excerpt || ''));
-  const img = (a: Article, w: number, h: number) => resolveMediaSource(a.previewImageUrl || a.imageUrl || a.imageSeed, w, h);
+  const strip = list.slice(1, 7);
+  const blocks = [list.slice(7, 10), list.slice(10, 13), list.slice(13, 16), list.slice(16, 19)];
+  const leadSrc = resolveMediaSource(lead.imageUrl || lead.previewImageUrl || lead.imageSeed, 2400, 1400);
+  const leadStand = lead.previewHideExcerpt ? '' : (lead.previewExcerpt || lead.excerpt || '');
+  const reviewHref = (r: Review) => `/review/${getSlugForReview(r)}`;
   return (
     <div className="apollo-front">
       <h2 className="sr-only">{t('homepage.articlesTitle')}</h2>
       {strip.length > 0 && (
         <ul className="apollo-strip" aria-label="Featured">
-          {strip.map((a) => (
-            <li key={a.id}>
-              <a href={href(a)} onClick={go(a)}>
-                <span className="apollo-label">{a.category}</span>
-                <img src={img(a, 480, 320)} srcSet={derivedSrcSet(img(a, 480, 320))} sizes="20vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} />
-                <h3>{title(a)}</h3>
-              </a>
-            </li>
-          ))}
+          {strip.map((a) => {
+            const src = resolveMediaSource(a.previewImageUrl || a.imageUrl || a.imageSeed, 480, 320);
+            return (
+              <li key={a.id}>
+                <a href={`/article/${getSlugForArticle(a)}/`} onClick={apolloOpen(a, onOpen)}>
+                  {a.category && <span className="apollo-label">{a.category}</span>}
+                  <span className="apollo-strip-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} /></span>
+                  <h3>{a.previewTitle || a.title}</h3>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       )}
-      <article className="apollo-lead">
-        <a href={href(lead)} onClick={go(lead)}>
-          <div className="apollo-lead-img">
-            <img src={img(lead, 2000, 1200)} srcSet={derivedSrcSet(img(lead, 2000, 1200))} sizes="100vw" alt="" decoding="async" referrerPolicy="no-referrer" style={lead.previewFocus ? { objectPosition: lead.previewFocus } : undefined} />
-          </div>
-          <div className="apollo-lead-text">
-            <span className="apollo-label">{lead.category}</span>
-            <h3>{title(lead)}</h3>
-            {stand(lead) && <p>{stand(lead)}</p>}
-          </div>
+
+      <article className="apollo-hero">
+        <a href={`/article/${getSlugForArticle(lead)}/`} onClick={apolloOpen(lead, onOpen)}>
+          <span className="apollo-hero-img">
+            <img src={leadSrc} srcSet={derivedSrcSet(leadSrc)} sizes="100vw" alt="" decoding="async" referrerPolicy="no-referrer" style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
+          </span>
+          <span className="apollo-hero-text">
+            <h3 className="apollo-display">{lead.previewTitle || lead.title}</h3>
+            {leadStand && <span className="apollo-hero-stand">{leadStand}</span>}
+          </span>
         </a>
       </article>
-      {rest.length > 0 && (
-        <ul className="apollo-grid">
-          {rest.map((a) => (
-            <li key={a.id}>
-              <a href={href(a)} onClick={go(a)}>
-                <img src={img(a, 900, 600)} srcSet={derivedSrcSet(img(a, 900, 600))} sizes="(min-width: 1024px) 30vw, 100vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} />
-                <span className="apollo-label">{a.category}</span>
-                <h3>{title(a)}</h3>
-                {stand(a) && <p>{stand(a)}</p>}
-                {!a.previewHideAuthor && <span className="apollo-by">{t('articles.by')} {displayArticleAuthor(a)}</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
+
+      <ApolloMosaic articles={blocks[0]} variant="a" onOpen={onOpen} />
+      <ApolloMosaic articles={blocks[1]} variant="b" onOpen={onOpen} />
+
+      {reviews.length > 0 && (
+        <section className="apollo-reviews" aria-labelledby="apollo-reviews-title">
+          <h2 id="apollo-reviews-title" className="apollo-display">{t('nav.reviews')}</h2>
+          <ul>
+            {reviews.slice(0, 6).map((r) => {
+              const src = resolveMediaSource(r.imageUrl || `review-${r.id}`, 480, 360);
+              return (
+                <li key={r.id}>
+                  <a href={reviewHref(r)} onClick={apolloOpen(r, onOpenReview)}>
+                    <span className="apollo-reviews-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /></span>
+                    <span className="apollo-date">{r.category || r.date || ''}</span>
+                    <h3>{r.title}</h3>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          {onAllReviews && <div className="apollo-more"><button type="button" className="apollo-btn apollo-btn--line" onClick={onAllReviews}>{t('homepage.allReviews')}</button></div>}
+        </section>
       )}
+
+      <ApolloMosaic articles={blocks[2]} variant="a" onOpen={onOpen} />
+      <ApolloMosaic articles={blocks[3]} variant="b" onOpen={onOpen} />
+
+      {onAllArticles && <div className="apollo-more"><button type="button" className="apollo-btn apollo-btn--dark" onClick={onAllArticles}>{t('homepage.discoverAll')}</button></div>}
+
+      <ApolloIssueBlock />
+    </div>
+  );
+}
+
+/* Шапка страницы под строкой меню: на главной – крупное название журнала, в разделах – название раздела.
+   Пока крупное название видно, маленькое в строке меню спрятано (html[data-mast="in"]). */
+function ApolloMasthead({ home, title, brandName, onHome }: { home: boolean; title?: string; brandName: string; onHome: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!home || !ref.current || typeof IntersectionObserver === 'undefined') { delete root.dataset.mast; return; }
+    const io = new IntersectionObserver(([entry]) => { root.dataset.mast = entry.isIntersecting ? 'in' : 'out'; }, { rootMargin: '-72px 0px 0px 0px' });
+    io.observe(ref.current);
+    return () => { io.disconnect(); delete root.dataset.mast; };
+  }, [home]);
+  return (
+    <div className="apollo-mast" ref={ref}>
+      {home
+        ? <h1 className="apollo-mast-mark"><a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`}>{brandName}</a></h1>
+        : <h1 className="apollo-mast-title apollo-display">{title}</h1>}
     </div>
   );
 }
@@ -5105,10 +5250,64 @@ const FOOTER_ABOUT: Record<string, { line: string; place: string; sections: stri
 /* Кнопка Patreon в подвале: контурная «таблетка», на наведении заливается белым. */
 const FOOTER_PILL = 'group inline-flex items-center gap-3 rounded-full border border-white/35 px-5 py-3 font-mono text-[13px] uppercase tracking-[0.14em] text-white transition-colors hover:border-white hover:bg-white hover:text-black';
 
+function ApolloFooter({ lang, title, description, publicationName, rights, instagramUrl, contactEmail, links, onNavigate }: {
+  lang: string; title: string; description: string; publicationName: string; rights: string;
+  instagramUrl?: string; contactEmail?: string; links: [string, string][]; onNavigate: (tab: string) => void;
+}) {
+  const about = FOOTER_ABOUT[String(lang || 'EN').toUpperCase()] || FOOTER_ABOUT.EN;
+  const daily = isDailySite();
+  const legal: [string, string][] = [['privacy', 'Privacy'], ['terms', 'Terms'], ['cookies', 'Cookies'], ['copyright', 'Copyright'], ['editorial-policy', 'Editorial policy'], ['accessibility', 'Accessibility'], ['legal-notice', 'Legal notice'], ['passport-terms', 'Passport'], ['support', 'Support']];
+  /* Подвал как у Apollo: чёрное поле, колонки ссылок капсом, огромное название внизу и строка «с какого года». */
+  return (
+    <footer className="apollo-foot">
+      <div className="apollo-foot-inner">
+        <div className="apollo-foot-cols">
+          <nav aria-label="Footer">
+            <ul>
+              {links.map(([tab, label]) => (
+                <li key={tab}><a href={`/${tab}`} onClick={(e) => { e.preventDefault(); onNavigate(tab); window.scrollTo({ top: 0 }); }}>{label}</a></li>
+              ))}
+              {!daily && <li><a href="https://daily.eprisjournal.com/">Daily</a></li>}
+              <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
+              <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Legal">
+            <ul>
+              {legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}
+              <li><a href="/classic/">Classic look</a></li>
+            </ul>
+          </nav>
+          <div className="apollo-foot-side">
+            <div className="apollo-foot-social">
+              {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a>}
+              {contactEmail && <a href={`mailto:${contactEmail}`} className="apollo-foot-mail">{contactEmail}</a>}
+            </div>
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download EPRIS Journal on the App Store" className="apollo-foot-badge">
+              <img src="/app/app-store-badge-white.svg" alt="Download on the App Store" width={160} height={53} loading="lazy" />
+            </a>
+            <a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--light">{about.support}</a>
+          </div>
+        </div>
+        <div className="apollo-foot-base">
+          <p className="apollo-foot-mark">{daily ? <><DailyMark className="apollo-foot-flower" />{title.toLowerCase()}</> : (title.replace(/\s+journal$/i, '') || title)}</p>
+          <div className="apollo-foot-info">
+            <p className="apollo-foot-since">Since 2024</p>
+            {description && <p className="apollo-foot-desc">{description}</p>}
+            <p>{about.place}</p>
+            <p>© 2026 {publicationName} · {rights}</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
 function SiteFooter({ lang, title, description, publicationName, rights, instagramUrl, contactEmail, links, onNavigate }: {
   lang: string; title: string; description: string; publicationName: string; rights: string;
   instagramUrl?: string; contactEmail?: string; links: [string, string][]; onNavigate: (tab: string) => void;
 }) {
+  if (isApolloLook()) return <ApolloFooter lang={lang} title={title} description={description} publicationName={publicationName} rights={rights} instagramUrl={instagramUrl} contactEmail={contactEmail} links={links} onNavigate={onNavigate} />;
   const tx = APP_BAND_TEXT[String(lang || 'EN').toUpperCase()] || APP_BAND_TEXT.EN;
   const about = FOOTER_ABOUT[String(lang || 'EN').toUpperCase()] || FOOTER_ABOUT.EN;
   const head = 'font-mono text-[12px] uppercase tracking-[0.22em] text-white/65';
@@ -5357,6 +5556,10 @@ export default function App() {
   /* Обзоров на главной столько же, сколько статей: три карточки – это превью,
      а не раздел. Главный обзор всегда среди них, иначе «Featured» на вкладке и
      на главной означали бы разное. */
+  const homepageApolloReviews = useMemo(
+    () => generalReviews(reviews).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || articleTimestamp(b) - articleTimestamp(a) || Number(b.id) - Number(a.id)).slice(0, 6),
+    [reviews],
+  );
   const homepageReviews = useMemo(
     () => generalReviews(reviews)
       .sort((a, b) =>
@@ -5439,6 +5642,10 @@ export default function App() {
     && !selectedArticle;
   // "Read also": same-category articles first, then the rest (newest ids first
   // as a recency proxy), excluding the one being read. Three cards max.
+  /* Правая колонка статьи («More from EPRIS»): пять свежих материалов, кроме открытого и тех, что уже в «Related». */
+  const moreArticles = selectedArticle
+    ? orderArticles(generalArticles(articles)).filter((a) => a.id !== selectedArticle.id && !a.hideInList).slice(0, 8)
+    : [];
   const relatedArticles = selectedArticle
     ? [...articles]
         .filter((a) => a.id !== selectedArticle.id)
@@ -5499,12 +5706,17 @@ export default function App() {
     if (section === 'articles') {
       if (!homepageArticles.length) return null;
       // Daily opens straight on its list: no rule and no 180px gap above it on a phone.
-      if (!daily) {
+      if (!daily && isApolloLook()) {
         return <section className="homepage-articles" aria-label={t('homepage.articlesTitle')}>
-          <ApolloFront articles={orderArticles(generalArticles(articles)).filter((article) => !article.hideOnHome).slice(0, 12)} onOpen={(article) => handleSelectArticle(article.id, article)} t={t} />
-          {homepageArticlePool > 12 && (
-            <div className="apollo-more"><button type="button" onClick={() => openSection('articles')}>{t('homepage.discoverAll')}</button></div>
-          )}
+          <ApolloFront
+            articles={orderArticles(generalArticles(articles)).filter((article) => !article.hideOnHome).slice(0, 19)}
+            reviews={isSectionEnabled('reviews') ? homepageApolloReviews : []}
+            onOpen={(article) => handleSelectArticle(article.id, article)}
+            onOpenReview={handleSelectReview}
+            onAllArticles={homepageArticlePool > 19 ? () => openSection('articles') : undefined}
+            onAllReviews={isSectionEnabled('reviews') && generalReviews(reviews).length > 6 ? () => openSection('reviews') : undefined}
+            t={t}
+          />
         </section>;
       }
       return <section className={daily ? "homepage-articles pt-2 sm:pt-6" : "homepage-articles mt-12 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-10 sm:mt-16 sm:pt-12"} aria-labelledby="homepage-articles-title">
@@ -5547,6 +5759,7 @@ export default function App() {
        было узнать. Теперь три свежих текста, выход в архив статей и следом
        обзоры – главная читается как оглавление номера, а не как одна лента. */
     if (section === 'reviews') {
+      if (!daily && isApolloLook()) return null;
       if (!homepageReviews.length) return null;
       return <section className="homepage-reviews mt-12 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-10 sm:mt-16 sm:pt-12" aria-labelledby="homepage-reviews-title">
         <div className="mb-8 flex flex-col gap-2 border-b border-[rgb(var(--c-accent-rgb)_/_0.24)] pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -5864,6 +6077,14 @@ export default function App() {
           </LazyTab>
         ) : (
           <main className="site-main max-w-[1600px] mx-auto px-4 sm:px-8 md:px-16 pb-8 sm:pb-12 md:pb-24">
+            {!daily && isApolloLook() && !activeSearch && activeTopic === null && (activeTab === 'gallery' || activeTab === 'articles' || activeTab === 'reviews' || activeTab === 'about') && (
+              <ApolloMasthead
+                home={activeTab === 'gallery'}
+                title={activeTab === 'articles' ? t('nav.articles') : activeTab === 'reviews' ? t('nav.reviews') : activeTab === 'about' ? t('nav.about') : ''}
+                brandName={brandName}
+                onHome={handleHome}
+              />
+            )}
             {activeSearch ? (
               <SafePart label="результаты поиска">
               <SearchResults
@@ -5943,7 +6164,7 @@ export default function App() {
 
       <AnimatePresence>
         {selectedArticle && (
-          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
+          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} more={moreArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
         )}
       </AnimatePresence>
       <AnimatePresence>{selectedReview && <ReviewView review={selectedReview} t={t} onClose={handleCloseReview} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />}</AnimatePresence>
