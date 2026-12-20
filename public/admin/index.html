@@ -17,7 +17,7 @@
          Cousine for headings, Nunito for text (since 09.11.2026). -->
     <link rel="stylesheet" href="./styles.css?v=7.24" />
     <link rel="stylesheet" href="./mobile-polish.css?v=1.3" />
-    <link rel="stylesheet" href="./site-look.css?v=3.69" />
+    <link rel="stylesheet" href="./site-look.css?v=3.70" />
     <script>
       /* Админка всегда светлая, как сайт. */
       try { localStorage.removeItem('epris_theme'); } catch (e) {}
@@ -137,6 +137,13 @@
                 <span class="sb-label" data-i18n="nav.analytics">Analytics</span>
               </button>
               <button class="sb-pin" type="button" data-pin="analytics" title="Pin to Pinned" aria-label="Pin section “Analytics” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
+            </div>
+            <div class="sb-item" data-home="dashboard">
+              <button class="tab-btn" data-tab="pulse" data-nav-label="Посещения" data-keywords="посетители визиты люди страны устройства источники откуда пришли кампании ссылки qr отчёт трекер ip" type="button">
+                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                <span class="sb-label" data-i18n="nav.pulse">Visits</span>
+              </button>
+              <button class="sb-pin" type="button" data-pin="pulse" title="Pin to Pinned" aria-label="Pin section “Visits” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
             </div>
             <div class="sb-item" data-home="edit">
               <button class="tab-btn" data-tab="content" data-nav-label="Публикации" data-keywords="статьи материалы тексты записи контент" type="button">
@@ -420,6 +427,10 @@
               </div>
             </div>
           </section>
+          <section class="tab-panel" id="tab-pulse">
+            <iframe id="pulseFrame" class="pulse-frame" title="Посещения сайта" referrerpolicy="no-referrer"></iframe>
+          </section>
+
           <section class="tab-panel" id="tab-analytics">
             <div class="an-head">
               <div>
@@ -1627,7 +1638,8 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.46" type="module"></script>
+    <script src="./app.js?v=7.47" type="module"></script>
+    <script src="./pulse-tab.js?v=1" defer></script>
     <script>
       // Tab switching + page title update
       document.addEventListener('DOMContentLoaded', function () {
@@ -1664,6 +1676,7 @@
           manifest: 'Манифест',
           showcase: 'Витрина',
           analytics: 'Аналитика',
+          pulse: 'Посещения',
           appaccess: 'Доступ к приложению',
         };
         /* Kept only to clear it: the admin used to reopen on the last section an
