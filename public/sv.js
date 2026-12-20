@@ -134,7 +134,7 @@
   function watchPerf(type, fn, extra) {
     try { var o = { type: type, buffered: true }; for (var k in extra) o[k] = extra[k]; new PerformanceObserver(function (l) { fn(l.getEntries()); }).observe(o); } catch (e) {}
   }
-  watchPerf("largest-contentful-paint", function (es) { var x = es[es.length - 1]; if (x) lcp = Math.round(x.startTime); });
+  watchPerf("largest-contentful-paint", function (es) { var x = es[es.length - 1]; if (x && !pageNo) lcp = Math.round(x.startTime); }); // only the page the browser loaded: after an in-app move the clock still runs from the first load, so the number would be the time since then
   watchPerf("layout-shift", function (es) { es.forEach(function (x) { if (!x.hadRecentInput) cls += x.value; }); });
   watchPerf("event", function (es) { es.forEach(function (x) { if (x.duration > inp) inp = x.duration; }); }, { durationThreshold: 40 });
   // the phone got the PNG pictures: the browser has no WebP
