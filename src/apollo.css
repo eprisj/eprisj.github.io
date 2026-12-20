@@ -1,0 +1,103 @@
+/* Look in the manner of Apollo Magazine (local trial): white page, black hairlines, serif headlines,
+   small uppercase sans labels, colour pictures, full-width lead with a black text block. */
+:root {
+  --apollo-serif: 'Newsreader', 'PT Serif', Georgia, serif;
+  --apollo-sans: 'Inter', 'PT Sans', system-ui, sans-serif;
+  --apollo-mark: 'Cormorant Garamond', 'Newsreader', Georgia, serif;
+  --apollo-red: #b3242d;
+  --font-display: var(--apollo-serif);
+  --font-body: var(--apollo-serif);
+}
+body, .font-serif { font-family: var(--apollo-serif); }
+.font-crimson, .font-display, h1, h2, h3, h4 { font-family: var(--apollo-serif); }
+.font-mono { font-family: var(--apollo-sans); }
+.font-sans { font-family: var(--apollo-sans); }
+img.grayscale, .grayscale { filter: none !important; }
+:focus-visible { outline: 2px solid var(--apollo-red); outline-offset: 2px; }
+
+/* ── header ── */
+.apollo-nav { font-family: var(--apollo-sans); font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; align-items: stretch; }
+.apollo-nav .apollo-logo { width: auto; padding: 0 40px 0 64px; }
+.apollo-nav .apollo-logo a, .apollo-nav .apollo-logo span { font-family: var(--apollo-mark); font-weight: 600; font-size: 34px; letter-spacing: .06em; text-transform: uppercase; line-height: 1; padding-left: 0; }
+.apollo-nav > div:nth-of-type(2) { display: flex !important; flex: 1; justify-content: flex-start; gap: 36px; }
+.apollo-nav > div:nth-of-type(2) > a { flex: 0 0 auto; background: transparent !important; color: var(--c-accent) !important; padding: 0; position: relative; }
+.apollo-nav > div:nth-of-type(2) > a > span { font-weight: 500; text-transform: uppercase; }
+.apollo-nav > div:nth-of-type(2) > a > div { display: none; }
+.apollo-nav > div:nth-of-type(2) > a[aria-current="page"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 14px; height: 2px; background: var(--c-accent); }
+.apollo-nav > div:last-child button { width: 64px; }
+nav.lg\:hidden { font-family: var(--apollo-sans); }
+nav.lg\:hidden a { font-family: var(--apollo-mark); font-weight: 600; letter-spacing: .06em; }
+
+/* ── home ── */
+.homepage-articles { margin-top: 0; }
+.apollo-label { display: block; font-family: var(--apollo-sans); font-size: 13px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: var(--c-accent); }
+.apollo-front a { display: block; color: inherit; text-decoration: none; }
+.apollo-front ul { list-style: none; margin: 0; padding: 0; }
+.apollo-front h3 { font-family: var(--apollo-serif); font-weight: 500; letter-spacing: -.005em; }
+
+.apollo-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; padding: 28px 0 36px; }
+.apollo-strip .apollo-label { margin-bottom: 8px; }
+.apollo-strip img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.apollo-strip h3 { margin: 10px 0 0; font-size: 20px; line-height: 1.15; }
+.apollo-strip a:hover h3, .apollo-grid a:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+.apollo-lead { margin: 0 calc(50% - 50vw); }
+.apollo-lead-img { aspect-ratio: 16 / 8; max-height: 78vh; width: 100%; overflow: hidden; background: #e9e6e0; }
+.apollo-lead-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.apollo-lead-text { background: #000; color: #fff; padding: 36px max(64px, calc(50vw - 736px)) 44px; }
+.apollo-lead-text .apollo-label { color: rgba(255,255,255,.7); margin-bottom: 14px; }
+.apollo-lead-text h3 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.04; margin: 0; max-width: 18ch; color: #fff; font-weight: 500; }
+.apollo-lead-text p { font-size: clamp(18px, 2vw, 24px); line-height: 1.22; font-weight: 400; margin: 22px 0 0; max-width: 40em; color: #fff; }
+.apollo-lead a:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 8px; }
+
+.apollo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 32px; padding: 56px 0 24px; }
+.apollo-grid img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-bottom: 16px; }
+.apollo-grid .apollo-label { margin-bottom: 8px; }
+.apollo-grid h3 { margin: 0; font-size: 26px; line-height: 1.12; }
+.apollo-grid p { margin: 10px 0 0; font-size: 17px; line-height: 1.35; color: rgba(0,0,0,.78); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.apollo-by { display: block; margin-top: 12px; font-family: var(--apollo-sans); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: rgba(0,0,0,.6); }
+
+.apollo-more { display: flex; justify-content: center; padding: 32px 0 48px; }
+.apollo-more button { background: var(--apollo-red); color: #fff; border: 0; border-radius: 999px; padding: 14px 36px; font-family: var(--apollo-sans); font-size: 14px; font-weight: 600; letter-spacing: .02em; cursor: pointer; }
+.apollo-more button:hover { background: #8f1c24; }
+
+@media (max-width: 1023px) {
+  .apollo-strip { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x proximity; padding: 20px 0 28px; margin: 0 -16px; padding-inline: 16px; }
+  .apollo-strip li { flex: 0 0 62%; max-width: 240px; scroll-snap-align: start; }
+  .apollo-lead-img { aspect-ratio: 4 / 3; }
+  .apollo-lead-text { padding: 24px 16px 32px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .apollo-lead-text { padding-inline: 32px; }
+  .apollo-grid { grid-template-columns: 1fr; gap: 40px; padding-top: 36px; }
+  .apollo-grid h3 { font-size: 24px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) { .apollo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── section lists (articles, reviews, topics, search) ── */
+.apollo-list { max-width: none; padding-top: 32px; }
+.apollo-list > div { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 32px !important; }
+.apollo-list > div > * { margin: 0 !important; }
+.apollo-card { display: block !important; transform: none !important; }
+.apollo-card > div:first-child { aspect-ratio: 3 / 2 !important; margin-bottom: 16px; background: #e9e6e0; }
+.apollo-card > div:last-child { padding: 0 !important; }
+.apollo-card img { filter: none !important; }
+.apollo-card span.font-mono { font-family: var(--apollo-sans); font-size: 13px !important; font-weight: 500; letter-spacing: .03em !important; color: var(--c-accent) !important; margin-bottom: 8px; display: block; }
+.apollo-card h3 { font-size: 26px !important; line-height: 1.12; font-weight: 500; margin-bottom: 8px; color: var(--c-accent) !important; }
+.apollo-card:hover h3 { color: var(--c-accent) !important; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.apollo-card p { font-size: 17px !important; line-height: 1.35 !important; color: rgba(0,0,0,.78) !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 0 !important; }
+.apollo-card div.font-mono { font-family: var(--apollo-sans); font-size: 12px !important; letter-spacing: .04em !important; padding-top: 12px !important; margin-top: 0 !important; }
+.apollo-card > div:last-child > span.inline-flex { display: none; }
+@media (max-width: 1023px) { .apollo-list > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .apollo-list > div { grid-template-columns: 1fr; gap: 40px !important; } .apollo-card h3 { font-size: 24px !important; } }
+.apollo-card p.font-mono { font-family: var(--apollo-sans); font-size: 12px !important; font-weight: 500; letter-spacing: .04em !important; text-transform: uppercase; color: rgba(0,0,0,.6) !important; -webkit-line-clamp: 2; margin: 0 0 8px !important; }
+
+/* ── phone menu ── */
+.apollo-menu { background: #fff !important; backdrop-filter: none !important; box-shadow: none !important; }
+.apollo-menu a { min-height: 56px !important; border-bottom: 1px solid rgba(0,0,0,.14); background: transparent !important; color: var(--c-accent) !important; }
+.apollo-menu a span { font-family: var(--apollo-sans) !important; font-size: 15px !important; font-weight: 500; letter-spacing: .04em; text-transform: uppercase !important; }
+.apollo-menu a[aria-current="page"] span { border-bottom: 2px solid var(--c-accent); padding-bottom: 2px; }
+.apollo-menu button[aria-label="Open search"] { border-radius: 999px; }
+
+/* ── footer, buttons, misc ── */
+footer { font-family: var(--apollo-sans); }

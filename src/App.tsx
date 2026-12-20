@@ -1251,9 +1251,9 @@ function NavBar({
       </nav>
 
       {/* ── Desktop header ── */}
-      <nav className="hidden lg:flex fixed top-0 left-0 w-full z-50 bg-[var(--c-bg)] border-b border-[var(--c-accent)] text-xs font-display lowercase tracking-widest text-[var(--c-accent)] h-16">
+      <nav className="apollo-nav hidden lg:flex fixed top-0 left-0 w-full z-50 bg-[var(--c-bg)] border-b border-[var(--c-accent)] text-xs font-display lowercase tracking-widest text-[var(--c-accent)] h-16">
         {/* Logo Section */}
-        <div className={`w-64 px-6 flex items-center shrink-0 z-50 ${activeTab === 'gallery' ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'bg-[var(--c-bg)] text-[var(--c-accent)]'} transition-colors duration-200`}>
+        <div className="apollo-logo w-64 px-6 flex items-center shrink-0 z-50 bg-[var(--c-bg)] text-[var(--c-accent)]">
           <a href="/" className="flex items-center font-display text-current" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`} aria-current={activeTab === 'gallery' ? 'page' : undefined}>
             {isDailySite()
               ? <span className="inline-flex items-center gap-3"><DailyMark className="h-8 w-8" /><span className="text-xl tracking-[0.2em] pl-[0.2em] normal-case leading-none">{brandName}</span></span>
@@ -1471,7 +1471,7 @@ function NavBar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.24, ease: EASE }}
-            className="fixed top-16 left-0 w-full h-[calc(100dvh-4rem)] bg-[rgb(var(--c-bg-rgb)_/_0.98)] z-40 flex flex-col lg:hidden overflow-y-auto shadow-[0_28px_80px_-50px_rgb(var(--c-accent-rgb)_/_0.65)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+            className="apollo-menu fixed top-16 left-0 w-full h-[calc(100dvh-4rem)] bg-[rgb(var(--c-bg-rgb)_/_0.98)] z-40 flex flex-col lg:hidden overflow-y-auto shadow-[0_28px_80px_-50px_rgb(var(--c-accent-rgb)_/_0.65)] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
           >
             <motion.div
               initial="hidden"
@@ -3662,7 +3662,7 @@ function EditorialListCard({
   return (
     <motion.button
       type="button"
-      className="w-full bg-transparent p-0 text-left group cursor-pointer grid grid-cols-1 sm:grid-cols-[45%_1fr] items-stretch overflow-hidden"
+      className="apollo-card w-full bg-transparent p-0 text-left group cursor-pointer grid grid-cols-1 sm:grid-cols-[45%_1fr] items-stretch overflow-hidden"
       onClick={onOpen}
       aria-label={ariaLabel}
       whileHover={{ x: 4 }}
@@ -3755,11 +3755,75 @@ function EditorialList({ children, columns = 1 }: { children: React.ReactNode; c
   // opacity:0. animate fires on mount regardless, no observer involved.
   return (
     <div>
-      <div className="max-w-4xl mx-auto pt-8 sm:pt-10">
+      <div className="apollo-list max-w-4xl mx-auto pt-8 sm:pt-10">
         <motion.div variants={staggerContainer} initial="hidden" animate="show" className={listClass}>
           {children}
         </motion.div>
       </div>
+    </div>
+  );
+}
+
+/* Главная в духе Apollo Magazine: полоса из пяти материалов, затем лид на всю ширину
+   с чёрным блоком под снимком, дальше сетка. Только для основного журнала (не Daily). */
+function ApolloFront({ articles, onOpen, t }: { articles: Article[]; onOpen: (article: Article) => void; t: (key: string) => string }) {
+  const list = orderArticles(articles).filter((a) => !a.hideInList);
+  if (!list.length) return null;
+  const lead = list[0];
+  const strip = list.slice(1, 6);
+  const rest = list.slice(6);
+  const href = (a: Article) => `/article/${getSlugForArticle(a)}/`;
+  const go = (a: Article) => (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    onOpen(a);
+  };
+  const title = (a: Article) => a.previewTitle || a.title;
+  const stand = (a: Article) => (a.previewHideExcerpt ? '' : (a.previewExcerpt || a.excerpt || ''));
+  const img = (a: Article, w: number, h: number) => resolveMediaSource(a.previewImageUrl || a.imageUrl || a.imageSeed, w, h);
+  return (
+    <div className="apollo-front">
+      <h2 className="sr-only">{t('homepage.articlesTitle')}</h2>
+      {strip.length > 0 && (
+        <ul className="apollo-strip" aria-label="Featured">
+          {strip.map((a) => (
+            <li key={a.id}>
+              <a href={href(a)} onClick={go(a)}>
+                <span className="apollo-label">{a.category}</span>
+                <img src={img(a, 480, 320)} srcSet={derivedSrcSet(img(a, 480, 320))} sizes="20vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} />
+                <h3>{title(a)}</h3>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <article className="apollo-lead">
+        <a href={href(lead)} onClick={go(lead)}>
+          <div className="apollo-lead-img">
+            <img src={img(lead, 2000, 1200)} srcSet={derivedSrcSet(img(lead, 2000, 1200))} sizes="100vw" alt="" decoding="async" referrerPolicy="no-referrer" style={lead.previewFocus ? { objectPosition: lead.previewFocus } : undefined} />
+          </div>
+          <div className="apollo-lead-text">
+            <span className="apollo-label">{lead.category}</span>
+            <h3>{title(lead)}</h3>
+            {stand(lead) && <p>{stand(lead)}</p>}
+          </div>
+        </a>
+      </article>
+      {rest.length > 0 && (
+        <ul className="apollo-grid">
+          {rest.map((a) => (
+            <li key={a.id}>
+              <a href={href(a)} onClick={go(a)}>
+                <img src={img(a, 900, 600)} srcSet={derivedSrcSet(img(a, 900, 600))} sizes="(min-width: 1024px) 30vw, 100vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} />
+                <span className="apollo-label">{a.category}</span>
+                <h3>{title(a)}</h3>
+                {stand(a) && <p>{stand(a)}</p>}
+                {!a.previewHideAuthor && <span className="apollo-by">{t('articles.by')} {displayArticleAuthor(a)}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -5435,6 +5499,14 @@ export default function App() {
     if (section === 'articles') {
       if (!homepageArticles.length) return null;
       // Daily opens straight on its list: no rule and no 180px gap above it on a phone.
+      if (!daily) {
+        return <section className="homepage-articles" aria-label={t('homepage.articlesTitle')}>
+          <ApolloFront articles={orderArticles(generalArticles(articles)).filter((article) => !article.hideOnHome).slice(0, 12)} onOpen={(article) => handleSelectArticle(article.id, article)} t={t} />
+          {homepageArticlePool > 12 && (
+            <div className="apollo-more"><button type="button" onClick={() => openSection('articles')}>{t('homepage.discoverAll')}</button></div>
+          )}
+        </section>;
+      }
       return <section className={daily ? "homepage-articles pt-2 sm:pt-6" : "homepage-articles mt-12 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-10 sm:mt-16 sm:pt-12"} aria-labelledby="homepage-articles-title">
         <div className="mb-8 flex flex-col gap-2 border-b border-[rgb(var(--c-accent-rgb)_/_0.24)] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
