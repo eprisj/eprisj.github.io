@@ -1797,7 +1797,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
   const collaborators = listed.filter((author) => author.collaborator === true);
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="apollo-about max-w-4xl mx-auto">
       {/*
         One team, one list, one card pattern – Mariia isn't a separate
         "editor-in-chief spread" bolted onto the team below her, she's the
@@ -1806,7 +1806,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
       */}
       {isDailySite() ? <DailyAbout /> : (
       <Reveal>
-        <div className="mb-10 text-center max-w-xl mx-auto">
+        <div className="apollo-about-intro mb-10 text-center max-w-xl mx-auto">
           <div className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-4">Milan, Italy · Founded 5 June 2024</div>
           <p className="font-serif text-lg sm:text-xl text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">EPRIS Journal is an independent Italian publication founded in Milan on 5 June 2024. It is a digital space for contemporary art, architecture and interior design, bringing together long-form essays, interviews, exhibition reviews and close readings of the places, objects and ideas shaping visual culture. Edited in Milan and read internationally, EPRIS follows culture where it is made and where it is lived – with curiosity, clarity and an eye for lasting work.</p>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-8">
@@ -4184,10 +4184,11 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
 
   useLockedPageScroll();
 
-  return <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="fixed inset-0 z-[90] overflow-y-auto bg-[var(--c-bg)]">
+  return <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="apollo-review fixed inset-0 z-[90] overflow-y-auto bg-[var(--c-bg)]">
     {/* Same fixed back/lang bar as ArticleView, so the reviews section stops
         reading as a different site under the same header. */}
-    <div className="fixed top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 md:left-16 md:right-16 z-50 flex items-center justify-between">
+    <div className="apollo-article-bar fixed top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 md:left-16 md:right-16 z-50 flex items-center justify-between">
+      {isApolloLook() && <a href="/" className="apollo-article-mark" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onClose(); }}>{isDailySite() ? 'daily' : 'EPRIS'}</a>}
       <button
         type="button"
         onClick={onClose}
@@ -4224,12 +4225,12 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
         </div>
       )}
     </div>
-    <div className="mx-auto max-w-5xl px-5 pt-20 pb-6 sm:px-10 sm:pt-28 sm:pb-10">
-      {review.imageUrl && <img src={review.imageUrl} alt={review.title} className="mb-10 aspect-[16/8] w-full object-cover" />}
-      <header className="mx-auto mb-12 max-w-3xl border-b border-[var(--c-accent)] pb-10">
-        <p className="font-mono text-[10px] uppercase tracking-[.2em] text-[var(--c-gold)]">{review.category || 'Review'}</p>
-        <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-7xl leading-tight md:leading-[.94]">{review.title}</h1>
-        <p className="mt-5 font-mono text-[11px] uppercase tracking-widest opacity-60">{review.subject}</p>
+    <div className="apollo-review-wrap mx-auto max-w-5xl px-5 pt-20 pb-6 sm:px-10 sm:pt-28 sm:pb-10">
+      {review.imageUrl && <img src={review.imageUrl} alt={review.title} className="apollo-review-hero mb-10 aspect-[16/8] w-full object-cover" />}
+      <header className="apollo-review-head mx-auto mb-12 max-w-3xl border-b border-[var(--c-accent)] pb-10">
+        <p className="apollo-review-kicker font-mono text-[10px] uppercase tracking-[.2em] text-[var(--c-gold)]">{review.category || 'Review'}</p>
+        <h1 className="apollo-review-h1 mt-4 font-display text-3xl sm:text-4xl md:text-7xl leading-tight md:leading-[.94]">{review.title}</h1>
+        <p className="apollo-review-subject mt-5 font-mono text-[11px] uppercase tracking-widest opacity-60">{review.subject}</p>
         <div className="mt-6 flex flex-col gap-2">
           {authorName && <p className="font-mono text-[10px] uppercase tracking-[0.16em] leading-relaxed text-[rgb(var(--c-accent-rgb)_/_0.56)]">{authorName.replace(/\s+&\s+/g, ' and ')}</p>}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
@@ -4246,7 +4247,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
           </div>
         )}
       </header>
-      <div className="mx-auto max-w-3xl">
+      <div className="apollo-review-body mx-auto max-w-3xl">
         <ReviewBody content={review.content} t={t} />
         <ProsCons pros={review.pros} cons={review.cons} t={t} />
         <footer className="mt-10 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-8 sm:mt-16 sm:pt-12">
