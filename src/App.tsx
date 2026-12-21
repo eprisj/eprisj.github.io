@@ -1664,6 +1664,10 @@ const PORTRAIT_FRAMES: Record<string, React.CSSProperties> = {
   'richard-pearson-portrait.webp': { objectPosition: '50% 50%', transform: 'scale(2.27)', transformOrigin: '0% 100%' },
 };
 
+/* New look: these photos are only 150 px (Schwerdtfeger, Downey, Wood), so their cards are hidden on About.
+   A card comes back by itself once a new photo is uploaded in the admin. */
+const SMALL_PORTRAITS = new Set(['mtjsvd65lq54s8.jpg', 'mtu0499hmq3zw9.jpg', 'mucp8h8ltkkkmm.jpg']);
+
 function TeamMemberCard({
   author,
   roleLabel,
@@ -1814,6 +1818,7 @@ function DailyAbout() {
 function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => string; currentLang: string; onOpenManifest: () => void }) {
   const listed = getAuthors()
     .filter((author) => author.active !== false && author.showOnTeam !== false)
+    .filter((author) => !isApolloLook() || !SMALL_PORTRAITS.has(author.photoUrl?.split('/').pop() || ''))
     .sort((a, b) => {
       const aOrder = a.teamOrder ?? LEGACY_TEAM_ORDER.get(a.id) ?? Number.MAX_SAFE_INTEGER;
       const bOrder = b.teamOrder ?? LEGACY_TEAM_ORDER.get(b.id) ?? Number.MAX_SAFE_INTEGER;
