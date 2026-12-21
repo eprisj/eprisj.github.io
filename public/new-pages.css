@@ -54,10 +54,12 @@ html.look-apollo .np-foot-badge img { width: 108px; height: auto; display: block
 html.look-apollo .np-foot-badge:hover img { opacity: 1; }
 html.look-apollo .np-foot-base { display: flex; align-items: baseline; gap: 10px 32px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .2);
   font-size: 12.5px; color: rgba(255, 255, 255, .5); }
-html.look-apollo .np-foot-base p { white-space: nowrap; }
+html.look-apollo .np-foot-base p { white-space: nowrap; color: rgba(255, 255, 255, .62); }
+html.look-apollo .np-foot-base p:last-child { margin-left: auto; }
+html.look-apollo .np-foot li { color: inherit; margin: 0; }
 html.look-apollo .np-foot-base nav { flex: 1; }
 html.look-apollo .np-foot-base ul { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-html.look-apollo .np-foot-base a { color: rgba(255, 255, 255, .5); text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+html.look-apollo .np-foot-base a { color: rgba(255, 255, 255, .62); text-transform: none; letter-spacing: 0; font-size: 12.5px; }
 html.look-apollo .np-foot-base a:hover, html.look-apollo .np-foot-base a[aria-current="page"] { color: #fff; }
 @media (max-width: 1023px) {
   html.look-apollo .np-foot { padding: 56px 32px 28px; }

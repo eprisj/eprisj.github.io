@@ -13,7 +13,7 @@ test('a special issue keeps its files and language switch, and its links stay in
   const out = toNewLook(page, 'wood', 'issue');
   assert.match(out, /<html lang="en" class="look-apollo">/);
   assert.match(out, /<head>\n<base href="\/wood\/">/, 'relative files resolve to the regular folder');
-  assert.match(out, /<link rel="stylesheet" href="\/new-pages.css\?v=1">\n<body data-np="issue">/);
+  assert.match(out, /<link rel="stylesheet" href="\/new-pages.css\?v=\d+">\n<body data-np="issue">/);
   assert.match(out, /href="\/new\/article\/47\/"/);
   assert.match(out, /href="\/new\/wood-ua\/"/);
   assert.match(out, /href="\/new\/privacy\/"/);
@@ -31,7 +31,7 @@ test('a legal page gets the style before </head> and marks itself in the footer'
   const page = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<title>Privacy</title>\n<meta property="og:url" content="https://eprisjournal.com/privacy/">\n</head>\n<body>\n<div class="wrap"><a class="masthead" href="/">EPRIS</a><a href="#contact">c</a></div>\n</body>\n</html>`;
   const out = toNewLook(page, 'privacy', 'legal');
   assert.doesNotMatch(out, /<base/);
-  assert.match(out, /<link rel="stylesheet" href="\/new-pages.css\?v=1">\n<\/head>/);
+  assert.match(out, /<link rel="stylesheet" href="\/new-pages.css\?v=\d+">\n<\/head>/);
   assert.match(out, /content="https:\/\/eprisjournal.com\/new\/privacy\/"/);
   assert.match(out, /class="masthead" href="\/new\/"/);
   assert.match(out, /href="#contact"/);

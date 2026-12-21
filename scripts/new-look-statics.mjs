@@ -56,7 +56,7 @@ export function toNewLook(html, slug, kind) {
   // Relative pictures, PDFs and the flip-book pages of an issue stay where they are (added after the links above).
   if (kind === 'issue') out = out.replace(/<head>/i, `<head>\n<base href="/${slug}/">`);
   // After the page's own styles; minified issue pages have no </head>, so it goes just before <body>.
-  out = out.replace(/(<\/head>\s*)?<body/i, (m) => `<link rel="stylesheet" href="/new-pages.css?v=1">\n${m}`);
+  out = out.replace(/(<\/head>\s*)?<body/i, (m) => `<link rel="stylesheet" href="/new-pages.css?v=2">\n${m}`);
   out = out.replace(/<body([^>]*)>/i, (m, attrs) => `<body${attrs} data-np="${kind}">\n${header(slug)}`);
   out = out.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${footer(slug)}\n</body>`);
   return out;

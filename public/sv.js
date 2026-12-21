@@ -39,13 +39,19 @@
   var SITE = me.getAttribute("data-site") || location.hostname;
   (me.getAttribute("data-hosts") || "").split(",").forEach(function (x) { var kv = x.split("="); if (kv[0].trim() === location.hostname && kv[1]) SITE = kv[1].trim(); });
   var SPA = me.getAttribute("data-spa") === "1";
+  // the new look of the journal lives under /new/…: it is the same page, so it is counted under its regular address
+  var here = function () { return location.pathname.replace(/^\/new(?=\/|$)/, "") || "/"; };
+  // data-cookie-domain="eprisjournal.com": one visitor cookie for every host of that domain (the journal and Daily),
+  // so a reader of both is one visitor with one fingerprint. Only on that domain: local copies keep their own.
+  var CDOM = (me.getAttribute("data-cookie-domain") || "").replace(/^\./, "");
+  if (CDOM && location.hostname !== CDOM && location.hostname.slice(-CDOM.length - 1) !== "." + CDOM) CDOM = "";
   var newPid = function () { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); };
   var pid = newPid();
   var active = 0, since = document.hidden ? 0 : Date.now(), depth = 0, seen = {}, n = 0, lastAct = Date.now();
 
   function send(type, data) {
     if (++n > 200) return; // a runaway page must not flood the server
-    var body = JSON.stringify({ s: SITE, pid: pid, t: type, p: location.pathname, d: data || null });
+    var body = JSON.stringify({ s: SITE, pid: pid, t: type, p: here(), d: data || null });
     // sendBeacon survives the page closing; then fetch; then a plain XMLHttpRequest for old browsers
     try { if (navigator.sendBeacon && navigator.sendBeacon(EP, body)) return; } catch (e) {}
     try {
@@ -64,13 +70,20 @@
     var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
     try { return m ? decodeURIComponent(m[1]) : ""; } catch (e) { return ""; }
   }
+  var tail = "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
   function setCookie(name, value, days) {
-    document.cookie = name + "=" + encodeURIComponent(value) + "; Max-Age=" + Math.round(days * 86400) + "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    // the copy this host kept for itself before the cookie was shared by the whole domain goes, so only one is left
+    if (CDOM) document.cookie = name + "=; Max-Age=0" + tail;
+    document.cookie = name + "=" + encodeURIComponent(value) + "; Max-Age=" + Math.round(days * 86400) + tail + (CDOM ? "; Domain=" + CDOM : "");
   }
-  function delCookie(name) { document.cookie = name + "=; Max-Age=0; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); }
+  function delCookie(name) {
+    document.cookie = name + "=; Max-Age=0" + tail;
+    if (CDOM) document.cookie = name + "=; Max-Age=0" + tail + "; Domain=" + CDOM;
+  }
   var gpc = !!navigator.globalPrivacyControl;
   var choice = getCookie("sv_c"); // "1" on, "0" off, "" never touched the panel: on
   if (choice === "") choice = gpc ? "0" : "1"; // the browser already said no: set nothing
+  else if (CDOM) setCookie("sv_c", choice, 365);
 
   // the view: where from, which language and screen
   var q = {
@@ -103,7 +116,7 @@
     try { a = JSON.parse(getCookie("sv_a")); } catch (e) {}
     if (!a || !/^[a-f0-9]{32}$/.test(a.i || "")) {
       var own = false; try { own = !!ref && new URL(ref).host === location.host; } catch (e) {}
-      a = { i: newId(), n: 0, f: { r: own ? "" : ref.slice(0, 200), u: utm, p: location.pathname.slice(0, 100), c: cmp } };
+      a = { i: newId(), n: 0, f: { r: own ? "" : ref.slice(0, 200), u: utm, p: here().slice(0, 100), c: cmp } };
     }
     var fresh;
     try { fresh = !sessionStorage.getItem("sv_s"); sessionStorage.setItem("sv_s", "1"); } catch (e) { fresh = !a.l || now - a.l > 30 * 60e3; }
@@ -162,7 +175,7 @@
     pid = newPid(); send.pid = pid; pageNo++; n = 0; active = 0; depth = 0; seen = {}; lcp = 0; cls = 0; inp = 0; taps = []; raged = false;
     lastAct = Date.now(); since = document.hidden ? 0 : lastAct;
   }
-  function pageKey() { return location.hostname + location.pathname; }
+  function pageKey() { return location.hostname + here(); }
   function enter() {
     var key = pageKey(), from = lastHref;
     lastHref = location.href;
