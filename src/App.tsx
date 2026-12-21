@@ -3084,7 +3084,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
 
           {isApolloLook() && article.category && <p className="apollo-article-rubric" aria-hidden="true">{article.category}</p>}
           {isApolloLook() && moreList.length > 0 && (
-            <aside className="apollo-article-aside" aria-labelledby="apollo-more-title">
+            <aside className="apollo-article-aside" aria-labelledby="apollo-more-title"><div className="apollo-article-aside-in">
               <h2 id="apollo-more-title">More from EPRIS</h2>
               <ol>
                 {moreList.map((m, i) => (
@@ -3095,7 +3095,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                   </li>
                 ))}
               </ol>
-            </aside>
+            </div></aside>
           )}
 
           <div className="apollo-article-body prose prose-lg prose-stone mx-auto font-serif text-[rgb(var(--c-accent-rgb)_/_0.8)]">
@@ -3839,7 +3839,7 @@ function ApolloCard({ article, slot, onOpen }: { article: Article; slot: ApolloS
       <a href={`/article/${getSlugForArticle(article)}/`} onClick={apolloOpen(article, onOpen)}>
         {article.category && <span className="apollo-label">{article.category}</span>}
         <span className="apollo-m-img" style={{ aspectRatio: slot.ratio }}>
-          <img src={src} srcSet={derivedSrcSet(src)} sizes={slot.size === 'large' ? '(min-width: 1024px) 40vw, 100vw' : '(min-width: 1024px) 24vw, 100vw'} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={article.previewFocus || article.imageFocus ? { objectPosition: article.previewFocus || article.imageFocus } : undefined} />
+          <img src={src} srcSet={derivedSrcSet(src)} sizes={slot.size === 'large' ? '(min-width: 1024px) 40vw, 100vw' : '(min-width: 1024px) 24vw, 100vw'} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={article.previewFocus || article.imageFocus ? { objectPosition: article.previewFocus || article.imageFocus } : undefined} />
         </span>
         <h3>{article.previewTitle || article.title}</h3>
         {slot.size === 'large' && stand && <p className="apollo-stand">{stand}</p>}
@@ -3906,7 +3906,7 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
               <li key={a.id}>
                 <a href={`/article/${getSlugForArticle(a)}/`} onClick={apolloOpen(a, onOpen)}>
                   {a.category && <span className="apollo-label">{a.category}</span>}
-                  <span className="apollo-strip-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} /></span>
+                  <span className="apollo-strip-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} /></span>
                   <h3>{a.previewTitle || a.title}</h3>
                 </a>
               </li>
@@ -3918,7 +3918,7 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
       <article className="apollo-hero">
         <a href={`/article/${getSlugForArticle(lead)}/`} onClick={apolloOpen(lead, onOpen)}>
           <span className="apollo-hero-img">
-            <img src={leadSrc} srcSet={derivedSrcSet(leadSrc) ? `${derivedSrcSet(leadSrc)}, ${leadSrc} 2400w` : undefined} sizes="100vw" alt="" decoding="async" referrerPolicy="no-referrer" style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
+            <img src={leadSrc} srcSet={derivedSrcSet(leadSrc)} sizes="100vw" alt="" loading="eager" {...{ fetchpriority: 'high' }} decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
           </span>
           <span className="apollo-hero-text">
             <h3 className="apollo-display">{lead.previewTitle || lead.title}</h3>
@@ -3939,7 +3939,7 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
               return (
                 <li key={r.id}>
                   <a href={reviewHref(r)} onClick={apolloOpen(r, onOpenReview)}>
-                    <span className="apollo-reviews-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /></span>
+                    <span className="apollo-reviews-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} /></span>
                     <span className="apollo-date">{r.category || r.date || ''}</span>
                     <h3>{r.title}</h3>
                   </a>

@@ -530,3 +530,31 @@ html.look-apollo .apollo-foot-base a:hover { color: #fff !important; }
   html.look-apollo .apollo-foot-base ul a { display: inline-block; padding: 5px 0; }
   html.look-apollo .apollo-foot-base { justify-content: space-between; }
 }
+
+/* round 8: сразу видимый контент, подписи и концовка статьи */
+html.look-apollo .route-motion-enter { animation: none; }
+html.look-apollo .apollo-list > div > * { opacity: 1 !important; transform: none !important; }
+html.look-apollo .apollo-card div.font-mono { border-bottom: 0; }
+html.look-apollo .apollo-hero h3,
+html.look-apollo .apollo-article-hero-title,
+html.look-apollo .apollo-article-h1 { text-wrap: balance; }
+html.look-apollo .apollo-article figcaption,
+html.look-apollo .apollo-review figcaption,
+html.look-apollo .apollo-article-body figure p.font-mono { max-width: none; margin-top: 10px !important; padding-left: 0; padding-right: 0; font-family: var(--ap-sans) !important; font-size: 14px !important; line-height: 1.45 !important; font-weight: 400; letter-spacing: 0 !important; text-transform: none !important; text-align: left; color: var(--ap-grey) !important; }
+html.look-apollo .apollo-article-body figure[style*="width: 7"],
+html.look-apollo .apollo-article-body figure[style*="width: 8"],
+html.look-apollo .apollo-article-body figure[style*="width: 9"] { width: 100% !important; }
+html.look-apollo .apollo-article-body > aside.border-y { margin: 56px 0 0; padding: 20px 0 0; border-top: 1px solid var(--ap-hair); border-bottom: 0; }
+html.look-apollo .apollo-article-body > aside.border-y p { max-width: none; margin: 0 !important; font-family: var(--ap-sans); font-size: 15px !important; line-height: 1.55 !important; color: var(--ap-grey) !important; }
+html.look-apollo .apollo-related button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+html.look-apollo .apollo-related button:hover h3 { opacity: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (min-width: 1024px) {
+  html.look-apollo .apollo-article-aside { position: static; align-self: stretch; }
+  html.look-apollo .apollo-article-aside-in { position: sticky; top: 96px; }
+}
+@media (max-width: 639px) {
+  html.look-apollo .apollo-article-body figure figcaption, html.look-apollo .apollo-article-body figure p.font-mono { padding-left: 0; padding-right: 0; font-size: 13px !important; }
+  html.look-apollo .apollo-hero-img { background: #ebe8e2; }
+}
+html.look-apollo .apollo-article-foot > :first-child, html.look-apollo .apollo-article-foot > :first-child > :first-child { border-top: 0 !important; }
+html.look-apollo .apollo-article-hero::after { background: linear-gradient(to bottom, rgba(18, 16, 14, 0) 35%, rgba(18, 16, 14, .5) 64%, rgba(18, 16, 14, .84) 100%); }
