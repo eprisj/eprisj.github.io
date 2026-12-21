@@ -1107,8 +1107,8 @@ function openGoSearch() {
   window.location.href = GO_NEW_URL;
 }
 
-/* Daily's logo: the EPRIS flower (public/daily-flower.svg; a new name, never reuse one: .svg is cached as immutable) beside the DAILY
-   wordmark. Drawn through a CSS mask so it takes the header's text colour:
+/* The logo: the EPRIS flower (public/daily-flower.svg; a new name, never reuse one: .svg is cached as immutable) beside the
+   wordmark, on Daily and everywhere in the new look. Drawn through a CSS mask so it takes the header's text colour:
    dark on the light bar, light on the dark home cell. */
 function DailyMark({ className = '' }: { className?: string }) {
   return (
@@ -1238,7 +1238,7 @@ function NavBar({
           aria-current={activeTab === 'gallery' ? 'page' : undefined}
           className="absolute left-1/2 -translate-x-1/2 leading-none font-display px-3 py-2 text-[var(--c-accent)]"
         >
-          {isDailySite()
+          {isDailySite() || isApolloLook()
             ? <span className="inline-flex items-center gap-2.5"><DailyMark className="h-7 w-7" /><span className="whitespace-nowrap normal-case text-lg min-[360px]:text-xl tracking-[0.22em] pl-[0.22em]">{brandName}</span></span>
             : <span className="whitespace-nowrap text-lg min-[360px]:text-xl tracking-[0.22em] pl-[0.22em]">{brandName}</span>}
         </a>
@@ -1270,7 +1270,7 @@ function NavBar({
         {/* Logo Section */}
         <div className={`apollo-logo w-64 px-6 flex items-center shrink-0 z-50 ${activeTab === 'gallery' && !isApolloLook() ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'bg-[var(--c-bg)] text-[var(--c-accent)]'} transition-colors duration-200`}>
           <a href="/" className="flex items-center font-display text-current" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`} aria-current={activeTab === 'gallery' ? 'page' : undefined}>
-            {isDailySite()
+            {isDailySite() || isApolloLook()
               ? <span className="inline-flex items-center gap-3"><DailyMark className="h-8 w-8" /><span className="text-xl tracking-[0.2em] pl-[0.2em] normal-case leading-none">{brandName}</span></span>
               : <span className="text-xl tracking-[0.2em] pl-[0.2em] normal-case leading-none">{brandName}</span>}
           </a>
@@ -2987,7 +2987,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
             own translucent blurred background; a full-width fade behind them
             only veiled the cover photo grey, so there is none. */}
         <div className="apollo-article-bar fixed top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 md:left-16 md:right-16 z-50 flex items-center justify-between">
-          {isApolloLook() && <a href="/" className="apollo-article-mark" onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey) return; event.preventDefault(); onClose(); }}>{isDailySite() ? 'daily' : 'EPRIS'}</a>}
+          {isApolloLook() && <a href="/" className="apollo-article-mark" onClick={(event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey) return; event.preventDefault(); onClose(); }}><DailyMark className="apollo-article-flower" />{isDailySite() ? 'daily' : 'EPRIS'}</a>}
           <button
             type="button"
             onClick={onClose}
@@ -4196,7 +4196,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
     {/* Same fixed back/lang bar as ArticleView, so the reviews section stops
         reading as a different site under the same header. */}
     <div className="apollo-article-bar fixed top-4 left-4 right-4 sm:top-8 sm:left-8 sm:right-8 md:left-16 md:right-16 z-50 flex items-center justify-between">
-      {isApolloLook() && <a href="/" className="apollo-article-mark" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onClose(); }}>{isDailySite() ? 'daily' : 'EPRIS'}</a>}
+      {isApolloLook() && <a href="/" className="apollo-article-mark" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onClose(); }}><DailyMark className="apollo-article-flower" />{isDailySite() ? 'daily' : 'EPRIS'}</a>}
       <button
         type="button"
         onClick={onClose}
@@ -5272,7 +5272,7 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
     <footer className="apollo-foot">
       <div className="apollo-foot-inner">
         <div className="apollo-foot-top">
-          <p className="apollo-foot-mark">{daily ? <><DailyMark className="apollo-foot-flower" />{title.toLowerCase()}</> : (title.replace(/\s+journal$/i, '') || title)}</p>
+          <p className="apollo-foot-mark"><DailyMark className={`apollo-foot-flower${daily ? '' : ' is-caps'}`} />{daily ? title.toLowerCase() : (title.replace(/\s+journal$/i, '') || title)}</p>
           <div className="apollo-foot-right">
             <nav aria-label="Footer">
               <ul className="apollo-foot-links">

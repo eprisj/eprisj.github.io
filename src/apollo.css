@@ -156,7 +156,8 @@ html.look-apollo .apollo-card > div:last-child > span.inline-flex { display: non
 html.look-apollo .apollo-article-bar { top: 0 !important; left: 0 !important; right: 0 !important; height: 64px; padding: 0 64px; background: var(--ap-ink); }
 html.look-apollo .apollo-article-bar > button { background: transparent !important; border: 0 !important; backdrop-filter: none !important; padding: 0 !important; color: #fff !important; font-family: var(--ap-sans); font-size: 14px; font-weight: 700; letter-spacing: .04em; }
 html.look-apollo .apollo-article-bar > div button { background: transparent !important; color: #fff !important; border-color: rgba(255, 255, 255, .4) !important; backdrop-filter: none !important; }
-html.look-apollo .apollo-article-mark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--ap-display); font-size: 24px; letter-spacing: .18em; color: #fff; text-decoration: none; line-height: 1; }
+html.look-apollo .apollo-article-mark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--ap-display); font-size: 24px; letter-spacing: .18em; color: #fff; text-decoration: none; line-height: 1; display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; }
+html.look-apollo .apollo-article-flower { width: 1.3em; height: 1.3em; flex: none; }
 html.look-apollo .apollo-article-wrap { max-width: none !important; padding: 64px 0 96px !important; }
 html.look-apollo .apollo-article-grid { margin-top: 0 !important; }
 html.look-apollo .apollo-article-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(28, 26, 22, 0) 40%, rgba(28, 26, 22, .62) 100%); }
@@ -498,6 +499,7 @@ html.look-apollo .apollo-foot ul { list-style: none; margin: 0; padding: 0; }
 html.look-apollo .apollo-foot-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; padding-bottom: 72px; }
 html.look-apollo .apollo-foot-mark { margin: 0; display: flex; align-items: center; gap: .14em; font-family: var(--ap-display); font-size: clamp(44px, 5.2vw, 84px); line-height: .9; letter-spacing: .02em; color: #fff; white-space: nowrap; }
 html.look-apollo .apollo-foot-flower { width: .7em; height: .7em; flex: none; }
+html.look-apollo .apollo-foot-flower.is-caps { width: .84em; height: .84em; margin-right: .06em; transform: translateY(-.055em); }
 html.look-apollo .apollo-foot-right { display: flex; flex-direction: column; align-items: flex-end; gap: 22px; }
 html.look-apollo .apollo-foot-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 30px; }
 html.look-apollo .apollo-foot-links a { font-family: var(--ap-sans); font-size: 16px; font-weight: 600; }
