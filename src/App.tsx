@@ -5263,52 +5263,40 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
   lang: string; title: string; description: string; publicationName: string; rights: string;
   instagramUrl?: string; contactEmail?: string; links: [string, string][]; onNavigate: (tab: string) => void;
 }) {
-  const about = FOOTER_ABOUT[String(lang || 'EN').toUpperCase()] || FOOTER_ABOUT.EN;
   const daily = isDailySite();
   const legal: [string, string][] = [['privacy', 'Privacy'], ['terms', 'Terms'], ['cookies', 'Cookies'], ['copyright', 'Copyright'], ['editorial-policy', 'Editorial policy'], ['accessibility', 'Accessibility'], ['legal-notice', 'Legal notice'], ['passport-terms', 'Passport'], ['support', 'Support']];
-  const lead = daily ? description : about.line;
-  /* Подвал как у Apollo: чёрное поле, слева строка о журнале, три колонки с заголовками,
-     внизу название во всю ширину и тонкая строка с годом и правами. */
+  /* Подвал: слева название, справа одна строка разделов и связь; внизу мелкая строка
+     с правами, юридическими ссылками и переходом к старому виду. Без заголовков колонок. */
+  const nav = (tab: string) => (e: React.MouseEvent) => { e.preventDefault(); onNavigate(tab); window.scrollTo({ top: 0 }); };
   return (
     <footer className="apollo-foot">
       <div className="apollo-foot-inner">
-        <div className="apollo-foot-cols">
-          <div className="apollo-foot-lead">
-            {lead && <p>{lead}</p>}
-            <a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--light">{about.support}</a>
-          </div>
-          <nav aria-label="Footer">
-            <p className="apollo-foot-h">{about.sections}</p>
-            <ul>
-              {links.map(([tab, label]) => (
-                <li key={tab}><a href={`/${tab}`} onClick={(e) => { e.preventDefault(); onNavigate(tab); window.scrollTo({ top: 0 }); }}>{label}</a></li>
-              ))}
-              {daily ? <li><a href="https://eprisjournal.com/new/">Journal</a></li> : <li><a href="https://daily.eprisjournal.com/new/">Daily</a></li>}
-              <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
-              <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
-            </ul>
-          </nav>
-          <nav aria-label="Legal">
-            <p className="apollo-foot-h">Legal</p>
-            <ul>
-              {legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}
-            </ul>
-          </nav>
-          <div className="apollo-foot-side">
-            <p className="apollo-foot-h">Follow</p>
-            <ul>
+        <div className="apollo-foot-top">
+          <p className="apollo-foot-mark">{daily ? <><DailyMark className="apollo-foot-flower" />{title.toLowerCase()}</> : (title.replace(/\s+journal$/i, '') || title)}</p>
+          <div className="apollo-foot-right">
+            <nav aria-label="Footer">
+              <ul className="apollo-foot-links">
+                {links.map(([tab, label]) => <li key={tab}><a href={`/${tab}`} onClick={nav(tab)}>{label}</a></li>)}
+                {daily ? <li><a href="https://eprisjournal.com/new/">Journal</a></li> : <li><a href="https://daily.eprisjournal.com/new/">Daily</a></li>}
+                <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
+                <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
+              </ul>
+            </nav>
+            <ul className="apollo-foot-contact">
               {instagramUrl && <li><a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a></li>}
-              {contactEmail && <li><a href={`mailto:${contactEmail}`} className="apollo-foot-mail">{contactEmail}</a></li>}
+              {contactEmail && <li><a href={`mailto:${contactEmail}`}>{contactEmail}</a></li>}
+              <li><a href={PATREON_URL} target="_blank" rel="noopener noreferrer">Patreon</a></li>
+              <li><a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download EPRIS Journal on the App Store" className="apollo-foot-badge">
+                <img src="/app/app-store-badge-white.svg" alt="Download on the App Store" width={120} height={40} loading="lazy" />
+              </a></li>
             </ul>
-            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download EPRIS Journal on the App Store" className="apollo-foot-badge">
-              <img src="/app/app-store-badge-white.svg" alt="Download on the App Store" width={160} height={53} loading="lazy" />
-            </a>
           </div>
         </div>
-        <p className="apollo-foot-mark" aria-hidden="true">{daily ? <><DailyMark className="apollo-foot-flower" />{title.toLowerCase()}</> : (title.replace(/\s+journal$/i, '') || title)}</p>
         <div className="apollo-foot-base">
-          <p>© 2026 {publicationName} · {rights}</p>
-          <p>{about.place} · Since 2024</p>
+          <p>© 2026 {publicationName}</p>
+          <nav aria-label="Legal">
+            <ul>{legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}</ul>
+          </nav>
           <p><a href="/classic/">Classic look</a></p>
         </div>
       </div>

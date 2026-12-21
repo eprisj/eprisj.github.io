@@ -376,46 +376,8 @@ html.look-apollo .apollo-ip a[class*=" bg-[var(--c-accent)] "]:hover { color: va
 /* ════ round 6: footer, about, issue, quiet blocks without boxes ════ */
 
 /* ── footer: lead line, three headed columns, full-width name, fine base row ── */
-html.look-apollo .apollo-foot { background: var(--ap-ink); color: #fff; padding: 64px 64px 28px; }
-html.look-apollo .apollo-foot-inner { max-width: 1472px; margin: 0 auto; }
-html.look-apollo .apollo-foot a:not(.apollo-btn) { color: #fff; text-decoration: none; }
-html.look-apollo .apollo-foot a:not(.apollo-btn):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-html.look-apollo .apollo-foot ul { list-style: none; margin: 0; padding: 0; }
-html.look-apollo .apollo-foot-cols { display: grid; grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 2fr)); gap: 48px; padding-bottom: 64px; }
-html.look-apollo .apollo-foot-lead p { margin: 0 0 28px; max-width: 30ch; font-family: var(--ap-head); font-size: clamp(22px, 1.9vw, 28px); line-height: 1.3; letter-spacing: -.01em; color: #fff; }
-html.look-apollo .apollo-foot-h { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, .28); font-family: var(--ap-sans); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-html.look-apollo .apollo-foot-cols li { margin-bottom: 11px; }
-html.look-apollo .apollo-foot-cols nav a, html.look-apollo .apollo-foot-side li a { font-family: var(--ap-sans); font-size: 15px; font-weight: 600; letter-spacing: .01em; }
-html.look-apollo .apollo-foot-mail { font-weight: 500 !important; color: rgba(255, 255, 255, .82) !important; overflow-wrap: anywhere; }
-html.look-apollo .apollo-foot-badge { display: inline-block; margin-top: 14px; }
-html.look-apollo .apollo-foot-badge img { width: 140px; height: auto; display: block; }
 html.look-apollo .apollo-btn--light { background: #fff; color: var(--ap-ink); border-color: #fff; }
 html.look-apollo .apollo-btn--light:hover { background: transparent; color: #fff; }
-html.look-apollo .apollo-foot-mark { margin: 0; padding: 8px 0 0; border-top: 1px solid rgba(255, 255, 255, .28); font-family: var(--ap-display); font-size: calc((100vw - 128px) / 3.16); line-height: .9; letter-spacing: .02em; color: #fff; white-space: nowrap; display: flex; align-items: center; gap: .08em; overflow: hidden; }
-html.look-apollo .apollo-foot-mark:has(.apollo-foot-flower) { font-size: calc((100vw - 128px) / 3.95); }
-@media (min-width: 1600px) { html.look-apollo .apollo-foot-mark { font-size: 478px; } html.look-apollo .apollo-foot-mark:has(.apollo-foot-flower) { font-size: 372px; } }
-html.look-apollo .apollo-foot-flower { width: .62em; height: .62em; flex: none; }
-html.look-apollo .apollo-foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .28); font-family: var(--ap-sans); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-html.look-apollo .apollo-foot-base p { margin: 0; }
-html.look-apollo .apollo-foot-base a { color: rgba(255, 255, 255, .6) !important; }
-@media (max-width: 1023px) {
-  html.look-apollo .apollo-foot { padding: 48px 32px 24px; }
-  html.look-apollo .apollo-foot-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 28px; padding-bottom: 48px; }
-  html.look-apollo .apollo-foot-lead { grid-column: 1 / -1; }
-  html.look-apollo .apollo-foot-mark { font-size: calc((100vw - 64px) / 3.16); }
-  html.look-apollo .apollo-foot-mark:has(.apollo-foot-flower) { font-size: calc((100vw - 64px) / 3.95); }
-}
-@media (max-width: 639px) {
-  html.look-apollo .apollo-foot { padding: 40px 16px 20px; }
-  html.look-apollo .apollo-foot-cols { grid-template-columns: 1fr 1fr; gap: 32px 20px; }
-  html.look-apollo .apollo-foot-side { grid-column: 1 / -1; }
-  html.look-apollo .apollo-foot-cols li { margin-bottom: 0; }
-  html.look-apollo .apollo-foot-cols nav a, html.look-apollo .apollo-foot-side li a { display: block; padding: 8px 0; }
-  html.look-apollo .apollo-foot-lead p { font-size: 21px; }
-  html.look-apollo .apollo-foot-mark { font-size: calc((100vw - 32px) / 3.16); }
-  html.look-apollo .apollo-foot-mark:has(.apollo-foot-flower) { font-size: calc((100vw - 32px) / 3.95); }
-  html.look-apollo .apollo-foot-base { flex-direction: column; }
-}
 
 /* ── about: lead paragraph, links without frames, people in a grid ── */
 html.look-apollo .apollo-about-intro { max-width: 1100px !important; }
@@ -526,3 +488,45 @@ html.look-apollo .apollo-ip section > div > h2 { padding-top: 20px; border-top: 
 
 html.look-apollo .apollo-ip section > div > h2 + .apollo-support { border-top: 0 !important; padding-top: 0 !important; }
 html.look-apollo .apollo-support > div > a svg:first-child { fill: var(--ap-ink); }
+
+/* round 7: тихий подвал */
+html.look-apollo .apollo-foot { background: var(--ap-ink); color: #fff; padding: 72px 64px 32px; border-top: 1px solid rgba(255, 255, 255, .14); }
+html.look-apollo .apollo-foot-inner { max-width: 1472px; margin: 0 auto; }
+html.look-apollo .apollo-foot a { color: #fff; text-decoration: none; }
+html.look-apollo .apollo-foot a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+html.look-apollo .apollo-foot ul { list-style: none; margin: 0; padding: 0; }
+html.look-apollo .apollo-foot-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; padding-bottom: 72px; }
+html.look-apollo .apollo-foot-mark { margin: 0; display: flex; align-items: center; gap: .14em; font-family: var(--ap-display); font-size: clamp(44px, 5.2vw, 84px); line-height: .9; letter-spacing: .02em; color: #fff; white-space: nowrap; }
+html.look-apollo .apollo-foot-flower { width: .7em; height: .7em; flex: none; }
+html.look-apollo .apollo-foot-right { display: flex; flex-direction: column; align-items: flex-end; gap: 22px; }
+html.look-apollo .apollo-foot-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 30px; }
+html.look-apollo .apollo-foot-links a { font-family: var(--ap-sans); font-size: 16px; font-weight: 600; }
+html.look-apollo .apollo-foot-contact { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 24px; }
+html.look-apollo .apollo-foot-contact a { font-family: var(--ap-sans); font-size: 14px; color: rgba(255, 255, 255, .66) !important; }
+html.look-apollo .apollo-foot-badge img { width: 108px; height: auto; display: block; opacity: .85; }
+html.look-apollo .apollo-foot-badge:hover { text-decoration: none !important; }
+html.look-apollo .apollo-foot-badge:hover img { opacity: 1; }
+html.look-apollo .apollo-foot-base { display: flex; align-items: baseline; gap: 10px 32px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .2); font-family: var(--ap-sans); font-size: 12.5px; color: rgba(255, 255, 255, .5); }
+html.look-apollo .apollo-foot-base p { margin: 0; white-space: nowrap; }
+html.look-apollo .apollo-foot-base nav { flex: 1; }
+html.look-apollo .apollo-foot-base ul { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+html.look-apollo .apollo-foot-base a { color: rgba(255, 255, 255, .5) !important; }
+html.look-apollo .apollo-foot-base a:hover { color: #fff !important; }
+@media (max-width: 1023px) {
+  html.look-apollo .apollo-foot { padding: 56px 32px 28px; }
+  html.look-apollo .apollo-foot-top { flex-direction: column; gap: 32px; padding-bottom: 48px; }
+  html.look-apollo .apollo-foot-right { align-items: flex-start; }
+  html.look-apollo .apollo-foot-links, html.look-apollo .apollo-foot-contact { justify-content: flex-start; }
+  html.look-apollo .apollo-foot-base { flex-wrap: wrap; }
+  html.look-apollo .apollo-foot-base nav { flex-basis: 100%; order: 3; }
+}
+@media (max-width: 767px) {
+  html.look-apollo .apollo-foot { padding: 44px 16px 24px; }
+  html.look-apollo .apollo-foot-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; width: 100%; }
+  html.look-apollo .apollo-foot-links a { display: block; padding: 9px 0; }
+  html.look-apollo .apollo-foot-contact { gap: 4px 20px; }
+  html.look-apollo .apollo-foot-contact a { display: inline-block; padding: 6px 0; }
+  html.look-apollo .apollo-foot-base ul { gap: 2px 16px; }
+  html.look-apollo .apollo-foot-base ul a { display: inline-block; padding: 5px 0; }
+  html.look-apollo .apollo-foot-base { justify-content: space-between; }
+}
