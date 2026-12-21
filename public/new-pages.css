@@ -1,0 +1,108 @@
+/* The new look (/new/…) on the separate static pages: legal pages and special issues.
+   Added after each page's own styles by scripts/new-look-statics.mjs; every rule is scoped to html.look-apollo.
+   Same faces and ink as src/apollo.css: Cousine for the name and headings, Nunito for text, ink on white, hairlines. */
+html.look-apollo {
+  --ap-ink: #0a090d; --ap-text: #0d0c09; --ap-grey: #6b6966; --ap-hair: rgba(13, 12, 9, .22);
+  --ap-head: 'Cousine', 'PT Mono', monospace; --ap-sans: 'Nunito', 'PT Sans', system-ui, sans-serif;
+  /* legal pages: no dark scheme, no gold */
+  --ink: #0a090d; --bg: #fff; --muted: #2c2a27; --gold: #0a090d; --rule: rgba(13, 12, 9, .22);
+  /* special issues */
+  --soft: #6b6966; --line: rgba(13, 12, 9, .22);
+  color-scheme: light;
+}
+html.look-apollo body { background: #fff; color: var(--ap-text); font-family: var(--ap-sans); margin: 0; overflow-x: clip; }
+html.look-apollo :focus-visible { outline: 2px solid var(--ap-ink); outline-offset: 3px; }
+html.look-apollo .np-flower { display: inline-block; flex: none; background: currentColor;
+  -webkit-mask: url(/daily-flower.svg) center / contain no-repeat; mask: url(/daily-flower.svg) center / contain no-repeat; }
+
+/* ── header ── */
+html.look-apollo .np-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 36px; height: 72px; padding: 0 64px;
+  background: #fff; border-bottom: 1px solid var(--ap-ink); font-family: var(--ap-sans); }
+html.look-apollo .np-logo { display: inline-flex; align-items: center; gap: 12px; color: var(--ap-ink); text-decoration: none;
+  font-family: var(--ap-head); font-size: 24px; letter-spacing: .18em; text-transform: uppercase; line-height: 1; }
+html.look-apollo .np-logo .np-flower { width: 32px; height: 32px; }
+html.look-apollo .np-nav { display: flex; gap: 22px; }
+html.look-apollo .np-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ap-ink); text-decoration: none;
+  font-size: 15px; font-weight: 500; letter-spacing: .01em; text-transform: uppercase; }
+html.look-apollo .np-nav a:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+@media (max-width: 1023px) {
+  html.look-apollo .np-bar { height: 64px; padding: 0 20px; padding-top: env(safe-area-inset-top); }
+  html.look-apollo .np-logo { font-size: 22px; }
+  html.look-apollo .np-logo .np-flower { width: 28px; height: 28px; }
+  html.look-apollo .np-nav { margin-left: auto; gap: 18px; }
+}
+@media (max-width: 640px) { html.look-apollo .np-nav { display: none; } }
+
+/* ── footer (as the black footer of the new look) ── */
+html.look-apollo .np-foot { display: block; max-width: none; margin: 0; background: var(--ap-ink); color: #fff; padding: 72px 64px 32px;
+  font-family: var(--ap-sans); font-size: 14px; border: 0; }
+html.look-apollo .np-foot a { color: #fff; text-decoration: none; text-transform: none !important; letter-spacing: 0; }
+html.look-apollo .np-foot a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+html.look-apollo .np-foot ul { list-style: none; margin: 0; padding: 0; }
+html.look-apollo .np-foot p { margin: 0; max-width: none; }
+html.look-apollo .np-foot-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; padding-bottom: 72px; }
+html.look-apollo .np-foot-mark { display: flex !important; align-items: center; gap: .14em; font-family: var(--ap-head); font-size: clamp(44px, 5.2vw, 84px);
+  line-height: .9; letter-spacing: .02em; color: #fff; white-space: nowrap; }
+html.look-apollo .np-foot-mark .np-flower { width: .84em; height: .84em; margin-right: .06em; transform: translateY(-.055em); }
+html.look-apollo .np-foot-right { display: flex; flex-direction: column; align-items: flex-end; gap: 22px; }
+html.look-apollo .np-foot nav { display: block; margin: 0; }
+html.look-apollo .np-foot-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 30px; }
+html.look-apollo .np-foot-links a { font-size: 16px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+html.look-apollo .np-foot-contact { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 24px; }
+html.look-apollo .np-foot-contact a { font-size: 14px; color: rgba(255, 255, 255, .66); }
+html.look-apollo .np-foot-badge img { width: 108px; height: auto; display: block; opacity: .85; }
+html.look-apollo .np-foot-badge:hover img { opacity: 1; }
+html.look-apollo .np-foot-base { display: flex; align-items: baseline; gap: 10px 32px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .2);
+  font-size: 12.5px; color: rgba(255, 255, 255, .5); }
+html.look-apollo .np-foot-base p { white-space: nowrap; }
+html.look-apollo .np-foot-base nav { flex: 1; }
+html.look-apollo .np-foot-base ul { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+html.look-apollo .np-foot-base a { color: rgba(255, 255, 255, .5); text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+html.look-apollo .np-foot-base a:hover, html.look-apollo .np-foot-base a[aria-current="page"] { color: #fff; }
+@media (max-width: 1023px) {
+  html.look-apollo .np-foot { padding: 56px 32px 28px; }
+  html.look-apollo .np-foot-top { flex-direction: column; gap: 32px; padding-bottom: 48px; }
+  html.look-apollo .np-foot-right { align-items: flex-start; }
+  html.look-apollo .np-foot-links, html.look-apollo .np-foot-contact { justify-content: flex-start; }
+  html.look-apollo .np-foot-base { flex-wrap: wrap; }
+  html.look-apollo .np-foot-base nav { flex-basis: 100%; order: 3; }
+}
+@media (max-width: 640px) { html.look-apollo .np-foot { padding: 44px 20px 24px; } }
+
+/* ── legal pages ── */
+html.look-apollo [data-np="legal"] .masthead,
+html.look-apollo [data-np="legal"] .wrap > footer { display: none; }
+html.look-apollo [data-np="legal"] .wrap { max-width: 760px; padding: clamp(40px, 7vw, 88px) 20px 104px; }
+html.look-apollo [data-np="legal"] h1 { font-family: var(--ap-head); font-weight: 400; font-size: clamp(36px, 5.6vw, 64px); line-height: .98;
+  letter-spacing: .01em; text-transform: uppercase; color: var(--ap-ink); margin: 0 0 18px; }
+html.look-apollo [data-np="legal"] .updated { font-family: var(--ap-sans); font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--ap-grey);
+  padding-bottom: 26px; border-bottom: 1px solid var(--ap-ink); margin: 0 0 30px; }
+html.look-apollo [data-np="legal"] h2 { font-family: var(--ap-head); font-weight: 400; font-size: 24px; line-height: 1.2; color: var(--ap-ink);
+  margin: 48px 0 14px; padding-top: 18px; border-top: 1px solid var(--ap-hair); }
+html.look-apollo [data-np="legal"] h3 { color: var(--ap-ink); }
+html.look-apollo [data-np="legal"] .wrap p, html.look-apollo [data-np="legal"] .wrap li { color: var(--muted); }
+html.look-apollo [data-np="legal"] .lede { font-size: 20px; line-height: 1.5; color: var(--ap-ink); }
+html.look-apollo [data-np="legal"] .wrap a { color: var(--ap-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html.look-apollo [data-np="legal"] .toc { padding: 18px 0; border-top: 1px solid var(--ap-hair); border-bottom: 1px solid var(--ap-hair); }
+html.look-apollo [data-np="legal"] .toc a { text-decoration: none; }
+html.look-apollo [data-np="legal"] hr { border-top-color: var(--ap-hair); }
+
+/* ── special issues ── */
+html.look-apollo [data-np="issue"] > header:not(.np-bar) { padding-top: 22px; padding-bottom: 0; justify-content: flex-end; }
+html.look-apollo [data-np="issue"] > header:not(.np-bar) .logo { display: none; }
+html.look-apollo [data-np="issue"] > header:not(.np-bar) .lang a,
+html.look-apollo [data-np="issue"] > header:not(.np-bar) .lang button { text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: .06em; }
+html.look-apollo [data-np="issue"] > header:not(.np-bar) .lang a[aria-current="page"],
+html.look-apollo [data-np="issue"] > header:not(.np-bar) .lang button[aria-pressed="true"] { color: var(--ap-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+html.look-apollo [data-np="issue"] h1 { letter-spacing: -.01em; color: var(--ap-ink); }
+html.look-apollo [data-np="issue"] .si { color: var(--ap-grey); font-family: var(--ap-sans); font-size: 15px; font-weight: 600; letter-spacing: .02em;
+  text-transform: uppercase; margin-bottom: 14px; }
+html.look-apollo [data-np="issue"] .btn { min-height: 44px; padding: 0 18px; border-radius: 2px; font-size: 13px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+html.look-apollo [data-np="issue"] .btn span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+html.look-apollo [data-np="issue"] .btn b { font-weight: 700 !important; }
+html.look-apollo [data-np="issue"] .in h2 { padding-top: 18px; border-top: 1px solid var(--ap-ink); text-transform: uppercase; letter-spacing: .01em; }
+html.look-apollo [data-np="issue"] .q { background: var(--ap-ink); }
+html.look-apollo [data-np="issue"] .q p { font-family: var(--ap-head); }
+html.look-apollo [data-np="issue"] main + footer { border-top: 1px solid var(--ap-hair); }
+html.look-apollo [data-np="issue"] .nav button { border-radius: 2px; text-transform: uppercase; font-size: 13px; font-weight: 700; letter-spacing: .03em; }
+html.look-apollo [data-np="issue"] dialog .bar { font-family: var(--ap-sans); }

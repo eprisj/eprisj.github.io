@@ -9,6 +9,7 @@ import {
   blocksToHtml, entryMarkdown, blockImages, publishedStamp, newestFirst, isoDay, plainText, sanitizeHtml,
 } from './reader-text.mjs';
 import { writeAiFiles } from './ai-files.mjs';
+import { writeNewLookStatics } from './new-look-statics.mjs';
 // Every page written in this run is remembered: the new look gets the same pages under /new/ (see the end).
 const writtenPages = new Set();
 function writeFileSync(path, ...rest) {
@@ -1301,6 +1302,8 @@ console.log('Generated: /404.html (SPA catch-all)');
       .replace(/(property="og:url" content="https:\/\/(?:daily\.)?eprisjournal\.com)\//, '$1/new/'));
     fresh.add(target);
   }
+  // Legal pages and special issues are separate static files: their /new copies are built from the release itself.
+  for (const target of writeNewLookStatics(distDir)) fresh.add(target);
   for (const root of [join(distDir, 'new'), join(dailyRoot, 'new')]) {
     if (!existsSync(root)) continue;
     for (const file of readdirSync(root, { recursive: true })) {
