@@ -1183,9 +1183,11 @@ function NavBar({
     && (!isDailySite() || DAILY_TABS.includes(tab.id)));
   /* Cross-links between the two editions sit where Museum sits: the journal
      points to Daily, Daily points back to the journal and the museum. */
+  // In the new look the other edition opens in the new look too (/new/ sets it on that origin).
+  const lookPath = isApolloLook() ? 'new/' : '';
   const externalLinks = isDailySite()
-    ? [{ href: 'https://eprisjournal.com/', label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
-    : [{ href: 'https://daily.eprisjournal.com/', label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
+    ? [{ href: `https://eprisjournal.com/${lookPath}`, label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
+    : [{ href: `https://daily.eprisjournal.com/${lookPath}`, label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
 
   const tabHref = (tab: string) => tab === 'gallery' ? '/' : `/${tab}`;
   const handleTabLink = (event: MouseEvent<HTMLAnchorElement>, tab: string) => {
@@ -1317,13 +1319,13 @@ function NavBar({
         <div className="flex">
           <button
             type="button"
-            onClick={() => (isApolloLook() && !isDailySite() ? openGoSearch() : setIsSearchOpen(true))}
+            onClick={() => (isApolloLook() ? openGoSearch() : setIsSearchOpen(true))}
             aria-label="Open search"
             className="apollo-nav-search w-16 flex items-center justify-center hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] transition-colors"
           >
             <Search size={16} />
           </button>
-          {!isDailySite() && isApolloLook() && <div className="apollo-nav-actions">
+          {isApolloLook() && <div className="apollo-nav-actions">
             <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--line">Get the app</a>
             <a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--dark">Support</a>
           </div>}
@@ -1564,7 +1566,7 @@ function NavBar({
                 <span className="font-mono text-xs font-bold tracking-widest">{currentLang}</span>
               </button>
               <div className="p-4 flex justify-center">
-                <button type="button" aria-label="Open search" className="h-12 min-w-12 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] inline-flex items-center justify-center" onClick={() => { setIsMenuOpen(false); if (isApolloLook() && !isDailySite()) openGoSearch(); else setIsSearchOpen(true); }}>
+                <button type="button" aria-label="Open search" className="h-12 min-w-12 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] inline-flex items-center justify-center" onClick={() => { setIsMenuOpen(false); if (isApolloLook()) openGoSearch(); else setIsSearchOpen(true); }}>
                   <Search size={24} />
                 </button>
               </div>
@@ -1724,7 +1726,7 @@ function ContactCard({ lang }: { lang: string }) {
   const t = CONTACT_TEXT[String(lang || 'EN').toUpperCase()] || CONTACT_TEXT.EN;
   const email = 'eprisjournal@outlook.com';
   return (
-    <div className="mt-8 mb-16 mx-auto max-w-xl rounded-2xl border border-[rgb(var(--c-accent-rgb)_/_0.14)] bg-[rgb(var(--c-gold-rgb)_/_0.055)] px-6 py-7 text-center">
+    <div className="apollo-contact mt-8 mb-16 mx-auto max-w-xl rounded-2xl border border-[rgb(var(--c-accent-rgb)_/_0.14)] bg-[rgb(var(--c-gold-rgb)_/_0.055)] px-6 py-7 text-center">
       <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[rgb(var(--c-accent-rgb)_/_0.5)]">{t.kicker}</div>
       <p className="mt-3 font-serif text-lg leading-snug text-[rgb(var(--c-accent-rgb)_/_0.85)]">{t.line}</p>
       <a
@@ -1825,7 +1827,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
               <p className="font-serif text-base text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">A creative practice in Milan: curatorial and exhibition concepts, art for spaces, editorial work.</p>
             </div>
           </div>
-          <div className="mt-8 flex flex-wrap justify-center gap-3 sm:gap-4">
+          <div className="apollo-about-links mt-8 flex flex-wrap justify-center gap-3 sm:gap-4">
             <a href="https://publishing.eprisjournal.com/" className="group inline-flex min-h-12 min-w-[10.5rem] items-center justify-center rounded-full border border-[var(--c-accent)] px-8 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[var(--c-accent)] transition-colors hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--c-accent)]">Publishing</a>
             <a href="https://studio.eprisjournal.com/" className="group inline-flex min-h-12 min-w-[10.5rem] items-center justify-center rounded-full border border-[var(--c-accent)] px-8 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[var(--c-accent)] transition-colors hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--c-accent)]">Studio</a>
           </div>
@@ -1836,7 +1838,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
         <Reveal>
           <div className="mb-16">
             <h3 className="font-display text-3xl md:text-4xl text-[var(--c-accent)] mb-12 text-center">{t('about.team')}</h3>
-            <div className="flex flex-col gap-16 sm:gap-20">
+            <div className="apollo-people flex flex-col gap-16 sm:gap-20">
               {team.map((member) => {
                 const isEditor = member.id === 'author-1784896384236-4fokw';
                 const isTechDirector = member.id === 'author-1784732936927-kw554';
@@ -1889,7 +1891,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
         <Reveal>
           <div className="mb-16">
             <h3 className="font-display text-2xl md:text-3xl text-[var(--c-accent)] mb-12 text-center">{contributorLabel(currentLang)}</h3>
-            <div className="flex flex-col gap-16 sm:gap-20">
+            <div className="apollo-people flex flex-col gap-16 sm:gap-20">
               {collaborators.map((member) => (
                 <TeamMemberCard
                   key={member.id}
@@ -1909,7 +1911,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
       </Reveal>
 
       <Reveal delay={0.15}>
-        <div className="border-t border-[var(--c-accent)] pt-16 mt-24 text-center">
+        <div className="apollo-manifest-link border-t border-[var(--c-accent)] pt-16 mt-24 text-center">
           <button
             type="button"
             onClick={onOpenManifest}
@@ -1930,7 +1932,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
 
       {/* The patron's plaque is the last thing on the page. */}
       <Reveal delay={0.1}>
-        <div className="mt-24 mb-8">
+        <div className="apollo-patron mt-24 mb-8">
           <PatronPlaque lang={currentLang} />
         </div>
       </Reveal>
@@ -2771,7 +2773,7 @@ function contributorLabel(lang: string, coauthor = false): string {
    редакции (coAuthorIds) и институция или герой материала (contributorId). */
 function CreditCard({ person, currentLang }: { person: Author; currentLang: string }) {
   return (
-    <div className="flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">
+    <div className="apollo-credit flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">
       {person.photoUrl ? (
         /* Та же развилка, что и в AuthorBlock: портрет режется в
            круг, логотип остаётся квадратом с полями, иначе круглая
@@ -3424,7 +3426,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                 {leadCards.map((person) => <CreditCard key={person.id} person={person} currentLang={currentLang} />)}
               </div>
             )}
-            <div className="flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">
+            <div className="apollo-credit flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">
               {authorPhoto ? (
                 <img
                   src={authorPhoto}
@@ -3487,7 +3489,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
               </div>
             )}
             {article.tags && (
-              <div className="flex flex-wrap gap-2.5 mt-8">
+              <div className="apollo-tags flex flex-wrap gap-2.5 mt-8">
                 {article.tags.map((tag: string, i: number) => {
                   const tagClass = "px-3.5 py-1.5 rounded-full border-[1.5px] border-[rgb(var(--c-accent-rgb)_/_0.24)] bg-[rgb(var(--c-accent-rgb)_/_0.03)] font-mono text-xs font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.75)] hover:border-[var(--c-accent)] hover:bg-[rgb(var(--c-accent-rgb)_/_0.06)] hover:text-[var(--c-accent)] transition-colors cursor-pointer";
                   /* A tag with a topic page is a real link: search engines follow it to /topic/<slug>/,
@@ -3521,9 +3523,9 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                 (это цельный баннер, не голый div под общим разделителем),
                 поэтому здесь только отступ, без border-t/pt дублем поверх
                 уже готовой карточки. */}
-            {!article.hideSupport && <SupportJournal lang={currentLang} className="mt-10" />}
+            {!article.hideSupport && <SupportJournal lang={currentLang} className="mt-10 apollo-support" />}
 
-            <div className="mt-8 flex justify-center">
+            <div className="apollo-share mt-8 flex justify-center">
               <button
                 type="button"
                 onClick={handleShare}
@@ -5264,46 +5266,50 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
   const about = FOOTER_ABOUT[String(lang || 'EN').toUpperCase()] || FOOTER_ABOUT.EN;
   const daily = isDailySite();
   const legal: [string, string][] = [['privacy', 'Privacy'], ['terms', 'Terms'], ['cookies', 'Cookies'], ['copyright', 'Copyright'], ['editorial-policy', 'Editorial policy'], ['accessibility', 'Accessibility'], ['legal-notice', 'Legal notice'], ['passport-terms', 'Passport'], ['support', 'Support']];
-  /* Подвал как у Apollo: чёрное поле, колонки ссылок капсом, огромное название внизу и строка «с какого года». */
+  const lead = daily ? description : about.line;
+  /* Подвал как у Apollo: чёрное поле, слева строка о журнале, три колонки с заголовками,
+     внизу название во всю ширину и тонкая строка с годом и правами. */
   return (
     <footer className="apollo-foot">
       <div className="apollo-foot-inner">
         <div className="apollo-foot-cols">
+          <div className="apollo-foot-lead">
+            {lead && <p>{lead}</p>}
+            <a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--light">{about.support}</a>
+          </div>
           <nav aria-label="Footer">
+            <p className="apollo-foot-h">{about.sections}</p>
             <ul>
               {links.map(([tab, label]) => (
                 <li key={tab}><a href={`/${tab}`} onClick={(e) => { e.preventDefault(); onNavigate(tab); window.scrollTo({ top: 0 }); }}>{label}</a></li>
               ))}
-              {!daily && <li><a href="https://daily.eprisjournal.com/">Daily</a></li>}
+              {daily ? <li><a href="https://eprisjournal.com/new/">Journal</a></li> : <li><a href="https://daily.eprisjournal.com/new/">Daily</a></li>}
               <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
               <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
             </ul>
           </nav>
           <nav aria-label="Legal">
+            <p className="apollo-foot-h">Legal</p>
             <ul>
               {legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}
-              <li><a href="/classic/">Classic look</a></li>
             </ul>
           </nav>
           <div className="apollo-foot-side">
-            <div className="apollo-foot-social">
-              {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a>}
-              {contactEmail && <a href={`mailto:${contactEmail}`} className="apollo-foot-mail">{contactEmail}</a>}
-            </div>
+            <p className="apollo-foot-h">Follow</p>
+            <ul>
+              {instagramUrl && <li><a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a></li>}
+              {contactEmail && <li><a href={`mailto:${contactEmail}`} className="apollo-foot-mail">{contactEmail}</a></li>}
+            </ul>
             <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download EPRIS Journal on the App Store" className="apollo-foot-badge">
               <img src="/app/app-store-badge-white.svg" alt="Download on the App Store" width={160} height={53} loading="lazy" />
             </a>
-            <a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className="apollo-btn apollo-btn--light">{about.support}</a>
           </div>
         </div>
+        <p className="apollo-foot-mark" aria-hidden="true">{daily ? <><DailyMark className="apollo-foot-flower" />{title.toLowerCase()}</> : (title.replace(/\s+journal$/i, '') || title)}</p>
         <div className="apollo-foot-base">
-          <p className="apollo-foot-mark">{daily ? <><DailyMark className="apollo-foot-flower" />{title.toLowerCase()}</> : (title.replace(/\s+journal$/i, '') || title)}</p>
-          <div className="apollo-foot-info">
-            <p className="apollo-foot-since">Since 2024</p>
-            {description && <p className="apollo-foot-desc">{description}</p>}
-            <p>{about.place}</p>
-            <p>© 2026 {publicationName} · {rights}</p>
-          </div>
+          <p>© 2026 {publicationName} · {rights}</p>
+          <p>{about.place} · Since 2024</p>
+          <p><a href="/classic/">Classic look</a></p>
         </div>
       </div>
     </footer>
@@ -5713,7 +5719,7 @@ export default function App() {
     if (section === 'articles') {
       if (!homepageArticles.length) return null;
       // Daily opens straight on its list: no rule and no 180px gap above it on a phone.
-      if (!daily && isApolloLook()) {
+      if (isApolloLook()) {
         return <section className="homepage-articles" aria-label={t('homepage.articlesTitle')}>
           <ApolloFront
             articles={orderArticles(generalArticles(articles)).filter((article) => !article.hideOnHome).slice(0, 19)}
@@ -5766,7 +5772,7 @@ export default function App() {
        было узнать. Теперь три свежих текста, выход в архив статей и следом
        обзоры – главная читается как оглавление номера, а не как одна лента. */
     if (section === 'reviews') {
-      if (!daily && isApolloLook()) return null;
+      if (isApolloLook()) return null;
       if (!homepageReviews.length) return null;
       return <section className="homepage-reviews mt-12 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-10 sm:mt-16 sm:pt-12" aria-labelledby="homepage-reviews-title">
         <div className="mb-8 flex flex-col gap-2 border-b border-[rgb(var(--c-accent-rgb)_/_0.24)] pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -6056,7 +6062,7 @@ export default function App() {
       <div>
         {activeTab === 'issue' ? (
           <LazyTab>
-            {!daily && isApolloLook() && (
+            {isApolloLook() && (
               <div className="apollo-issue-mast max-w-[1600px] mx-auto px-4 sm:px-8 md:px-16">
                 <ApolloMasthead home={false} title={t('nav.issue')} brandName={brandName} onHome={handleHome} />
               </div>
@@ -6089,7 +6095,7 @@ export default function App() {
           </LazyTab>
         ) : (
           <main className="site-main max-w-[1600px] mx-auto px-4 sm:px-8 md:px-16 pb-8 sm:pb-12 md:pb-24">
-            {!daily && isApolloLook() && !activeSearch && activeTopic === null && (activeTab === 'gallery' || activeTab === 'articles' || activeTab === 'reviews' || activeTab === 'about') && (
+            {isApolloLook() && !activeSearch && activeTopic === null && (activeTab === 'gallery' || activeTab === 'articles' || activeTab === 'reviews' || activeTab === 'about') && (
               <ApolloMasthead
                 home={activeTab === 'gallery'}
                 title={activeTab === 'articles' ? t('nav.articles') : activeTab === 'reviews' ? t('nav.reviews') : activeTab === 'about' ? t('nav.about') : ''}

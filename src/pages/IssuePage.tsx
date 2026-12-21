@@ -356,7 +356,7 @@ export function IssuePage({
           <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 430 }} className="text-2xl md:text-4xl tracking-[-0.03em] text-[var(--c-accent)] border-b border-[rgb(var(--c-accent-rgb)_/_0.14)] pb-4 mb-8">
             {w.support}
           </h2>
-          <SupportJournal lang={lang} />
+          <SupportJournal lang={lang} className="apollo-support" />
         </div>
       </section>
 
@@ -451,7 +451,7 @@ function WinterIssue({ lang = 'EN' }: { lang?: string }) {
   const w = WINTER[lang] || WINTER.EN;
   return (
     <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10 pb-4">
-      <article className="border border-[var(--c-accent)] grid grid-cols-1 sm:grid-cols-[40%_1fr] items-stretch overflow-hidden">
+      <article className="apollo-ip-hero border border-[var(--c-accent)] grid grid-cols-1 sm:grid-cols-[40%_1fr] items-stretch overflow-hidden">
         <a href={WINTER_BASE} className="block bg-[#3d78b4] group" aria-label={w.open}>
           <img src={wPage(1, 'l')} alt="Inside – EPRIS Journal, Winter 2026" width={1240} height={1617} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
         </a>
@@ -462,11 +462,11 @@ function WinterIssue({ lang = 'EN' }: { lang?: string }) {
           <div className={`mt-auto border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-3 mb-5 ${kick}`}>{w.meta}</div>
           <div className="flex flex-wrap gap-2.5">
             <a href={WINTER_BASE} className={pillLoud}><BookOpen size={13} aria-hidden="true" /> {w.open}</a>
-            <a href={WINTER_PDF} download className={pillQuiet}><Download size={13} aria-hidden="true" /> {w.pdf}</a>
+            <a href={WINTER_PDF} download className={`${pillQuiet} apollo-quiet`}><Download size={13} aria-hidden="true" /> {w.pdf}</a>
           </div>
         </div>
       </article>
-      <section className="mt-12 sm:mt-16">
+      <section className="apollo-ip-sections mt-12 sm:mt-16">
         <p className={`${kick} mb-5`}>{w.inside}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
           {WINTER_SECTIONS.map((sec) => (
@@ -488,7 +488,7 @@ function PastEdition({ manifest, base, lang = 'EN', onRead }: { manifest: Editio
   const w = WINTER[lang] || WINTER.EN;
   const e = editionWords(lang);
   return (
-    <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-10 sm:pt-14">
+    <div className="apollo-ip-past max-w-4xl mx-auto px-5 sm:px-0 pt-10 sm:pt-14">
       <p className={`${kick} mb-4`}>{w.earlier}</p>
       <div className="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr] gap-4 sm:gap-6 items-center border-t border-b border-[rgb(var(--c-accent-rgb)_/_0.14)] py-4">
         <button type="button" onClick={() => onRead(1)} aria-label={e.read} className="block">
@@ -498,8 +498,8 @@ function PastEdition({ manifest, base, lang = 'EN', onRead }: { manifest: Editio
           <p className={`${kick} mb-1`}>{manifest.season} · {manifest.edition}</p>
           <p className="font-crimson text-xl sm:text-2xl leading-tight text-[var(--c-accent)] mb-3">{manifest.title}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => onRead(1)} className={pillQuiet}><BookOpen size={12} aria-hidden="true" /> {e.read}</button>
-            <a href={`${base}${manifest.pdf}`} download className={pillQuiet}><Download size={12} aria-hidden="true" /> PDF</a>
+            <button type="button" onClick={() => onRead(1)} className={`${pillQuiet} apollo-quiet`}><BookOpen size={12} aria-hidden="true" /> {e.read}</button>
+            <a href={`${base}${manifest.pdf}`} download className={`${pillQuiet} apollo-quiet`}><Download size={12} aria-hidden="true" /> PDF</a>
           </div>
         </div>
       </div>
