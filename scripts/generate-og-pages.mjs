@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'fs';
+import { readFileSync, mkdirSync, writeFileSync as writeFile, rmSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -9,6 +9,13 @@ import {
   blocksToHtml, entryMarkdown, blockImages, publishedStamp, newestFirst, isoDay, plainText, sanitizeHtml,
 } from './reader-text.mjs';
 import { writeAiFiles } from './ai-files.mjs';
+// Every page written in this run is remembered: the new look gets the same pages under /new/ (see the end).
+const writtenPages = new Set();
+function writeFileSync(path, ...rest) {
+  if (path.endsWith('/index.html')) writtenPages.add(path);
+  writeFile(path, ...rest);
+}
+
 // EPRIS_DIST_DIR lets the hourly content refresh on the VPS regenerate pages
 // straight into the live release. Live content wins over the git snapshot, so
 // articles published or scheduled in the admin reach the sitemap without a code deploy.
@@ -1276,3 +1283,30 @@ writeAiFiles({
 const notFoundHtml = template.replace('<!--TITLE-->', routeHead('', 'EPRIS Journal'));
 writeFileSync(join(distDir, '404.html'), notFoundHtml);
 console.log('Generated: /404.html (SPA catch-all)');
+
+/* The new look has its own addresses, /new/… on both sites. They need real pages with their own title and picture:
+   that is what Telegram and other apps show under a link. Only pages written in this run are repeated, so a withdrawn
+   piece leaves no copy behind. rel=canonical keeps pointing to the regular address. */
+{
+  const dailyRoot = join(distDir, 'daily');
+  const fresh = new Set();
+  for (const page of writtenPages) {
+    const daily = page.startsWith(`${dailyRoot}/`);
+    const base = daily ? dailyRoot : distDir;
+    const rel = page.slice(base.length + 1);
+    if (/^(?:draft-cards|f|form)\//.test(rel)) continue;
+    const target = join(base, 'new', rel);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFile(target, readFileSync(page, 'utf-8')
+      .replace(/(property="og:url" content="https:\/\/(?:daily\.)?eprisjournal\.com)\//, '$1/new/'));
+    fresh.add(target);
+  }
+  for (const root of [join(distDir, 'new'), join(dailyRoot, 'new')]) {
+    if (!existsSync(root)) continue;
+    for (const file of readdirSync(root, { recursive: true })) {
+      const path = join(root, String(file));
+      if (path.endsWith('/index.html') && !fresh.has(path)) rmSync(dirname(path), { recursive: true, force: true });
+    }
+  }
+  console.log(`Generated: /new/ – ${fresh.size} pages for the new look`);
+}

@@ -1,4 +1,5 @@
 import { motion, AnimatePresence, LayoutGroup, MotionConfig } from 'framer-motion';
+import { isNewLook, lookPath, sitePath } from './lib/look';
 import { ReactNode, useState, useEffect, useCallback, useMemo, FormEvent, MouseEvent, PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent, CSSProperties, useRef, Suspense, lazy, Component } from 'react';
 // Heavy, rarely-visited tabs are code-split out of the critical bundle –
 // e.g. DesignPage alone carries a 244-item catalogue that has no business
@@ -1094,12 +1095,9 @@ function SearchField({
   );
 }
 
-/* Новый вид в духе Apollo Magazine – пробный, только у того, кто зашёл через eprisjournal.com/new
-   (флаг в localStorage, класс look-apollo на <html> ставит main.tsx до первого кадра; /classic снимает).
-   Без класса сайт выглядит как прежде: стили apollo.css привязаны к html.look-apollo. */
-function isApolloLook() {
-  return typeof document !== 'undefined' && document.documentElement.classList.contains('look-apollo');
-}
+/* Новый вид в духе Apollo Magazine живёт по своим адресам /new/… (src/lib/look.ts); без /new сайт прежний:
+   стили apollo.css привязаны к html.look-apollo, класс ставит скрипт в index.html до первого кадра. */
+const isApolloLook = isNewLook;
 
 /* В новом виде поиск – это EPRIS go в том же оформлении (?look=new включает его там). */
 const GO_NEW_URL = 'https://go.eprisjournal.com/?look=new';
@@ -1184,10 +1182,10 @@ function NavBar({
   /* Cross-links between the two editions sit where Museum sits: the journal
      points to Daily, Daily points back to the journal and the museum. */
   // In the new look the other edition opens in the new look too (/new/ sets it on that origin).
-  const lookPath = isApolloLook() ? 'new/' : '';
+  const editionPath = isApolloLook() ? 'new/' : '';
   const externalLinks = isDailySite()
-    ? [{ href: `https://eprisjournal.com/${lookPath}`, label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
-    : [{ href: `https://daily.eprisjournal.com/${lookPath}`, label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
+    ? [{ href: `https://eprisjournal.com/${editionPath}`, label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
+    : [{ href: `https://daily.eprisjournal.com/${editionPath}`, label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
 
   const tabHref = (tab: string) => tab === 'gallery' ? '/' : `/${tab}`;
   const handleTabLink = (event: MouseEvent<HTMLAnchorElement>, tab: string) => {
@@ -5426,12 +5424,12 @@ function SiteFooter({ lang, title, description, publicationName, rights, instagr
 }
 
 export default function App() {
-  if (/^\/(?:museum|vitrine|futuroshock)(?:\/|$)/.test(window.location.pathname)) {
+  if (/^\/(?:museum|vitrine|futuroshock)(?:\/|$)/.test(sitePath())) {
     window.location.replace('https://museum.eprisjournal.com/');
     return null;
   }
-  if (/^\/(?:collaboation|collaboration|collab)\/?$/.test(window.location.pathname)) {
-    if (!/^\/collaboration\/?$/.test(window.location.pathname)) {
+  if (/^\/(?:collaboation|collaboration|collab)\/?$/.test(sitePath())) {
+    if (!/^\/collaboration\/?$/.test(sitePath())) {
       window.history.replaceState(null, '', '/collaboration');
     }
     return <Suspense fallback={<div className="min-h-screen bg-[#f5f0ea]" />}><CollaborationPage /></Suspense>;
@@ -5439,37 +5437,37 @@ export default function App() {
   /* Showcase, Bureau, Stage and Design were taken off the site on 09.12.2026: their
      old addresses go to the front page (nginx answers 301 first; this covers
      a SPA fallback or a cached shell). */
-  if (/^\/(?:bureau|showcase|works|set|design|stage)(?:\/.*)?$/i.test(window.location.pathname)) {
-    window.location.replace('/');
+  if (/^\/(?:bureau|showcase|works|set|design|stage)(?:\/.*)?$/i.test(sitePath())) {
+    window.location.replace(lookPath('/'));
     return null;
   }
   /* Кодекс – и оглавление, и отдельная статья по своему адресу. Глубокие
      адреса отдаёт SPA-заглушка 404.html, поэтому ссылка на статью работает
      напрямую, как и в бюро. */
-  if (/^\/codex(?:\/[^/]+)?\/?$/.test(window.location.pathname)) {
+  if (/^\/codex(?:\/[^/]+)?\/?$/.test(sitePath())) {
     return <Suspense fallback={<div className="min-h-screen bg-[#f5f0eb]" />}><CodexPage /></Suspense>;
   }
   /* Курс по экспертизе. Оглавление и отдельный модуль по своему адресу, как
      у мануала: глубокие адреса отдаёт SPA-заглушка 404.html. */
-  if (/^\/expertise(?:\/[^/]+)?\/?$/.test(window.location.pathname)) {
+  if (/^\/expertise(?:\/[^/]+)?\/?$/.test(sitePath())) {
     return <Suspense fallback={<div className="min-h-screen bg-[#ffffff]" />}><ExpertisePage /></Suspense>;
   }
   /* Страница готовящейся книги соредактора. Первый адрес был длинным
      (/sunsetofthemidnightsun) и уже разошёлся, поэтому он ведёт сюда же. */
-  if (/^\/(?:book|sunsetofthemidnightsun)\/?$/i.test(window.location.pathname)) {
-    if (!/^\/book\/?$/.test(window.location.pathname)) {
+  if (/^\/(?:book|sunsetofthemidnightsun)\/?$/i.test(sitePath())) {
+    if (!/^\/book\/?$/.test(sitePath())) {
       window.history.replaceState(null, '', '/book');
     }
     return <Suspense fallback={<div className="min-h-screen bg-[#f5f0ea]" />}><SunsetPage /></Suspense>;
   }
-  const initialRoute = parsePath(window.location.pathname, window.location.search);
+  const initialRoute = parsePath(sitePath(), window.location.search);
   const [activeTab, setActiveTab] = useState(initialRoute.tab || 'gallery');
   const [selectedArticleId, setSelectedArticleId] = useState<number | null>(initialRoute.articleId ?? null);
   const [previewArticleId, setPreviewArticleId] = useState<number | null>(null);
   /* Opened by a direct link /article/…: until the reader closes it, there is nothing to slide in from.
      A draft link also waits (1.5 s at most) for its cover, so it appears whole instead of a list,
      a message and an empty frame one after another. */
-  const [articleLanding, setArticleLanding] = useState(() => /^\/article\/[^/]+\/?$/.test(window.location.pathname));
+  const [articleLanding, setArticleLanding] = useState(() => /^\/article\/[^/]+\/?$/.test(sitePath()));
   const [landingHeroReady, setLandingHeroReady] = useState(false);
   const [selectedReviewId, setSelectedReviewId] = useState<number | null>(initialRoute.reviewId ?? null);
   const [passportCode, setPassportCode] = useState<string | undefined>(initialRoute.passportCode);
@@ -5644,7 +5642,7 @@ export default function App() {
   // synchronous initial parse only had the stale bundled SLUG_MAP to check against.
   useEffect(() => {
     if (selectedArticleId !== null) return;
-    const m = window.location.pathname.match(/^\/article\/([^/]+)\/?$/);
+    const m = sitePath().match(/^\/article\/([^/]+)\/?$/);
     if (!m) return;
     const slug = decodeURIComponent(m[1]);
     if (/^\d+$/.test(slug)) return; // numeric ids already resolved by parsePath
@@ -5658,7 +5656,7 @@ export default function App() {
   // fresh load would flash "not found" before the retry effect above can run.
   const articleSlugNotFound = contentLoadAttempted
     && selectedArticleId === null
-    && /^\/article\/([^/]+)\/?$/.test(window.location.pathname);
+    && /^\/article\/([^/]+)\/?$/.test(sitePath());
   /* Адрес указывает на конкретную статью, а её нет среди загруженных.
      Раньше этот случай ничего не рисовал: ArticleView не появлялся, и читатель
      оставался на списке статей – той самой вкладке, которую включил разбор
@@ -5981,8 +5979,8 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setArticleLanding(false);
-      const parsed = parsePath(window.location.pathname, window.location.search);
-      if (/^\/(?:library|materie)\/?$/.test(window.location.pathname)) {
+      const parsed = parsePath(sitePath(), window.location.search);
+      if (/^\/(?:library|materie)\/?$/.test(sitePath())) {
         window.history.replaceState(null, '', '/articles');
       }
       setActiveSearch(parsed.searchQuery || '');
@@ -6003,11 +6001,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (/^\/(?:library|materie)\/?$/.test(window.location.pathname)) {
+    if (/^\/(?:library|materie)\/?$/.test(sitePath())) {
       window.history.replaceState(null, '', '/articles');
     }
     if (initialRoute.articleId !== undefined) {
-      const slug = window.location.pathname.match(/\/article\/(\d+)$/);
+      const slug = sitePath().match(/\/article\/(\d+)$/);
       if (slug) {
         const a = defaultContent.articles.find(a => a.id === initialRoute.articleId);
         if (a) {
@@ -6018,7 +6016,7 @@ export default function App() {
     // Same upgrade for the numeric review URLs that are already out there.
     // The static landing pages are directories, so the server hands the reader
     // /review/1/ with a trailing slash – match it or the address bar keeps the id.
-    if (initialRoute.reviewId !== undefined && /\/review\/\d+\/?$/.test(window.location.pathname)) {
+    if (initialRoute.reviewId !== undefined && /\/review\/\d+\/?$/.test(sitePath())) {
       const r = defaultContent.reviews.find((review) => review.id === initialRoute.reviewId);
       if (r) window.history.replaceState(null, '', `/review/${getSlugForReview(r)}`);
     }
@@ -6056,14 +6054,14 @@ export default function App() {
   const articleInOtherEdition = (articleIdNotFound || articleSlugNotFound)
     ? findArticleInOtherEdition((a) => {
       if (selectedArticleId !== null) return Number(a.id) === Number(selectedArticleId);
-      const m = window.location.pathname.match(/^\/article\/([^/]+)\/?$/);
+      const m = sitePath().match(/^\/article\/([^/]+)\/?$/);
       return Boolean(m) && (entrySlug(a) === decodeURIComponent(m![1]) || generateSlug(a.title) === decodeURIComponent(m![1]));
     })
     : null;
   useEffect(() => {
     if (!articleInOtherEdition) return;
     const target = EDITION_ORIGIN[articleEdition(articleInOtherEdition)];
-    window.location.replace(`${target}/article/${entrySlug(articleInOtherEdition) || articleInOtherEdition.id}${window.location.search}`);
+    window.location.replace(`${target}${lookPath(`/article/${entrySlug(articleInOtherEdition) || articleInOtherEdition.id}`)}${window.location.search}`);
   }, [articleInOtherEdition]);
 
   const routeKey = activeSearch ? `search-${activeSearch}` : activeTopic !== null ? `topic-${activeTopic}` : activeTab;

@@ -4,6 +4,7 @@ import App from './App';
 import './index.css';
 import './apollo.css';
 import { startImageReveal } from './lib/imageReveal';
+import { keepLookOnLinks } from './lib/look';
 // Last-resort safety net: App.tsx has its own boundary around each lazy tab
 // for the specific "stale JS chunk after a redeploy" case, but ANY other
 // uncaught render error anywhere in the tree (a malformed content entry, a
@@ -97,6 +98,7 @@ document.addEventListener('error', (event) => {
 }, true);
 
 startImageReveal();
+keepLookOnLinks();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

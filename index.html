@@ -52,8 +52,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbit&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Cousine:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Zeyada&display=swap" rel="stylesheet">
 
-    <!-- Пробный вид в духе Apollo: eprisjournal.com/new включает его этому посетителю, /classic возвращает прежний. -->
-    <script>/* Новый вид только для вкладки, открытой через /new: хранится в sessionStorage и держится, пока переходы идут внутри сайта. Набранный адрес или ссылка извне всегда открывают обычный сайт. */(function(){try{var p=location.pathname,k='epris-look',s=sessionStorage,r=function(){history.replaceState(null,'','/'+location.search+location.hash)};localStorage.removeItem(k);if(/^\/new\/?$/.test(p)){s.setItem(k,'apollo');r()}else if(/^\/classic\/?$/.test(p)){s.removeItem(k);r()}else{var n=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{},inside=false;try{inside=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch(e){}if(n.type==='navigate'&&!inside)s.removeItem(k)}if(s.getItem(k)==='apollo')document.documentElement.classList.add('look-apollo')}catch(e){}})();</script>
+    <!-- Новый вид живёт по своим адресам: /new/, /new/about, /new/article/… Без /new всегда обычный сайт. -->
+    <script>/* Вид решает только адрес, ничего не запоминается: пересланная ссылка открывает то же, что видел отправитель. Пока открыт /new, приложение пишет в историю свои адреса с /new впереди (src/lib/look.ts). */(function(){try{sessionStorage.removeItem('epris-look');localStorage.removeItem('epris-look')}catch(e){}if(!/^\/new(\/|$)/.test(location.pathname))return;document.documentElement.classList.add('look-apollo');['pushState','replaceState'].forEach(function(m){var f=history[m];history[m]=function(s,t,u){if(typeof u==='string'&&/^\/(?!\/|new(?:[\/?#]|$))/.test(u))u='/new'+u;return u===undefined?f.call(history,s,t):f.call(history,s,t,u)}})})();</script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-F3F5GCXFBF"></script>
     <script>
@@ -108,9 +108,11 @@
         /* Вовлечённость: сколько страница была ВИДНА и как глубоко её
            прокрутили. Статьи читаются в оверлее со своей прокруткой, поэтому
            глубина берётся из любого прокручиваемого элемента, а не только окна. */
+        /* Новый вид (/new/…) – та же страница: в отчёте просмотры одной статьи не делятся на два адреса. */
+        var pagePath = function () { return location.pathname.replace(/^\/new(?=\/|$)/, "") || "/"; };
         var cur = null;
         var start = function () {
-          cur = { path: location.pathname, host: location.hostname, ms: 0,
+          cur = { path: pagePath(), host: location.hostname, ms: 0,
                   since: document.visibilityState === "visible" ? Date.now() : 0, depth: 0 };
         };
         var flush = function () {
@@ -139,13 +141,13 @@
            а не исходный referrer, который у SPA не меняется. */
         var prevUrl = document.referrer || "";
         var send = function () {
-          var key = location.hostname + location.pathname;
+          var key = location.hostname + pagePath();
           if (key === lastSent) return;
           flush();
           lastSent = key;
           start();
           setTimeout(function () { measure(document); }, 1500);
-          var path = location.pathname, host = location.hostname, ref = prevUrl;
+          var path = pagePath(), host = location.hostname, ref = prevUrl;
           prevUrl = location.href;
           var preview = isPreview();
           /* Заголовок страницы и ширина экрана нужны отчёту: путь вроде

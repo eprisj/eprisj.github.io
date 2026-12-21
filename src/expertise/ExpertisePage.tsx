@@ -1,3 +1,4 @@
+import { sitePath } from '../lib/look';
 import { useEffect, useState } from 'react';
 import { MODULES, AUTHOR, COURSE_TITLE, byModuleSlug, type Figure, type Module, type SourceRow, type Table, type Task } from './course';
 import '../codex/codex.css';
@@ -20,7 +21,7 @@ import './expertise.css';
  */
 
 function slugFromPath(): string | null {
-  const m = window.location.pathname.match(/^\/expertise\/([^/]+)\/?$/);
+  const m = sitePath().match(/^\/expertise\/([^/]+)\/?$/);
   return m ? decodeURIComponent(m[1]) : null;
 }
 
@@ -236,7 +237,7 @@ export function ExpertisePage() {
 
   const go = (slug: string | null) => {
     const path = slug ? `/expertise/${slug}` : '/expertise';
-    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+    if (sitePath() !== path) window.history.pushState(null, '', path);
     setSingle(slug);
     window.scrollTo(0, 0);
   };
@@ -256,7 +257,7 @@ export function ExpertisePage() {
       robots.setAttribute('content', 'noindex, nofollow, noarchive');
       let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
       if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
-      canonical.href = `https://eprisjournal.com${window.location.pathname}`;
+      canonical.href = `https://eprisjournal.com${sitePath()}`;
     }
     document.title = mod
       ? `${mod.title} · ${COURSE_TITLE} · EPRIS`

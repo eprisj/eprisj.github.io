@@ -1,3 +1,4 @@
+import { sitePath } from '../lib/look';
 import { useEffect, useRef, useState } from 'react';
 import { CHAPTERS, bySlug, type Bars, type Chapter, type Concept, type Diagram, type Figure, type SourceRow, type Table } from './chapters';
 import { PROMPTS, PROMPT_GROUPS, byGroup, type Prompt } from './prompts';
@@ -32,7 +33,7 @@ export const SERIES = 'Машина';
  */
 
 function slugFromPath(): string | null {
-  const m = window.location.pathname.match(/^\/codex\/([^/]+)\/?$/);
+  const m = sitePath().match(/^\/codex\/([^/]+)\/?$/);
   return m ? decodeURIComponent(m[1]) : null;
 }
 
@@ -450,7 +451,7 @@ export function CodexPage() {
 
   const go = (slug: string | null) => {
     const path = slug ? `/codex/${slug}` : '/codex';
-    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+    if (sitePath() !== path) window.history.pushState(null, '', path);
     setSingle(slug);
     window.scrollTo(0, 0);
   };
@@ -468,7 +469,7 @@ export function CodexPage() {
       robots.setAttribute('content', 'noindex, nofollow, noarchive');
       let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
       if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
-      canonical.href = `https://eprisjournal.com${window.location.pathname}`;
+      canonical.href = `https://eprisjournal.com${sitePath()}`;
     }
     document.title = isLibrary
       ? `Библиотека запросов · ${CODEX_TITLE} · EPRIS`
