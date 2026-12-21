@@ -3816,7 +3816,7 @@ const APOLLO_MOSAIC_B: ApolloSlot[] = [{ size: 'medium', ratio: '2 / 3' }, { siz
 const APOLLO_ISSUE = {
   base: 'https://eprisjournal.com/winter/',
   pdf: 'https://eprisjournal.com/winter/epris-winter-2026-inside.pdf',
-  cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp',
+  cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp?v=6',
   season: 'Winter 2026 · Issue No. 02',
   title: 'Inside',
   contents: ['Conversations', 'Painting, Sculpture, Matter', 'Looking Back, Looking Twice', 'Architecture and the City', 'Design and the Table'],
