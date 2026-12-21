@@ -1650,6 +1650,20 @@ function authorLinkLabel(url: string, fallback: string): string {
   }
 }
 
+/* New look: the round frame moves closer where the person is small or stands at the edge of the photo.
+   Keyed by file name, so a new photo from the admin simply gets the default framing. */
+const PORTRAIT_FRAMES: Record<string, React.CSSProperties> = {
+  'mryymjle0m8gzo.webp': { objectPosition: '92% 50%' },
+  'mt5yuvvra38x2n.jpg': { objectPosition: '75% 50%', transform: 'scale(1.6)', transformOrigin: '50% 18%' },
+  'mt8oisq6xlwmv4.jpg': { objectPosition: '50% 22%', transform: 'scale(1.5)', transformOrigin: '1% 50%' },
+  'mu8ssvil8j0lq5.jpg': { objectPosition: '50% 70%', transform: 'scale(1.67)', transformOrigin: '0% 50%' },
+  'mu2eq1ka8wjapn.jpg': { objectPosition: '50% 60%', transform: 'scale(1.64)', transformOrigin: '53% 50%' },
+  'yaroslav-seleznev-05.webp': { objectPosition: '50% 2%', transform: 'scale(1.39)', transformOrigin: '52% 50%' },
+  'mv22n3s04rjsc4-hq.jpg': { objectPosition: '50% 10%', transform: 'scale(1.2)', transformOrigin: '62% 50%' },
+  'mwkujjivg5ruvj.webp': { objectPosition: '50% 50%', transform: 'scale(1.46)', transformOrigin: '50% 44%' },
+  'richard-pearson-portrait.webp': { objectPosition: '50% 50%', transform: 'scale(2.27)', transformOrigin: '0% 100%' },
+};
+
 function TeamMemberCard({
   author,
   roleLabel,
@@ -1670,8 +1684,8 @@ function TeamMemberCard({
   return (
     <div className="apollo-member flex flex-col sm:flex-row items-center sm:items-start gap-8 sm:gap-12 max-w-2xl mx-auto">
       {author.photoUrl && (
-        <div className={`apollo-member-photo w-32 h-32 sm:w-40 sm:h-40 overflow-hidden shrink-0 border border-[rgb(var(--c-accent-rgb)_/_0.24)] ${isLogo ? 'rounded-2xl bg-white p-4' : 'rounded-full'}`}>
-          <img src={author.photoUrl} alt={author.name} className={`w-full h-full ${isLogo ? 'object-contain' : 'object-cover'}`} />
+        <div className={`apollo-member-photo${isLogo ? ' is-logo' : ''} w-32 h-32 sm:w-40 sm:h-40 overflow-hidden shrink-0 border border-[rgb(var(--c-accent-rgb)_/_0.24)] ${isLogo ? 'rounded-2xl bg-white p-4' : 'rounded-full'}`}>
+          <img src={author.photoUrl} alt={author.name} style={isApolloLook() ? PORTRAIT_FRAMES[author.photoUrl.split('/').pop() || ''] : undefined} className={`w-full h-full ${isLogo ? 'object-contain' : 'object-cover'}`} />
         </div>
       )}
       <div className="text-center sm:text-left">
@@ -1740,6 +1754,12 @@ function ContactCard({ lang }: { lang: string }) {
     </div>
   );
 }
+
+const ABOUT_EPRIS = 'EPRIS Journal is an independent Italian publication founded in Milan on 5 June 2024. It is a digital space for contemporary art, architecture and interior design, bringing together long-form essays, interviews, exhibition reviews and close readings of the places, objects and ideas shaping visual culture. Edited in Milan and read internationally, EPRIS follows culture where it is made and where it is lived – with curiosity, clarity and an eye for lasting work.';
+const ABOUT_HOUSES = [
+  { name: 'EPRIS Publishing', href: 'https://publishing.eprisjournal.com/', text: 'The publishing centre of the journal: books, exhibition catalogues, artist albums and special issues, from manuscript to print.' },
+  { name: 'EPRIS Studio', href: 'https://studio.eprisjournal.com/', text: 'A creative practice in Milan: curatorial and exhibition concepts, art for spaces, editorial work.' },
+];
 
 function DailyAbout() {
   const kick = 'font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)]';
@@ -1812,19 +1832,33 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
         first card in it. A link to the manifesto closes out the "who we
         are" story with "what we believe".
       */}
-      {isDailySite() ? <DailyAbout /> : (
+      {isDailySite() ? <DailyAbout /> : isApolloLook() ? (
+      <Reveal>
+        <div className="apollo-about-lead">
+          <div>
+            <p className="apollo-about-kick">Milan, Italy · Founded 5 June 2024</p>
+            <p className="apollo-about-text">{ABOUT_EPRIS}</p>
+          </div>
+          <ul>
+            {ABOUT_HOUSES.map((house) => (
+              <li key={house.name}><a href={house.href}><strong>{house.name}</strong><span>{house.text}</span></a></li>
+            ))}
+          </ul>
+        </div>
+      </Reveal>
+      ) : (
       <Reveal>
         <div className="apollo-about-intro mb-10 text-center max-w-xl mx-auto">
           <div className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-4">Milan, Italy · Founded 5 June 2024</div>
-          <p className="font-serif text-lg sm:text-xl text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">EPRIS Journal is an independent Italian publication founded in Milan on 5 June 2024. It is a digital space for contemporary art, architecture and interior design, bringing together long-form essays, interviews, exhibition reviews and close readings of the places, objects and ideas shaping visual culture. Edited in Milan and read internationally, EPRIS follows culture where it is made and where it is lived – with curiosity, clarity and an eye for lasting work.</p>
+          <p className="font-serif text-lg sm:text-xl text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">{ABOUT_EPRIS}</p>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-8">
             <div>
               <div className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-2">EPRIS Publishing</div>
-              <p className="font-serif text-base text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">The publishing centre of the journal: books, exhibition catalogues, artist albums and special issues, from manuscript to print.</p>
+              <p className="font-serif text-base text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">{ABOUT_HOUSES[0].text}</p>
             </div>
             <div>
               <div className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-2">EPRIS Studio</div>
-              <p className="font-serif text-base text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">A creative practice in Milan: curatorial and exhibition concepts, art for spaces, editorial work.</p>
+              <p className="font-serif text-base text-[rgb(var(--c-accent-rgb)_/_0.85)] leading-relaxed">{ABOUT_HOUSES[1].text}</p>
             </div>
           </div>
           <div className="apollo-about-links mt-8 flex flex-wrap justify-center gap-3 sm:gap-4">
@@ -1838,7 +1872,7 @@ function AboutSection({ t, currentLang, onOpenManifest }: { t: (key: string) => 
         <Reveal>
           <div className="mb-16">
             <h3 className="font-display text-3xl md:text-4xl text-[var(--c-accent)] mb-12 text-center">{t('about.team')}</h3>
-            <div className="apollo-people flex flex-col gap-16 sm:gap-20">
+            <div className="apollo-people apollo-people--team flex flex-col gap-16 sm:gap-20">
               {team.map((member) => {
                 const isEditor = member.id === 'author-1784896384236-4fokw';
                 const isTechDirector = member.id === 'author-1784732936927-kw554';
