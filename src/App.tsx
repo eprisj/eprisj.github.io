@@ -3928,6 +3928,9 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
 }) {
   const list = orderArticles(articles).filter((a) => !a.hideInList);
   if (!list.length) return null;
+  // the big picture of the first mosaic is always the Jimmy Delatour interview (id 112); the article due there takes his place
+  const pinned = list.findIndex((a) => Number(a.id) === 112);
+  if (pinned > 0 && list.length > 7) [list[7], list[pinned]] = [list[pinned], list[7]];
   const lead = list[0];
   const strip = list.slice(1, 7);
   const blocks = [list.slice(7, 10), list.slice(10, 13), list.slice(13, 16), list.slice(16, 19)];
