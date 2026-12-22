@@ -1,8 +1,10 @@
-/* Visit counter for Munister sites (server: munister-pulse on the VPS).
-   This copy is for single-page sites (EPRIS): with data-spa="1" every change of address inside the page is a page of its own
-   (history.pushState / replaceState / back and forward), counted once, with the page title and the reading time of the page left.
-   Pages opened with ?preview= are not counted at all.
-   By default no cookies: the server tells visitors apart by a hash that changes every day.
+/* Visit counter for Munister sites (server: munister-pulse on the VPS). One file for every site: the original lives next to
+   the server (munister-pulse/sv.js), the sites carry copies of it.
+   With data-spa="1" (EPRIS) every change of address inside the page is a page of its own (history.pushState / replaceState /
+   back and forward), counted once, with the page title and the reading time of the page left.
+   Pages opened with ?preview= are not counted at all, and a page the browser loads ahead only when it is really opened.
+   data-cookies="0" turns the visitor cookie and the fingerprint off for the whole site: then the server tells visitors
+   apart by a hash that changes every day, and a cookie left from before is removed.
    Sends one view per page, the sections seen, clicks on marked buttons and outbound links,
    and on leaving how long the page was in front and how far it was scrolled.
 
@@ -48,6 +50,7 @@
   var newPid = function () { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); };
   var pid = newPid();
   var active = 0, since = document.hidden ? 0 : Date.now(), depth = 0, seen = {}, n = 0, lastAct = Date.now();
+  var hand = 0; // 1 once a real hand touched the page (scripts that press buttons are not trusted events)
 
   function send(type, data) {
     if (++n > 200) return; // a runaway page must not flood the server
@@ -80,10 +83,11 @@
     document.cookie = name + "=; Max-Age=0" + tail;
     if (CDOM) document.cookie = name + "=; Max-Age=0" + tail + "; Domain=" + CDOM;
   }
-  var gpc = !!navigator.globalPrivacyControl;
+  var gpc = !!navigator.globalPrivacyControl, never = me.getAttribute("data-cookies") === "0";
   var choice = getCookie("sv_c"); // "1" on, "0" off, "" never touched the panel: on
+  if (never) { choice = "0"; if (getCookie("sv_a")) delCookie("sv_a"); } else
   if (choice === "") choice = gpc ? "0" : "1"; // the browser already said no: set nothing
-  else if (CDOM) setCookie("sv_c", choice, 365);
+  else if (CDOM && !never) setCookie("sv_c", choice, 365);
 
   // the view: where from, which language and screen
   var q = {
@@ -163,7 +167,9 @@
     title: (document.title || "").slice(0, 120),
     ref: (firstView ? ref : from).slice(0, 300), lang: document.documentElement.lang, bl: (navigator.language || "").slice(0, 20),
     tz: tz, w: innerWidth, h: innerHeight, sw: screen.width || 0, sh: screen.height || 0, dpr: Math.round((devicePixelRatio || 1) * 10) / 10,
-    utm: utm, c: cmp, wd: navigator.webdriver ? 1 : 0, touch: "ontouchstart" in window || navigator.maxTouchPoints > 0 ? 1 : 0,
+    own: getCookie("sv_own").slice(0, 16), // only in the browsers of the people who run the site: the dashboard puts it there, so they are left out
+    utm: firstView ? utm : {}, c: cmp, // the link that brought them belongs to the first page only
+    wd: navigator.webdriver || (navigator.languages && !navigator.languages.length) ? 1 : 0, touch: "ontouchstart" in window || navigator.maxTouchPoints > 0 ? 1 : 0,
     dark: window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0,
     fx: fx.join(","), net: net, mem: navigator.deviceMemory || 0, cpu: navigator.hardwareConcurrency || 0
   };
@@ -172,16 +178,17 @@
   }
   // one page: its own id, its own time, depth, sections and vitals; the visitor and the fingerprint stay
   function resetPage() {
-    pid = newPid(); send.pid = pid; pageNo++; n = 0; active = 0; depth = 0; seen = {}; lcp = 0; cls = 0; inp = 0; taps = []; raged = false;
+    pid = newPid(); send.pid = pid; pageNo++; n = 0; active = 0; depth = 0; seen = {}; lcp = 0; cls = 0; inp = 0; taps = []; raged = false; sentMs = 0;
     lastAct = Date.now(); since = document.hidden ? 0 : lastAct;
   }
   function pageKey() { return location.hostname + here(); }
   function enter() {
+    if (document.prerendering) return;
     var key = pageKey(), from = lastHref;
     lastHref = location.href;
     if (isPreview()) { lastKey = key; return; }
     if (key === lastKey) return; // the same address again (the site tidies /article/12 into its slug with replaceState)
-    if (lastKey) { leave(); resetPage(); }
+    if (lastKey) { leave(depth > 0); resetPage(); } // the next page may already be drawn: trust the depth we have
     lastKey = key;
     if (firstView) { sendView(from); firstView = false; return; }
     clearTimeout(pageTitleTimer);
@@ -311,25 +318,40 @@
   addEventListener("error", function (e) { send("err", { m: ((e && e.message) || "error") + (e && e.filename ? " @" + String(e.filename).split("/").pop() + ":" + e.lineno : "") }); });
   addEventListener("unhandledrejection", function (e) { send("err", { m: "promise: " + String((e && e.reason && e.reason.message) || (e && e.reason) || "").slice(0, 80) }); });
 
-  // how far down the page
+  // How far down the page. An article can live in a layer with a scroll of its own, so the thing measured is what scrolls under
+  // the middle of the screen. Small scrolling boxes, picture rows and menus say nothing about the page.
+  function tall(el) { return el.scrollHeight - el.clientHeight > 40 && el.clientHeight > innerHeight * 0.6; }
+  function scroller() {
+    var el = null; try { el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); } catch (e) {}
+    for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (tall(el) && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+    }
+    return null;
+  }
   function measure(el) {
     var top, max;
-    if (!el || el === document || el === document.documentElement || el === document.body) {
-      top = window.pageYOffset || document.documentElement.scrollTop || 0; max = document.documentElement.scrollHeight - innerHeight;
-    } else { top = el.scrollTop; max = el.scrollHeight - el.clientHeight; }
-    var d = max > 40 ? Math.round(Math.min(1, top / max) * 100) : 100;
+    if (!el || el === document || el === document.documentElement || el === document.body) el = scroller();
+    else if (!tall(el)) return;
+    if (el) { top = el.scrollTop; max = el.scrollHeight - el.clientHeight; }
+    else { top = window.pageYOffset || document.documentElement.scrollTop || 0; max = document.documentElement.scrollHeight - innerHeight; }
+    var d = max > 40 ? Math.round(Math.max(0, Math.min(1, top / max)) * 100) : 100;
     if (d > depth) depth = d;
   }
   var tick = 0;
   addEventListener("scroll", function (ev) { var t = ev && ev.target; if (!tick) { tick = 1; raf(function () { tick = 0; measure(t); }); } }, { passive: true, capture: true });
 
-  // time in front; sent every time the page goes to the background (the server keeps the largest)
-  // time counts while the page is in front and the visitor is doing something: 30 seconds after the last touch,
-  // scroll, key or move it stops, so a tab left open on a desk does not count as an hour of reading
-  ["pointerdown", "keydown", "touchstart", "mousemove", "wheel"].forEach(function (t) {
-    addEventListener(t, function () { lastAct = Date.now(); }, { passive: true, capture: true });
-  });
-  addEventListener("scroll", function () { lastAct = Date.now(); }, { passive: true });
+  // Time in front: counts while the page is in front and the visitor is doing something. 30 seconds after the last touch,
+  // scroll, key or move it stops, so a tab left open on a desk does not count as an hour of reading. Added up every few
+  // seconds, so a pause in the middle is left out too.
+  function count() {
+    if (!since) return;
+    var now = Date.now(), end = Math.min(now, lastAct + 30000);
+    if (end > since) active += end - since;
+    since = now;
+  }
+  function alive(e) { count(); lastAct = Date.now(); if (e && e.isTrusted && e.type !== "scroll") hand = 1; }
+  ["pointerdown", "keydown", "touchstart", "mousemove", "wheel"].forEach(function (t) { addEventListener(t, alive, { passive: true, capture: true }); });
+  addEventListener("scroll", alive, { passive: true, capture: true });
   function loadTime() {
     try {
       var nav = performance.getEntriesByType("navigation")[0];
@@ -337,11 +359,20 @@
     } catch (e) {}
     return 0;
   }
-  function leave() {
-    if (since) { active += Math.max(0, Math.min(Date.now(), Math.max(lastAct, since) + 30000) - since); since = 0; }
-    measure();
-    send("leave", { ms: active, sc: depth, lt: loadTime(), lcp: lcp, cls: Math.round(cls * 1000), inp: Math.round(inp) });
+  var sentMs = 0;
+  function report() {
+    sentMs = active;
+    send("leave", { ms: Math.round(active), sc: depth, act: hand, lt: loadTime(), lcp: lcp, cls: Math.round(cls * 1000), inp: Math.round(inp) });
   }
+  function leave(known) { count(); since = 0; if (!known) measure(); report(); }
+  // A phone may close the page without a word (Instagram's browser does), so the time also goes out on the way:
+  // at 5, 15 and 30 seconds, then once a minute. The server keeps the largest number.
+  setInterval(function () {
+    if (!since || isPreview() || !lastKey) return;
+    count();
+    var next = sentMs < 5000 ? 5000 : sentMs < 15000 ? 15000 : sentMs < 30000 ? 30000 : sentMs + 60000;
+    if (active >= next && n < 150) { measure(); report(); }
+  }, 2500);
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) leave(); else { since = Date.now(); lastAct = since; }
   });
@@ -354,5 +385,7 @@
     });
     addEventListener("popstate", function () { try { enter(); } catch (e) {} });
   }
-  enter();
+  // a page the browser opened ahead of the click is not a visit until it is shown
+  if (document.prerendering) document.addEventListener("prerenderingchange", function () { since = Date.now(); lastAct = since; enter(); }, { once: true });
+  else enter();
 })();

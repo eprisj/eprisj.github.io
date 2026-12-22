@@ -95,6 +95,11 @@
   .toc li { margin-bottom: 4px; font-size: 16px; }
   .toc a { text-decoration: none; }
   @media (max-width: 520px) { .toc { columns: 1; } }
+  .ck-btn {
+    font: inherit; font-size: 16px; color: var(--ink); background: transparent;
+    border: 1px solid var(--ink); border-radius: 0; padding: 9px 18px; min-height: 44px; cursor: pointer;
+  }
+  .ck-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 </style>
 <!-- Власний лічильник: той самий, що на головній -->
 <script>
@@ -210,16 +215,16 @@
         addEventListener("pagehide", flush);
       })();
     </script>
-    <script src="/sv.js?v=3" data-site="epris" data-cookie-domain="eprisjournal.com" data-hosts="daily.eprisjournal.com=daily" data-endpoint="https://api.eprisjournal.com/sv" defer></script>
+    <script src="/sv.js?v=4" data-site="epris" data-cookie-domain="eprisjournal.com" data-hosts="daily.eprisjournal.com=daily" data-endpoint="https://api.eprisjournal.com/sv" defer></script>
   </head>
 <body>
 <div class="wrap">
   <a class="masthead" href="/">EPRIS</a>
 
   <h1>Cookies and Local Storage</h1>
-  <p class="updated">Last updated 25 October 2026</p>
+  <p class="updated">Last updated 22 December 2026</p>
 
-  <p class="lede">EPRIS Journal sets no advertising or tracking cookies. This page lists what is stored and why.</p>
+  <p class="lede">EPRIS Journal has no advertising cookies. It counts visits with a cookie of its own, which you can turn off below.</p>
 
   <ul class="toc">
     <li><a href="#s1">1. Short version</a></li>
@@ -232,13 +237,18 @@
   </ul>
 
   <h2 id="s1">1. Short version</h2>
-  <p>We do not use advertising, profiling or cross-site tracking cookies, and we do not run third-party analytics. Because of that, the website does not show a cookie-consent banner: nothing it stores needs one.</p>
+  <p>We do not use advertising or cross-site cookies, and we do not run third-party analytics. Our own visit counter sets a visitor cookie, and it is on by default. <a href="#s7">Turn it off here</a>.</p>
 
   <h2 id="s2">2. On the website</h2>
-  <p>The website may keep a few strictly functional items in your browser’s local storage, such as your chosen reading language or theme and the state of controls you have used. They stay in your browser and are not used to identify you. Clear them at any time in your browser settings.</p>
+  <p>The website may keep a few strictly functional items in your browser’s local storage, such as your chosen reading language or theme and the state of controls you have used. They stay in your browser. Clear them at any time in your browser settings.</p>
 
   <h2 id="s3">3. Page-view counting</h2>
-  <p>Page views are counted by a self-hosted counter without cookies. It records a salted, truncated hash of your IP address rather than the address itself. See the <a href="/privacy/">Privacy Policy</a>.</p>
+  <p>Page views on the journal and EPRIS Daily are counted by a counter on our own server. It uses two cookies:</p>
+  <ul>
+    <li><strong>sv_a</strong>, 13 months: a random visitor number, how many times you came, and the first page and link that brought you.</li>
+    <li><strong>sv_c</strong>, 1 year: whether these cookies are on or off.</li>
+  </ul>
+  <p>While they are on, the server also keeps your IP address and a browser fingerprint (a code worked out from your device settings) for 90 days, to recognise returning readers and spot abuse. The <a href="/privacy/">Privacy Policy</a> lists everything the counter records.</p>
 
   <h2 id="s4">4. Third-party content</h2>
   <p>The site loads typefaces from Google Fonts, and some articles embed images, maps or videos from other services. Those services may set their own cookies once you interact with them; video embeds do not load until you press play. Their policies apply to that content.</p>
@@ -250,7 +260,10 @@
   <p>The editors’ desk and administration pages use a sign-in cookie or token that is strictly necessary to keep an editor signed in. It is not used for tracking.</p>
 
   <h2 id="s7">7. Your choices</h2>
-  <p>You can block or delete cookies and local storage in your browser at any time; the journal remains readable. If we ever add anything that needs your consent, we will ask first and update this page.</p>
+  <p id="ck-state" role="status">Visit cookies are on by default.</p>
+  <p id="ck-row" hidden><button type="button" class="ck-btn" id="ck-switch">Turn off</button></p>
+  <div id="ck" hidden><button type="button" data-ck="yes" tabindex="-1"></button><button type="button" data-ck="no" tabindex="-1"></button></div>
+  <p>Turning them off deletes the visitor cookie and erases the address and the fingerprint kept for this browser. Browsers that send the Global Privacy Control signal get no visitor cookie at all. You can also block or delete cookies and local storage in your browser at any time; the journal remains readable.</p>
 
   <p>Questions about this page: <a href="mailto:eprisjournal@outlook.com">eprisjournal@outlook.com</a>.</p>
 
@@ -272,5 +285,18 @@
     </nav>
   </footer>
 </div>
+<script>
+/* The switch for the visit cookies: /sv.js does the work through #ck, this only shows the state. */
+addEventListener("DOMContentLoaded", function () {
+  var state = document.getElementById("ck-state"), row = document.getElementById("ck-row"), btn = document.getElementById("ck-switch");
+  var on = function () { return /(^|; )sv_a=/.test(document.cookie) && !/(^|; )sv_c=0/.test(document.cookie); };
+  var show = function () {
+    state.textContent = on() ? "Visit cookies are on in this browser." : "Visit cookies are off in this browser.";
+    btn.textContent = on() ? "Turn off" : "Turn on";
+  };
+  show(); row.hidden = !window.sv; // without the counter there is nothing to switch
+  btn.addEventListener("click", function () { document.querySelector("#ck [data-ck=" + (on() ? "no" : "yes") + "]").click(); show(); });
+});
+</script>
 </body>
 </html>
