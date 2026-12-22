@@ -225,7 +225,7 @@ html.look-apollo .apollo-review-subject { font-family: var(--ap-sans) !important
 html.look-apollo .apollo-review-head .font-mono:not(.apollo-review-kicker):not(.apollo-review-subject) { font-family: var(--ap-sans) !important; font-size: 12px !important; font-weight: 700; letter-spacing: .06em !important; color: var(--ap-grey) !important; }
 html.look-apollo .apollo-review-head p.font-serif { font-family: var(--ap-serif); font-size: clamp(20px, 2vw, 24px) !important; line-height: 1.45 !important; color: var(--ap-text); }
 html.look-apollo .apollo-review-body { max-width: 760px !important; padding: 0 20px; }
-html.look-apollo .apollo-review-body p { font-size: 19px; line-height: 1.7; }
+html.look-apollo .apollo-review-body p:not(.apollo-review-foot p, .apollo-pc p) { font-size: 19px; line-height: 1.7; }
 @media (max-width: 1023px) {
   html.look-apollo .apollo-review-wrap { padding-top: 56px !important; }
   html.look-apollo .apollo-review-hero { height: auto; aspect-ratio: 4 / 3 !important; margin-bottom: 28px !important; }
@@ -658,3 +658,36 @@ html.look-apollo .apollo-issue-actions { justify-content: flex-start; margin-top
 html.look-apollo .apollo-skip { position: fixed; top: 12px; left: 12px; z-index: 100; padding: 13px 18px; background: var(--ap-ink); color: #fff; font-family: var(--ap-sans); font-size: 14px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; transform: translateY(-180%); transition: transform .15s ease; }
 html.look-apollo .apollo-skip:focus { transform: none; outline: 2px solid #fff; outline-offset: -5px; }
 html.look-apollo main[tabindex="-1"]:focus,html.look-apollo h1[tabindex="-1"]:focus { outline: none; }
+
+/* round 10: статья и обзор в палитре нового вида. Тема сайта пишет свои --c-gold и --c-accent прямо в <html>,
+   поэтому бежевое золото и бордовые оттенки обычного вида доходили до текста статей. Здесь подписи – Nunito
+   и серый --ap-grey (контраст с белым 5,6:1), линии – волосяные. */
+html.look-apollo .rich-text .kicker { margin-bottom: 10px; font-family: var(--ap-sans); font-size: 13px; font-weight: 700; line-height: 1.4; letter-spacing: .06em; color: var(--ap-grey); }
+html.look-apollo .rich-text .dek { font-family: var(--ap-sans); font-size: 18px; line-height: 1.5; color: var(--ap-grey); border-bottom-color: var(--ap-hair); }
+/* цифры – открытый ряд под чёрной линией, без клеток: в узкой колонке четвёртая цифра уходит на новую строку,
+   и пустые клетки не просвечивают серым; Cousine в 28px вмещает «million» в колонку в четыре цифры */
+html.look-apollo .rich-text ul.stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 24px 28px; padding-top: 20px; background: none; border: 0; border-top: 1px solid var(--ap-ink); }
+html.look-apollo .rich-text ul.stats li { padding: 0; background: none; }
+html.look-apollo .rich-text .stat-figure { font-family: var(--ap-head); font-size: clamp(24px, 2vw, 28px); line-height: 1.1; letter-spacing: -.02em; color: var(--ap-ink); }
+html.look-apollo .rich-text a { color: var(--ap-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html.look-apollo .rich-text a:hover { color: var(--ap-ink); text-decoration-thickness: 2px; }
+html.look-apollo .rich-text .stat-label { font-family: var(--ap-sans); font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ap-grey); }
+html.look-apollo .rich-text hr { border-top-color: var(--ap-hair); }
+html.look-apollo .rich-text ul.sources li { border-bottom-color: var(--ap-hair); }
+html.look-apollo .apollo-credit-date,html.look-apollo .apollo-review-role { color: var(--ap-grey) !important; }
+html.look-apollo .apollo-credit-label { font-family: var(--ap-sans) !important; font-size: 12px !important; letter-spacing: .06em !important; color: var(--ap-grey) !important; }
+
+/* обзор: «За» и «Против» – подписи, а не строки в 19 пикселей; подпись к снимку без полупрозрачности */
+html.look-apollo .apollo-pc { border-top-color: var(--ap-hair) !important; }
+html.look-apollo .apollo-pc > div + div { border-left-color: var(--ap-hair) !important; }
+html.look-apollo .apollo-pc-label { font-family: var(--ap-sans) !important; font-size: 13px !important; font-weight: 700; letter-spacing: .06em !important; color: var(--ap-grey) !important; }
+html.look-apollo .apollo-pc li { font-family: var(--ap-serif); font-size: 16px; line-height: 1.55; color: var(--ap-text); }
+html.look-apollo .apollo-review figcaption { opacity: 1 !important; }
+
+/* обзор: карточка автора и «Поделиться» такие же, как под статьёй */
+html.look-apollo .apollo-review-foot { border-top-color: var(--ap-ink) !important; }
+html.look-apollo .apollo-review-foot > .apollo-credit { padding-top: 0 !important; border-top: 0; }
+html.look-apollo .apollo-review-foot .apollo-credit p.font-serif:first-child { font-size: clamp(20px, 2vw, 24px); }
+html.look-apollo .apollo-review-foot .apollo-credit p.font-serif:not(:first-child) { font-size: 15px; color: rgb(var(--c-accent-rgb) / .85) !important; }
+html.look-apollo .apollo-review-foot .apollo-credit p.font-mono:not(.apollo-credit-date) { font-weight: 700; color: rgb(var(--c-accent-rgb) / .7) !important; }
+html.look-apollo .apollo-review-foot .apollo-credit a { display: inline-block; margin: -14px 0; padding: 14px 0; font-weight: 700; color: var(--ap-ink) !important; }

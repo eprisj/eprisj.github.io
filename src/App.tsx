@@ -3527,12 +3527,12 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                     )}
                   </div>
                 )}
-                <p className="font-mono text-xs font-semibold text-[rgb(var(--c-accent-rgb)_/_0.55)]">{article.date}</p>
+                <p className="apollo-credit-date font-mono text-xs font-semibold text-[rgb(var(--c-accent-rgb)_/_0.55)]">{article.date}</p>
               </div>
             </div>
             {coAuthorCards.length > 0 && (
               <div className="mt-4 sm:mt-5">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.55)] mb-2.5">{contributorLabel(currentLang, true)}</p>
+                <p className="apollo-credit-label font-mono text-[10px] font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.55)] mb-2.5">{contributorLabel(currentLang, true)}</p>
                 <div className="flex flex-col gap-4 sm:gap-5">
                   {coAuthorCards.map((person) => <CreditCard key={person.id} person={person} currentLang={currentLang} />)}
                 </div>
@@ -3540,7 +3540,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
             )}
             {separateContributor && (
               <div className="mt-4 sm:mt-5">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.55)] mb-2.5">{contributorLabel(currentLang)}</p>
+                <p className="apollo-credit-label font-mono text-[10px] font-bold uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.55)] mb-2.5">{contributorLabel(currentLang)}</p>
                 <CreditCard person={separateContributor} currentLang={currentLang} />
               </div>
             )}
@@ -4129,10 +4129,10 @@ function ArticlesSection({
 function ProsCons({ pros, cons, t }: { pros?: string[]; cons?: string[]; t: (key: string) => string }) {
   if ((!pros || !pros.length) && (!cons || !cons.length)) return null;
   return (
-    <div className="mt-12 grid gap-8 border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-8 sm:grid-cols-2 sm:gap-12">
+    <div className="apollo-pc mt-12 grid gap-8 border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-8 sm:grid-cols-2 sm:gap-12">
       {pros && pros.length > 0 && (
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[.22em] text-[rgb(var(--c-accent-rgb)_/_0.5)]">{t('reviews.pros')}</p>
+          <p className="apollo-pc-label font-mono text-[10px] uppercase tracking-[.22em] text-[rgb(var(--c-accent-rgb)_/_0.5)]">{t('reviews.pros')}</p>
           <ul className="mt-4 space-y-3">
             {pros.map((p, i) => (
               <li key={i} className="font-serif text-[15px] leading-[1.5] text-[rgb(var(--c-accent-rgb)_/_0.85)]">{p}</li>
@@ -4142,7 +4142,7 @@ function ProsCons({ pros, cons, t }: { pros?: string[]; cons?: string[]; t: (key
       )}
       {cons && cons.length > 0 && (
         <div className="sm:border-l sm:border-[rgb(var(--c-accent-rgb)_/_0.14)] sm:pl-12">
-          <p className="font-mono text-[10px] uppercase tracking-[.22em] text-[rgb(var(--c-accent-rgb)_/_0.5)]">{t('reviews.cons')}</p>
+          <p className="apollo-pc-label font-mono text-[10px] uppercase tracking-[.22em] text-[rgb(var(--c-accent-rgb)_/_0.5)]">{t('reviews.cons')}</p>
           <ul className="mt-4 space-y-3">
             {cons.map((c, i) => (
               <li key={i} className="font-serif text-[15px] leading-[1.5] text-[rgb(var(--c-accent-rgb)_/_0.85)]">{c}</li>
@@ -4341,7 +4341,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.56)]">
             {review.date && <span>{review.date}</span>}
             {review.date && bylineRole(authorRole, currentLang) && <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgb(var(--c-accent-rgb)_/_0.3)]" />}
-            {bylineRole(authorRole, currentLang) && <span className="text-[var(--c-gold)]">{authorRole}</span>}
+            {bylineRole(authorRole, currentLang) && <span className="apollo-review-role text-[var(--c-gold)]">{authorRole}</span>}
           </p>
         </div>
         {review.verdict && (
@@ -4355,8 +4355,8 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
       <div className="apollo-review-body mx-auto max-w-3xl">
         <ReviewBody content={review.content} t={t} />
         <ProsCons pros={review.pros} cons={review.cons} t={t} />
-        <footer className="mt-10 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-8 sm:mt-16 sm:pt-12">
-          <div className="flex items-start gap-4 sm:gap-6">
+        <footer className="apollo-review-foot mt-10 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-8 sm:mt-16 sm:pt-12">
+          <div className="apollo-credit flex items-start gap-4 sm:gap-6">
             {authorPhoto ? (
               <img
                 src={authorPhoto}
@@ -4379,10 +4379,10 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
                   {authorProfile.instagram && <a href={`https://instagram.com/${authorProfile.instagram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.6)] underline underline-offset-4 transition-colors hover:text-[var(--c-gold)]">{authorProfile.instagram}</a>}
                 </div>
               )}
-              {(review.date || review.meta) && <p className="font-mono text-xs text-[rgb(var(--c-accent-rgb)_/_0.5)]">{[review.date, review.meta].filter(Boolean).join(' · ')}</p>}
+              {(review.date || review.meta) && <p className="apollo-credit-date font-mono text-xs text-[rgb(var(--c-accent-rgb)_/_0.5)]">{[review.date, review.meta].filter(Boolean).join(' · ')}</p>}
             </div>
           </div>
-          <div className="mt-8 flex justify-center">
+          <div className="apollo-share mt-8 flex justify-center">
             <button
               type="button"
               onClick={handleShare}
@@ -4393,7 +4393,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
             </button>
           </div>
         </footer>
-        <SupportJournal lang={currentLang} className="mt-10 sm:mt-16" />
+        <SupportJournal lang={currentLang} className="mt-10 sm:mt-16 apollo-support" />
       </div>
     </div>
   </motion.article>;
