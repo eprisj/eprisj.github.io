@@ -31,7 +31,7 @@ export function SunsetPage() {
       const link = document.createElement('link');
       link.id = id;
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap';
+      link.href = '/fonts/jost.css?v=1'; // Jost с нашего домена (scripts/build-fonts.mjs)
       document.head.appendChild(link);
     }
     document.title = `${BOOK.title} · ${BOOK.author}`;
