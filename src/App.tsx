@@ -3331,9 +3331,10 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                         href={block.url} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-lg font-serif text-[var(--c-accent)] border-b border-[var(--c-accent)] hover:text-[var(--c-gold)] hover:border-[var(--c-gold)] transition-colors pb-1"
+                        className="inline-flex max-w-full items-center gap-2 text-lg font-serif [overflow-wrap:anywhere] text-[var(--c-accent)] border-b border-[var(--c-accent)] hover:text-[var(--c-gold)] hover:border-[var(--c-gold)] transition-colors pb-1"
                       >
-                        {block.content} <ArrowUpRight size={16} />
+                        {/* Голый адрес длиннее строки телефона: переносится в любом месте, а не уходит за край экрана. */}
+                        {block.content} <ArrowUpRight size={16} className="shrink-0" />
                       </a>
                     </div>
                   );
