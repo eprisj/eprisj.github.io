@@ -437,9 +437,11 @@ function hexToRgbChannels(hex: string): string | null {
   return `${r} ${g} ${b}`;
 }
 const __loadedFonts = new Set<string>();
+// Эти семейства лежат на нашем домене (src/fonts.css): второй раз с Google их не грузим.
+const SELF_HOSTED_FONTS = new Set(['Cousine', 'Nunito', 'PT Sans', 'PT Serif', 'Playfair Display']);
 function ensureGoogleFont(name: string) {
   const fam = String(name || '').trim();
-  if (!fam || fam === 'Playfair Display' || fam === 'Nunito' || fam === 'Cousine' || fam.startsWith('Iowan')) return; // defaults already present
+  if (!fam || SELF_HOSTED_FONTS.has(fam) || fam.startsWith('Iowan')) return; // defaults already present
   const key = fam.toLowerCase();
   if (__loadedFonts.has(key)) return;
   __loadedFonts.add(key);
