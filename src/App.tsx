@@ -1208,6 +1208,22 @@ function NavBar({
 
   return (
     <>
+      {/* Новый вид: первая клавиша Tab показывает переход к содержимому мимо строки меню */}
+      {isApolloLook() && (
+        <a
+          href="#content"
+          className="apollo-skip"
+          onClick={(event) => {
+            event.preventDefault();
+            const target = document.querySelector<HTMLElement>('main, h1');
+            if (!target) return;
+            if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+            target.focus();
+          }}
+        >
+          Skip to content
+        </a>
+      )}
       {/* ── Mobile header: menu · centred wordmark · language + issue ── */}
       <nav className="lg:hidden fixed top-0 left-0 w-full z-50 bg-[rgb(var(--c-bg-rgb)_/_0.94)] border-b border-[var(--c-accent)] h-16 flex items-center justify-between px-3 backdrop-blur-xl supports-[backdrop-filter]:bg-[rgb(var(--c-bg-rgb)_/_0.78)]">
         <button
@@ -3856,8 +3872,16 @@ const APOLLO_ISSUE = {
   cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp?v=6',
   season: 'Winter 2026 · Issue No. 02',
   title: 'Inside',
-  contents: ['Conversations', 'Painting, Sculpture, Matter', 'Looking Back, Looking Twice', 'Architecture and the City', 'Design and the Table'],
-  lede: 'Forty stories and two reviews from October to December, laid out as a printed magazine. Read it page by page, or take the PDF with you.',
+  // разделы открываются в листалке сразу на своей странице (как на /issue)
+  sections: [
+    { num: 'I', page: 6, title: 'Conversations' },
+    { num: 'II', page: 73, title: 'Painting, Sculpture, Matter' },
+    { num: 'III', page: 138, title: 'Looking Back, Looking Twice' },
+    { num: 'IV', page: 182, title: 'Architecture and the City' },
+    { num: 'V', page: 223, title: 'Design and the Table' },
+  ],
+  lede: 'Forty stories and two reviews from October to December.',
+  meta: '245 pages',
 };
 
 function apolloOpen<T>(item: T, onOpen: (item: T) => void) {
@@ -3899,21 +3923,35 @@ function ApolloMosaic({ articles, variant, onOpen }: { articles: Article[]; vari
   );
 }
 
+/* Текущий выпуск: слева обложка, справа заголовок, оглавление ссылками на страницы разделов и две кнопки.
+   На телефоне всё в одну колонку, кнопки во всю ширину. */
 function ApolloIssueBlock() {
   const issue = APOLLO_ISSUE;
   return (
     <section className="apollo-issue" aria-labelledby="apollo-issue-title">
       <div className="apollo-issue-inner">
-        <h2 id="apollo-issue-title" className="apollo-display">Current Issue</h2>
-        <p className="apollo-issue-season">{issue.season}</p>
         <a href={issue.base} className="apollo-issue-cover" aria-label={`${issue.title}: leaf through`}>
           <img src={issue.cover} alt={`${issue.title} – EPRIS Journal, Winter 2026`} width={1240} height={1617} loading="lazy" decoding="async" />
         </a>
-        <p className="apollo-issue-contents">{issue.contents.join(' | ')}</p>
-        <p className="apollo-issue-lede">{issue.lede}</p>
-        <div className="apollo-issue-actions">
-          <a href={issue.base} className="apollo-btn apollo-btn--light">Leaf through</a>
-          <a href={issue.pdf} download className="apollo-btn apollo-btn--ghost">Download PDF</a>
+        <div className="apollo-issue-text">
+          <h2 id="apollo-issue-title" className="apollo-display">Current Issue</h2>
+          <p className="apollo-issue-season">{issue.season}<span aria-hidden="true"> · </span>{issue.meta}</p>
+          <ol className="apollo-issue-contents" aria-label="Sections">
+            {issue.sections.map((sec) => (
+              <li key={sec.num}>
+                <a href={`${issue.base}#page=${sec.page}`}>
+                  <span className="apollo-issue-num" aria-hidden="true">{sec.num}</span>
+                  <span className="apollo-issue-name">{sec.title}</span>
+                  <span className="apollo-issue-page"><span className="sr-only">, page </span>{sec.page}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p className="apollo-issue-lede">{issue.lede}</p>
+          <div className="apollo-issue-actions">
+            <a href={issue.base} className="apollo-btn apollo-btn--light">Leaf through</a>
+            <a href={issue.pdf} download className="apollo-btn apollo-btn--ghost">Download PDF</a>
+          </div>
         </div>
       </div>
     </section>
@@ -3934,19 +3972,21 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
   const blocks = [list.slice(7, 10), list.slice(10, 13), list.slice(13, 16), list.slice(16, 19)];
   const leadSrc = resolveMediaSource(lead.imageUrl || lead.previewImageUrl || lead.imageSeed, 2400, 1400);
   const leadStand = lead.previewHideExcerpt ? '' : (lead.previewExcerpt || lead.excerpt || '');
+  const leadAuthor = lead.previewHideAuthor ? '' : displayArticleAuthor(lead);
   const reviewHref = (r: Review) => `/review/${getSlugForReview(r)}`;
   return (
     <div className="apollo-front">
       <h2 className="sr-only">{t('homepage.articlesTitle')}</h2>
       {strip.length > 0 && (
         <ul className="apollo-strip" aria-label="Featured">
-          {strip.map((a) => {
+          {strip.map((a, i) => {
             const src = resolveMediaSource(a.previewImageUrl || a.imageUrl || a.imageSeed, 480, 320);
             return (
               <li key={a.id}>
                 <a href={`/article/${getSlugForArticle(a)}/`} onClick={apolloOpen(a, onOpen)}>
                   {a.category && <span className="apollo-label">{a.category}</span>}
-                  <span className="apollo-strip-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} /></span>
+                  {/* на телефоне в полосе видно полторы карточки: остальные картинки догружаются при прокрутке */}
+                  <span className="apollo-strip-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} /></span>
                   <h3>{a.previewTitle || a.title}</h3>
                 </a>
               </li>
@@ -3961,8 +4001,15 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
             <img src={leadSrc} srcSet={derivedSrcSet(leadSrc)} sizes="100vw" alt="" loading="eager" {...{ fetchpriority: 'high' }} decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
           </span>
           <span className="apollo-hero-text">
+            {lead.category && <span className="apollo-label apollo-hero-label">{lead.category}</span>}
             <h3 className="apollo-display">{lead.previewTitle || lead.title}</h3>
             {leadStand && <span className="apollo-hero-stand">{leadStand}</span>}
+            {(leadAuthor || lead.date) && (
+              <span className="apollo-hero-meta">
+                {leadAuthor && <span className="apollo-hero-author">{leadAuthor}</span>}
+                {lead.date && <span className="apollo-date">{lead.date}</span>}
+              </span>
+            )}
           </span>
         </a>
       </article>
@@ -3987,14 +4034,16 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
               );
             })}
           </ul>
-          {onAllReviews && <div className="apollo-more"><button type="button" className="apollo-btn apollo-btn--line" onClick={onAllReviews}>{t('homepage.allReviews')}</button></div>}
+          {/* «Все обзоры» и «Все материалы» – ссылки, а не кнопки: их можно открыть в новой вкладке */}
+          {onAllReviews && <div className="apollo-more"><a href="/reviews" className="apollo-btn apollo-btn--line" onClick={apolloOpen(null, onAllReviews)}>{t('homepage.allReviews')}</a></div>}
         </section>
       )}
 
+      {blocks[2].length > 0 && <h2 className="sr-only">More articles</h2>}
       <ApolloMosaic articles={blocks[2]} variant="a" onOpen={onOpen} />
       <ApolloMosaic articles={blocks[3]} variant="b" onOpen={onOpen} />
 
-      {onAllArticles && <div className="apollo-more"><button type="button" className="apollo-btn apollo-btn--dark" onClick={onAllArticles}>{t('homepage.discoverAll')}</button></div>}
+      {onAllArticles && <div className="apollo-more"><a href="/articles" className="apollo-btn apollo-btn--dark" onClick={apolloOpen(null, onAllArticles)}>{t('homepage.discoverAll')}</a></div>}
 
       <ApolloIssueBlock />
     </div>
@@ -4007,15 +4056,20 @@ function ApolloMasthead({ home, title, brandName, onHome }: { home: boolean; tit
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
-    if (!home || !ref.current || typeof IntersectionObserver === 'undefined') { delete root.dataset.mast; return; }
-    const io = new IntersectionObserver(([entry]) => { root.dataset.mast = entry.isIntersecting ? 'in' : 'out'; }, { rootMargin: '-72px 0px 0px 0px' });
+    if (!home || !ref.current || typeof IntersectionObserver === 'undefined') { delete root.dataset.mast; delete root.dataset.mastAnim; return; }
+    // первое положение ставится сразу, без анимации; плавный выезд названия – только при прокрутке потом
+    let timer = 0;
+    const io = new IntersectionObserver(([entry]) => {
+      root.dataset.mast = entry.isIntersecting ? 'in' : 'out';
+      if (!timer) timer = window.setTimeout(() => { root.dataset.mastAnim = ''; }, 80);
+    }, { rootMargin: '-72px 0px 0px 0px' });
     io.observe(ref.current);
-    return () => { io.disconnect(); delete root.dataset.mast; };
+    return () => { io.disconnect(); window.clearTimeout(timer); delete root.dataset.mast; delete root.dataset.mastAnim; };
   }, [home]);
   return (
     <div className="apollo-mast" ref={ref}>
       {home
-        ? <h1 className="apollo-mast-mark"><a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`}>{brandName}</a></h1>
+        ? <h1 className="apollo-mast-mark"><a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`}><DailyMark className="apollo-mast-flower" />{brandName}</a></h1>
         : <h1 className="apollo-mast-title apollo-display">{title}</h1>}
     </div>
   );

@@ -576,3 +576,85 @@ html.look-apollo .apollo-related button:hover h3 { opacity: 1; text-decoration: 
 }
 html.look-apollo .apollo-article-foot > :first-child, html.look-apollo .apollo-article-foot > :first-child > :first-child { border-top: 0 !important; }
 html.look-apollo .apollo-article-hero::after { background: linear-gradient(to bottom, rgba(18, 16, 14, 0) 35%, rgba(18, 16, 14, .5) 64%, rgba(18, 16, 14, .84) 100%); }
+
+/* round 9: шлифовка главной – цветок в крупном названии, подписи у главного материала, ровная мозаика,
+   выпуск с оглавлением, видимый фокус на чёрном, мягкое появление названия в строке меню */
+html.look-apollo .apollo-mast-mark a { display: inline-flex; align-items: center; gap: .14em; }
+html.look-apollo .apollo-mast-flower { width: .7em; height: .7em; transform: translateY(-.02em); }
+
+/* строка меню: пока крупное название видно, маленькое спрятано; при прокрутке оно выезжает, а не прыгает */
+@media (min-width: 1024px) {
+  html.look-apollo[data-mast-anim] .apollo-nav .apollo-logo { transition: padding-right .32s cubic-bezier(.2, .7, .2, 1); }
+  html.look-apollo[data-mast-anim] .apollo-nav .apollo-logo a { display: flex; max-width: 200px; overflow: hidden; transition: max-width .32s cubic-bezier(.2, .7, .2, 1), opacity .2s ease .1s, visibility 0s linear 0s; }
+  html.look-apollo[data-mast-anim][data-mast="in"] .apollo-nav .apollo-logo a { max-width: 0; opacity: 0; visibility: hidden; transition: max-width .32s cubic-bezier(.2, .7, .2, 1), opacity .12s ease, visibility 0s linear .32s; }
+}
+
+html.look-apollo .apollo-front h3 { text-wrap: balance; }
+html.look-apollo .apollo-stand,html.look-apollo .apollo-hero-stand,html.look-apollo .apollo-issue-lede { text-wrap: pretty; }
+
+/* главный материал: рубрика над заголовком, автор и дата под подводкой, как у карточек мозаики */
+html.look-apollo .apollo-hero .apollo-hero-label { margin-bottom: 16px; color: #fff; }
+@media (min-width: 1024px) {
+  /* светлые картинки (снег, небо): подписи держатся на мягкой тени и чуть более плотном затемнении снизу */
+  html.look-apollo .apollo-hero-text { text-shadow: 0 1px 2px rgba(10, 9, 13, .28), 0 2px 22px rgba(10, 9, 13, .38); }
+  html.look-apollo .apollo-hero-img::after { background: linear-gradient(to bottom, rgba(20, 18, 16, 0) 22%, rgba(20, 18, 16, .46) 56%, rgba(20, 18, 16, .84) 100%); }
+}
+html.look-apollo .apollo-hero-meta { display: block; max-width: 520px; margin-top: 26px; }
+html.look-apollo .apollo-hero-author { display: block; padding-bottom: 5px; border-bottom: 1px solid rgba(255, 255, 255, .42); font-family: var(--ap-serif); font-size: 16px; font-weight: 600; color: #fff; }
+html.look-apollo .apollo-hero .apollo-date { margin-top: 7px; color: rgba(255, 255, 255, .78); }
+html.look-apollo .apollo-hero a:focus-visible { outline: none; }
+html.look-apollo .apollo-hero a:focus-visible .apollo-hero-img::before { content: ''; position: absolute; inset: 0; z-index: 2; box-shadow: inset 0 0 0 4px var(--ap-ink), inset 0 0 0 7px #fff; }
+
+/* мозаика: третья карточка стоит вровень с крупной, без сдвига на 13 px, который читался как ошибка */
+html.look-apollo .apollo-mosaic--a > :nth-child(3) { margin-top: 0; }
+
+/* фокус с клавиатуры виден и на чёрном */
+html.look-apollo .apollo-issue :focus-visible,html.look-apollo .apollo-foot :focus-visible { outline-color: #fff; }
+
+/* текущий выпуск: обложка слева, справа заголовок, оглавление со страницами и кнопки */
+html.look-apollo .apollo-issue { padding: 104px 64px 112px; }
+/* по сетке страницы: обложка у левого края, как полоса и мозаика выше; текст с той же линии, что правая половина мозаики */
+html.look-apollo .apollo-issue-inner { max-width: 1472px; display: grid; grid-template-columns: 533fr 87fr 644fr; column-gap: 24px; align-items: center; text-align: left; }
+html.look-apollo .apollo-issue-cover { grid-column: 1; width: min(100%, 440px); margin: 0; transition: transform .35s ease, box-shadow .35s ease; }
+html.look-apollo .apollo-issue-text { grid-column: 3; }
+html.look-apollo .apollo-issue-cover:hover { transform: translateY(-4px); box-shadow: 0 26px 60px rgba(0, 0, 0, .6); }
+html.look-apollo .apollo-issue h2 { padding-top: 0; font-size: clamp(36px, 3.3vw, 48px); }
+html.look-apollo .apollo-issue h2::before { content: none; }
+html.look-apollo .apollo-issue-season { margin-top: 14px; color: rgba(255, 255, 255, .74); }
+html.look-apollo .apollo-front .apollo-issue-contents { list-style: none; margin: 40px 0 0; padding: 0; border-top: 1px solid rgba(255, 255, 255, .72); font-size: inherit; line-height: inherit; }
+html.look-apollo .apollo-issue-contents li { border-bottom: 1px solid rgba(255, 255, 255, .2); }
+html.look-apollo .apollo-front .apollo-issue-contents a { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: baseline; column-gap: 16px; padding: 14px 0; color: #fff; text-decoration: none; }
+html.look-apollo .apollo-issue-num,html.look-apollo .apollo-issue-page { font-family: var(--ap-sans); font-size: 13px; font-weight: 700; letter-spacing: .08em; color: rgba(255, 255, 255, .62); font-variant-numeric: tabular-nums; }
+html.look-apollo .apollo-issue-name { font-family: var(--ap-head); font-size: 21px; line-height: 1.25; }
+html.look-apollo .apollo-issue-contents a:hover .apollo-issue-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+html.look-apollo .apollo-issue-contents a:hover .apollo-issue-page { color: #fff; }
+html.look-apollo .apollo-issue-lede { max-width: 34em; margin: 28px 0 0; }
+html.look-apollo .apollo-issue-actions { justify-content: flex-start; margin-top: 32px; }
+
+@media (max-width: 1023px) {
+  html.look-apollo .apollo-issue { padding: 72px 32px 80px; }
+  html.look-apollo .apollo-issue-inner { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  html.look-apollo .apollo-issue-cover { width: 100%; }
+  html.look-apollo .apollo-issue-text { grid-column: 2; }
+}
+@media (max-width: 639px) {
+  html.look-apollo .apollo-issue { padding: 56px 16px 64px; }
+  html.look-apollo .apollo-issue-inner { grid-template-columns: 1fr; row-gap: 36px; }
+  html.look-apollo .apollo-issue-cover { width: min(64%, 260px); margin: 0 auto; }
+  html.look-apollo .apollo-issue-text { grid-column: 1; }
+  html.look-apollo .apollo-issue h2 { font-size: 30px; }
+  html.look-apollo .apollo-front .apollo-issue-contents { margin-top: 28px; }
+  html.look-apollo .apollo-front .apollo-issue-contents a { grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 10px; padding: 13px 0; }
+  html.look-apollo .apollo-issue-name { font-size: 18px; }
+  html.look-apollo .apollo-issue-actions { flex-direction: column; align-items: stretch; gap: 12px; }
+  html.look-apollo .apollo-issue-actions .apollo-btn { height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.look-apollo .apollo-issue-cover,html.look-apollo[data-mast-anim] .apollo-nav .apollo-logo,html.look-apollo[data-mast-anim] .apollo-nav .apollo-logo a { transition: none !important; }
+  html.look-apollo .apollo-issue-cover:hover { transform: none; }
+}
+
+/* переход к содержимому: виден только с клавиатуры */
+html.look-apollo .apollo-skip { position: fixed; top: 12px; left: 12px; z-index: 100; padding: 13px 18px; background: var(--ap-ink); color: #fff; font-family: var(--ap-sans); font-size: 14px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; transform: translateY(-180%); transition: transform .15s ease; }
+html.look-apollo .apollo-skip:focus { transform: none; outline: 2px solid #fff; outline-offset: -5px; }
+html.look-apollo main[tabindex="-1"]:focus,html.look-apollo h1[tabindex="-1"]:focus { outline: none; }
