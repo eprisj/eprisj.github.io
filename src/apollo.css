@@ -700,3 +700,9 @@ html.look-apollo .apollo-review-foot .apollo-credit a { display: inline-block; m
   html.look-apollo .apollo-nav > div:last-child { gap: 4px; }
   html.look-apollo .apollo-nav-actions { margin-left: 4px; gap: 8px; }
 }
+
+/* a card without a section name beside one that has it: the pictures still start on one line */
+html.look-apollo .apollo-strip:has(.apollo-label) li:not(:has(.apollo-label)) { padding-top: 24px; }
+@media (min-width: 768px) {
+  html.look-apollo .apollo-list > div:has(.apollo-eyebrow) .apollo-card:not(:has(.apollo-eyebrow)) { padding-top: 31px; }
+}

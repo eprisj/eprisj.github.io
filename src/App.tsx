@@ -3797,7 +3797,7 @@ function EditorialListCard({
       </div>
       <div className="flex flex-col px-0 pt-5 pb-2 sm:p-6">
         {card.eyebrow && (
-          <span className="font-mono text-[10px] text-[rgb(var(--c-accent-rgb)_/_0.55)] uppercase tracking-widest mb-1">
+          <span className="apollo-eyebrow font-mono text-[10px] text-[rgb(var(--c-accent-rgb)_/_0.55)] uppercase tracking-widest mb-1">
             {card.eyebrow}
           </span>
         )}
@@ -3887,6 +3887,9 @@ const APOLLO_ISSUE = {
   meta: '245 pages',
 };
 
+/* Nearly every piece is Art, so the word says nothing over a card; Interview, Design and the rest stay. */
+const cardRubric = (category?: string) => (/^\s*art\s*$/i.test(category || '') ? '' : category || '');
+
 function apolloOpen<T>(item: T, onOpen: (item: T) => void) {
   return (event: React.MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -3901,7 +3904,7 @@ function ApolloCard({ article, slot, onOpen }: { article: Article; slot: ApolloS
   return (
     <article className={`apollo-m apollo-m--${slot.size}`}>
       <a href={`/article/${getSlugForArticle(article)}/`} onClick={apolloOpen(article, onOpen)}>
-        {article.category && <span className="apollo-label">{article.category}</span>}
+        {cardRubric(article.category) && <span className="apollo-label">{cardRubric(article.category)}</span>}
         <span className="apollo-m-img" style={{ aspectRatio: slot.ratio }}>
           <img src={src} srcSet={derivedSrcSet(src)} sizes={slot.size === 'large' ? '(min-width: 1024px) 40vw, 100vw' : '(min-width: 1024px) 24vw, 100vw'} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={article.previewFocus || article.imageFocus ? { objectPosition: article.previewFocus || article.imageFocus } : undefined} />
         </span>
@@ -3987,7 +3990,7 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
             return (
               <li key={a.id}>
                 <a href={`/article/${getSlugForArticle(a)}/`} onClick={apolloOpen(a, onOpen)}>
-                  {a.category && <span className="apollo-label">{a.category}</span>}
+                  {cardRubric(a.category) && <span className="apollo-label">{cardRubric(a.category)}</span>}
                   {/* на телефоне в полосе видно полторы карточки: остальные картинки догружаются при прокрутке */}
                   <span className="apollo-strip-img"><img src={src} srcSet={derivedSrcSet(src)} sizes="(min-width: 1024px) 15vw, 60vw" alt="" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={a.previewFocus ? { objectPosition: a.previewFocus } : undefined} /></span>
                   <h3>{a.previewTitle || a.title}</h3>
@@ -4004,7 +4007,7 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
             <img src={leadSrc} srcSet={derivedSrcSet(leadSrc)} sizes="100vw" alt="" loading="eager" {...{ fetchpriority: 'high' }} decoding="async" referrerPolicy="no-referrer" onError={recoverOriginalImage} style={lead.imageFocus ? { objectPosition: lead.imageFocus } : undefined} />
           </span>
           <span className="apollo-hero-text">
-            {lead.category && <span className="apollo-label apollo-hero-label">{lead.category}</span>}
+            {cardRubric(lead.category) && <span className="apollo-label apollo-hero-label">{cardRubric(lead.category)}</span>}
             <h3 className="apollo-display">{lead.previewTitle || lead.title}</h3>
             {leadStand && <span className="apollo-hero-stand">{leadStand}</span>}
             {(leadAuthor || lead.date) && (
@@ -4107,7 +4110,7 @@ function ArticlesSection({
           <EditorialListCard
             card={{
               key: String(article.id),
-              eyebrow: article.category,
+              eyebrow: isApolloLook() ? cardRubric(article.category) : article.category,
               title: article.previewTitle || article.title,
               standfirst: article.previewHideExcerpt ? undefined : (article.previewExcerpt || article.excerpt),
               byline: article.previewHideAuthor ? undefined : `${t('articles.by')} ${displayArticleAuthor(article)}`,
