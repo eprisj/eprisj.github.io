@@ -54,8 +54,8 @@
     <link rel="preload" href="/fonts/nunito-normal-var-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/cousine-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- Новый вид живёт по своим адресам: /new/, /new/about, /new/article/… Без /new всегда обычный сайт. -->
-    <script>/* Вид решает только адрес, ничего не запоминается: пересланная ссылка открывает то же, что видел отправитель. Пока открыт /new, приложение пишет в историю свои адреса с /new впереди (src/lib/look.ts). */(function(){try{sessionStorage.removeItem('epris-look');localStorage.removeItem('epris-look')}catch(e){}if(!/^\/new(\/|$)/.test(location.pathname))return;document.documentElement.classList.add('look-apollo');['pushState','replaceState'].forEach(function(m){var f=history[m];history[m]=function(s,t,u){if(typeof u==='string'&&/^\/(?!\/|new(?:[\/?#]|$))/.test(u))u='/new'+u;return u===undefined?f.call(history,s,t):f.call(history,s,t,u)}})})();</script>
+    <!-- Журнальный вид – на основных адресах, прежний – на /old/… На Daily наоборот: прежний на основных, новый на /new/… -->
+    <script>/* Вид решает только адрес, ничего не запоминается: пересланная ссылка открывает то же, что видел отправитель. Пока открыт /old (или /new на Daily), приложение пишет в историю свои адреса с ним впереди (src/lib/look.ts). Адреса журнала с /new, разосланные до 27.12.2026, открывают ту же страницу без /new. Отдельные страницы со своим оформлением (кодекс, курс, книга, сотрудничество) не меняются. */(function(){try{sessionStorage.removeItem('epris-look');localStorage.removeItem('epris-look')}catch(e){}var l=location,p=l.pathname,daily=/^daily\./.test(l.hostname);if(!daily&&/^\/new(\/|$)/.test(p)){p=p.slice(4)||'/';history.replaceState(history.state,'',p+l.search+l.hash)}var x=daily?'new':'old',on=new RegExp('^/'+x+'(/|$)').test(p);if(on===daily&&!/^\/(codex|expertise|book|sunsetofthemidnightsun|collab|collaboation|collaboration)(\/|$)/.test(p))document.documentElement.classList.add('look-apollo');if(on)['pushState','replaceState'].forEach(function(m){var f=history[m];history[m]=function(s,t,u){if(typeof u==='string'&&/^\/(?!\/|(?:new|old)(?:[\/?#]|$))/.test(u))u='/'+x+u;return u===undefined?f.call(history,s,t):f.call(history,s,t,u)}})})();</script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-F3F5GCXFBF"></script>
     <script>
@@ -110,8 +110,8 @@
         /* Вовлечённость: сколько страница была ВИДНА и как глубоко её
            прокрутили. Статьи читаются в оверлее со своей прокруткой, поэтому
            глубина берётся из любого прокручиваемого элемента, а не только окна. */
-        /* Новый вид (/new/…) – та же страница: в отчёте просмотры одной статьи не делятся на два адреса. */
-        var pagePath = function () { return location.pathname.replace(/^\/new(?=\/|$)/, "") || "/"; };
+        /* Прежний вид (/old/…, на Daily новый – /new/…) – та же страница: просмотры одной статьи не делятся на два адреса. */
+        var pagePath = function () { return location.pathname.replace(/^\/(?:new|old)(?=\/|$)/, "") || "/"; };
         var cur = null;
         var start = function () {
           cur = { path: pagePath(), host: location.hostname, ms: 0,

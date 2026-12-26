@@ -1097,7 +1097,7 @@ function SearchField({
   );
 }
 
-/* Новый вид в духе Apollo Magazine живёт по своим адресам /new/… (src/lib/look.ts); без /new сайт прежний:
+/* Вид в духе Apollo Magazine: у журнала он на основных адресах (прежний – на /old/…), у Daily – на /new/… (src/lib/look.ts):
    стили apollo.css привязаны к html.look-apollo, класс ставит скрипт в index.html до первого кадра. */
 const isApolloLook = isNewLook;
 
@@ -1183,11 +1183,10 @@ function NavBar({
     && (!isDailySite() || DAILY_TABS.includes(tab.id)));
   /* Cross-links between the two editions sit where Museum sits: the journal
      points to Daily, Daily points back to the journal and the museum. */
-  // In the new look the other edition opens in the new look too (/new/ sets it on that origin).
-  const editionPath = isApolloLook() ? 'new/' : '';
+  // From the journal Daily opens in the look the reader is in; the journal always opens at its main address.
   const externalLinks = isDailySite()
-    ? [{ href: `https://eprisjournal.com/${editionPath}`, label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
-    : [{ href: `https://daily.eprisjournal.com/${editionPath}`, label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
+    ? [{ href: 'https://eprisjournal.com/', label: 'Journal' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }]
+    : [{ href: `https://daily.eprisjournal.com/${isApolloLook() ? 'new/' : ''}`, label: 'Daily' }, { href: 'https://museum.eprisjournal.com/', label: 'Museum' }];
 
   const tabHref = (tab: string) => tab === 'gallery' ? '/' : `/${tab}`;
   const handleTabLink = (event: MouseEvent<HTMLAnchorElement>, tab: string) => {
@@ -5377,7 +5376,7 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
             <nav aria-label="Footer">
               <ul className="apollo-foot-links">
                 {links.map(([tab, label]) => <li key={tab}><a href={`/${tab}`} onClick={nav(tab)}>{label}</a></li>)}
-                {daily ? <li><a href="https://eprisjournal.com/new/">Journal</a></li> : <li><a href="https://daily.eprisjournal.com/new/">Daily</a></li>}
+                {daily ? <li><a href="https://eprisjournal.com/">Journal</a></li> : <li><a href="https://daily.eprisjournal.com/new/">Daily</a></li>}
                 <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
                 <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
               </ul>
@@ -5397,7 +5396,7 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
           <nav aria-label="Legal">
             <ul>{legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}</ul>
           </nav>
-          <p><a href="/classic/">Classic look</a></p>
+          <p><a href={daily ? '/classic/' : '/old/'}>Classic look</a></p>
         </div>
       </div>
     </footer>
@@ -6104,7 +6103,7 @@ export default function App() {
     const onJournalOnlyTab = activeTab !== 'gallery' && !DAILY_TABS.includes(activeTab as VisibilitySectionKey)
       && activeTab !== 'articles';
     if (onJournalOnlyTab || selectedReviewId !== null) {
-      window.location.replace(`${EDITION_ORIGIN.main}${window.location.pathname}${window.location.search}`);
+      window.location.replace(`${EDITION_ORIGIN.main}${sitePath()}${window.location.search}`);
     }
   }, [daily, activeTab, selectedReviewId]);
 
@@ -6120,8 +6119,8 @@ export default function App() {
     : null;
   useEffect(() => {
     if (!articleInOtherEdition) return;
-    const target = EDITION_ORIGIN[articleEdition(articleInOtherEdition)];
-    window.location.replace(`${target}${lookPath(`/article/${entrySlug(articleInOtherEdition) || articleInOtherEdition.id}`)}${window.location.search}`);
+    const edition = articleEdition(articleInOtherEdition);
+    window.location.replace(`${EDITION_ORIGIN[edition]}${lookPath(`/article/${entrySlug(articleInOtherEdition) || articleInOtherEdition.id}`, edition === 'daily')}${window.location.search}`);
   }, [articleInOtherEdition]);
 
   const routeKey = activeSearch ? `search-${activeSearch}` : activeTopic !== null ? `topic-${activeTopic}` : activeTab;

@@ -9,8 +9,8 @@ import {
   blocksToHtml, entryMarkdown, blockImages, publishedStamp, newestFirst, isoDay, plainText, sanitizeHtml,
 } from './reader-text.mjs';
 import { writeAiFiles } from './ai-files.mjs';
-import { writeNewLookStatics } from './new-look-statics.mjs';
-// Every page written in this run is remembered: the new look gets the same pages under /new/ (see the end).
+import { writeStaticLooks } from './new-look-statics.mjs';
+// Every page written in this run is remembered: the other look gets the same pages under its prefix (see the end).
 const writtenPages = new Set();
 function writeFileSync(path, ...rest) {
   if (path.endsWith('/index.html')) writtenPages.add(path);
@@ -1285,31 +1285,35 @@ const notFoundHtml = template.replace('<!--TITLE-->', routeHead('', 'EPRIS Journ
 writeFileSync(join(distDir, '404.html'), notFoundHtml);
 console.log('Generated: /404.html (SPA catch-all)');
 
-/* The new look has its own addresses, /new/… on both sites. They need real pages with their own title and picture:
-   that is what Telegram and other apps show under a link. Only pages written in this run are repeated, so a withdrawn
-   piece leaves no copy behind. rel=canonical keeps pointing to the regular address. */
+/* Two looks (src/lib/look.ts): the journal's previous look is under /old/, Daily's magazine look under /new/, and the
+   journal's own /new/ addresses, sent around before 27.12.2026, still open. All of them need real pages with their
+   own title and picture: that is what Telegram and other apps show under a link. Only pages written in this run are
+   repeated, so a withdrawn piece leaves no copy behind. rel=canonical keeps pointing to the regular address. */
 {
   const dailyRoot = join(distDir, 'daily');
   const fresh = new Set();
+  const repeat = (page, base, prefix, address = `/${prefix}/`) => {
+    const target = join(base, prefix, page.slice(base.length + 1));
+    mkdirSync(dirname(target), { recursive: true });
+    writeFile(target, readFileSync(page, 'utf-8')
+      .replace(/(property="og:url" content="https:\/\/(?:daily\.)?eprisjournal\.com)\//, `$1${address}`));
+    fresh.add(target);
+  };
   for (const page of writtenPages) {
     const daily = page.startsWith(`${dailyRoot}/`);
     const base = daily ? dailyRoot : distDir;
-    const rel = page.slice(base.length + 1);
-    if (/^(?:draft-cards|f|form)\//.test(rel)) continue;
-    const target = join(base, 'new', rel);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFile(target, readFileSync(page, 'utf-8')
-      .replace(/(property="og:url" content="https:\/\/(?:daily\.)?eprisjournal\.com)\//, '$1/new/'));
-    fresh.add(target);
+    if (/^(?:draft-cards|f|form)\//.test(page.slice(base.length + 1))) continue;
+    if (daily) repeat(page, base, 'new');
+    else { repeat(page, base, 'old'); repeat(page, base, 'new', '/'); }
   }
-  // Legal pages and special issues are separate static files: their /new copies are built from the release itself.
-  for (const target of writeNewLookStatics(distDir)) fresh.add(target);
-  for (const root of [join(distDir, 'new'), join(dailyRoot, 'new')]) {
+  // Legal pages and special issues are separate static files: both looks are built from the release itself.
+  for (const target of writeStaticLooks(distDir)) fresh.add(target);
+  for (const root of [join(distDir, 'old'), join(distDir, 'new'), join(dailyRoot, 'new')]) {
     if (!existsSync(root)) continue;
     for (const file of readdirSync(root, { recursive: true })) {
       const path = join(root, String(file));
       if (path.endsWith('/index.html') && !fresh.has(path)) rmSync(dirname(path), { recursive: true, force: true });
     }
   }
-  console.log(`Generated: /new/ – ${fresh.size} pages for the new look`);
+  console.log(`Generated: /old/ and /new/ – ${fresh.size} pages for the two looks`);
 }
