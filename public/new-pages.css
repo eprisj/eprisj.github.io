@@ -108,20 +108,3 @@ html.look-apollo [data-np="issue"] .q p { font-family: var(--ap-head); }
 html.look-apollo [data-np="issue"] main + footer { border-top: 1px solid var(--ap-hair); }
 html.look-apollo [data-np="issue"] .nav button { border-radius: 2px; text-transform: uppercase; font-size: 13px; font-weight: 700; letter-spacing: .03em; }
 html.look-apollo [data-np="issue"] dialog .bar { font-family: var(--ap-sans); }
-
-/* ── quiet header and footer, as on the journal's /new pages (src/quiet.css) ── */
-html.look-apollo .np-bar { border-bottom: 0; }
-html.look-apollo .np-logo { letter-spacing: .14em; }
-html.look-apollo .np-nav a { font-size: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; }
-html.look-apollo .np-foot { background: #fff; color: var(--ap-ink); padding-bottom: 48px; }
-html.look-apollo .np-foot a { color: var(--ap-ink); }
-html.look-apollo .np-foot-top { align-items: center; padding-bottom: 28px; }
-html.look-apollo .np-foot-mark { color: var(--ap-ink); font-size: 24px; letter-spacing: .14em; }
-html.look-apollo .np-foot-links a { font-size: 15px; font-weight: 400; }
-html.look-apollo .np-foot-contact a { color: #5f5f64; }
-html.look-apollo .np-foot-badge { display: none; }
-html.look-apollo .np-foot-base { border-top: 0; padding-top: 0; color: #5f5f64; }
-html.look-apollo .np-foot-base :is(p, a, li) { color: #5f5f64 !important; }
-html.look-apollo .np-foot :focus-visible { outline-color: var(--ap-ink); }
-@media (max-width: 1023px) { html.look-apollo .np-foot-top { align-items: flex-start; } }
-html.look-apollo [data-np="legal"] h1 { text-transform: none; font-size: clamp(27px, 2.9vw, 42px); letter-spacing: 0; line-height: 1.15; }
