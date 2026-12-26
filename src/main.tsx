@@ -4,6 +4,7 @@ import App from './App';
 import './fonts.css';
 import './index.css';
 import './apollo.css';
+import './quiet.css';
 import { startImageReveal } from './lib/imageReveal';
 import { keepLookOnLinks } from './lib/look';
 // Last-resort safety net: App.tsx has its own boundary around each lazy tab

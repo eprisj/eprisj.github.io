@@ -1,5 +1,7 @@
 import { motion, AnimatePresence, LayoutGroup, MotionConfig } from 'framer-motion';
 import { isNewLook, lookPath, sitePath } from './lib/look';
+import { isQuiet } from './lib/quiet';
+import { QuietArticles, QuietCover, QuietIssue, QuietPicture, QuietTiles, plainClick, type QuietItem } from './components/Quiet';
 import { ReactNode, useState, useEffect, useCallback, useMemo, FormEvent, MouseEvent, PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent, CSSProperties, useRef, Suspense, lazy, Component } from 'react';
 // Heavy, rarely-visited tabs are code-split out of the critical bundle –
 // e.g. DesignPage alone carries a 244-item catalogue that has no business
@@ -1100,6 +1102,8 @@ function SearchField({
 /* Новый вид в духе Apollo Magazine живёт по своим адресам /new/… (src/lib/look.ts); без /new сайт прежний:
    стили apollo.css привязаны к html.look-apollo, класс ставит скрипт в index.html до первого кадра. */
 const isApolloLook = isNewLook;
+/* Тихий вид журнала (/new): в строке меню три раздела, остальное в подвале и в меню телефона. */
+const QUIET_TABS: string[] = ['articles', 'reviews', 'issue'];
 
 /* В новом виде поиск – это EPRIS go в том же оформлении (?look=new включает его там). */
 const GO_NEW_URL = 'https://go.eprisjournal.com/?look=new';
@@ -1265,6 +1269,9 @@ function NavBar({
             menu already lists. The pill is small and quiet on purpose; the tap
             target underneath it is not, hence the inset ::after. */}
         <div className="relative z-10 flex items-center">
+          {isQuiet() && (
+            <button type="button" onClick={openGoSearch} aria-label="Open search" className="w-11 h-11 inline-flex items-center justify-center"><Search size={22} strokeWidth={1.7} /></button>
+          )}
           <button
             type="button"
             onClick={() => { setIsMenuOpen(false); setIsLangOpen(true); }}
@@ -1282,6 +1289,20 @@ function NavBar({
       </nav>
 
       {/* ── Desktop header ── */}
+      {isQuiet() ? (
+      <nav className="q-nav hidden lg:grid" aria-label="Main">
+        <div>
+          {tabs.filter((tab) => QUIET_TABS.includes(tab.id)).map((tab) => (
+            <a key={tab.id} href={tabHref(tab.id)} onClick={(event) => handleTabLink(event, tab.id)} aria-current={activeTab === tab.id ? 'page' : undefined}>{tab.label}</a>
+          ))}
+        </div>
+        <a href="/" className="q-logo" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`} aria-current={activeTab === 'gallery' ? 'page' : undefined}><DailyMark />{brandName}</a>
+        <div>
+          <a href={PATREON_URL} target="_blank" rel="noopener noreferrer">Support</a>
+          <button type="button" onClick={openGoSearch} aria-label="Open search"><Search size={22} strokeWidth={1.7} /></button>
+        </div>
+      </nav>
+      ) : (
       <nav className="apollo-nav hidden lg:flex fixed top-0 left-0 w-full z-50 bg-[var(--c-bg)] border-b border-[var(--c-accent)] text-xs font-display lowercase tracking-widest text-[var(--c-accent)] h-16">
         {/* Logo Section */}
         <div className={`apollo-logo w-64 px-6 flex items-center shrink-0 z-50 ${activeTab === 'gallery' && !isApolloLook() ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'bg-[var(--c-bg)] text-[var(--c-accent)]'} transition-colors duration-200`}>
@@ -1383,6 +1404,7 @@ function NavBar({
 
         </div>
       </nav>
+      )}
 
       {/* Mobile language sheet – reachable directly from the header, with
           full language names and thumb-sized targets. */}
@@ -1500,7 +1522,26 @@ function NavBar({
 
       {/* Mobile Menu Overlay */}
       <AnimatePresence>
-        {isMenuOpen && (
+        {isMenuOpen && isQuiet() && (
+          <motion.div key="quiet-menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="q-menu lg:hidden">
+            <nav aria-label="Menu">
+              <ul>
+                {tabs.filter((tab) => QUIET_TABS.includes(tab.id)).map((tab) => (
+                  <li key={tab.id}><a href={tabHref(tab.id)} aria-current={activeTab === tab.id ? 'page' : undefined} onClick={plainClick(() => { setActiveTab(tab.id); setIsMenuOpen(false); })}>{tab.label}</a></li>
+                ))}
+              </ul>
+              <ul className="q-menu-more">
+                {externalLinks.map((link) => <li key={link.href}><a href={link.href}>{link.label}</a></li>)}
+                {tabs.filter((tab) => !QUIET_TABS.includes(tab.id)).map((tab) => (
+                  <li key={tab.id}><a href={tabHref(tab.id)} aria-current={activeTab === tab.id ? 'page' : undefined} onClick={plainClick(() => { setActiveTab(tab.id); setIsMenuOpen(false); })}>{tab.label}</a></li>
+                ))}
+                <li><a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">Get the app</a></li>
+                <li><a href={PATREON_URL} target="_blank" rel="noopener noreferrer">Support</a></li>
+              </ul>
+            </nav>
+          </motion.div>
+        )}
+        {isMenuOpen && !isQuiet() && (
           <motion.div
             initial={{ opacity: 0, y: -18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -3961,6 +4002,65 @@ function ApolloIssueBlock() {
   );
 }
 
+/* Тихая главная журнала: одна большая картина, ряды по три, интервью Жимми Делатура, обложка выпуска, обзоры. */
+function quietArticle(a: Article, onOpen?: (article: Article) => void): QuietItem & { category?: string } {
+  const image = resolveMediaSource(a.previewImageUrl || a.imageUrl || a.imageSeed, 1200, 800);
+  return { key: String(a.id), href: `/article/${getSlugForArticle(a)}/`, title: a.previewTitle || a.title, image, srcSet: derivedSrcSet(image), focus: a.previewFocus || (a.previewImageUrl ? undefined : a.imageFocus), category: a.category, onOpen: onOpen && (() => onOpen(a)) };
+}
+function quietReview(r: Review, onOpen?: (review: Review) => void): QuietItem {
+  const image = resolveMediaSource(r.imageUrl || `review-${r.id}`, 1200, 800);
+  return { key: String(r.id), href: `/review/${getSlugForReview(r)}`, title: r.title, image, srcSet: derivedSrcSet(image), onOpen: onOpen && (() => onOpen(r)) };
+}
+
+function QuietFront({ articles, reviews, onOpen, onOpenReview, onAllReviews, onAllArticles, t }: {
+  articles: Article[]; reviews: Review[]; onOpen: (article: Article) => void; onOpenReview: (review: Review) => void;
+  onAllArticles?: () => void; onAllReviews?: () => void; t: (key: string) => string;
+}) {
+  const list = orderArticles(articles).filter((a) => !a.hideInList);
+  if (!list.length) return null;
+  const lead = list[0];
+  // the interview beside its picture is always Jimmy Delatour (id 112), as on the earlier new home; else the next article
+  const wide = list.slice(1).find((a) => Number(a.id) === 112) || list[4];
+  const rest = list.slice(1).filter((a) => a !== wide).map((a) => quietArticle(a, onOpen));
+  const leadItem = { ...quietArticle(lead, onOpen), image: resolveMediaSource(lead.imageUrl || lead.previewImageUrl || lead.imageSeed, 2400, 1400) };
+  leadItem.srcSet = derivedSrcSet(leadItem.image);
+  leadItem.focus = lead.imageFocus;
+  const stand = lead.previewHideExcerpt ? '' : (lead.previewExcerpt || lead.excerpt || '');
+  // one sentence is enough under the picture; the article opens with the whole standfirst
+  const line = stand.match(/^.{24,}?[.!?](?=\s|$)/)?.[0] || stand;
+  const wideItem = wide && quietArticle(wide, onOpen);
+  return (
+    <div className="q-front">
+      <h2 className="sr-only">{t('homepage.articlesTitle')}</h2>
+      <article className="q-lead">
+        <a href={leadItem.href} onClick={plainClick(leadItem.onOpen)}>
+          <QuietPicture item={leadItem} sizes="(min-width: 1440px) 1296px, 92vw" eager />
+          <h3>{leadItem.title}</h3>
+          {line && <p>{line}</p>}
+        </a>
+      </article>
+      <QuietTiles items={rest.slice(0, 3)} />
+      {wide && wideItem && (
+        <article className="q-wide">
+          <a href={wideItem.href} onClick={plainClick(wideItem.onOpen)}>
+            <QuietPicture item={wideItem} sizes="(min-width: 1024px) 55vw, 92vw" />
+            <span><h3>{wideItem.title}</h3>{!wide.previewHideAuthor && <span className="q-by">{displayArticleAuthor(wide)}</span>}</span>
+          </a>
+        </article>
+      )}
+      <QuietCover />
+      <QuietTiles items={rest.slice(3, 9)} />
+      {onAllArticles && <p className="q-all"><a href="/articles" onClick={plainClick(onAllArticles)}>All articles</a></p>}
+      {reviews.length > 0 && (
+        <section aria-labelledby="q-reviews">
+          <h2 id="q-reviews" className="q-head"><a href="/reviews" onClick={plainClick(onAllReviews)}>{t('nav.reviews')}</a></h2>
+          <QuietTiles items={reviews.slice(0, 3).map((r) => quietReview(r, onOpenReview))} />
+        </section>
+      )}
+    </div>
+  );
+}
+
 function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, onAllReviews, t }: {
   articles: Article[]; reviews: Review[]; onOpen: (article: Article) => void; onOpenReview: (review: Review) => void;
   onAllArticles?: () => void; onAllReviews?: () => void; t: (key: string) => string;
@@ -4069,6 +4169,8 @@ function ApolloMasthead({ home, title, brandName, onHome }: { home: boolean; tit
     io.observe(ref.current);
     return () => { io.disconnect(); window.clearTimeout(timer); delete root.dataset.mast; delete root.dataset.mastAnim; };
   }, [home]);
+  // тихий вид: название уже стоит в строке меню, второй раз крупно его не повторяем
+  if (home && isQuiet()) return <h1 className="sr-only">{brandName}</h1>;
   return (
     <div className="apollo-mast" ref={ref}>
       {home
@@ -5365,6 +5467,31 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
   /* Подвал: слева название, справа одна строка разделов и связь; внизу мелкая строка
      с правами, юридическими ссылками и переходом к старому виду. Без заголовков колонок. */
   const nav = (tab: string) => (e: React.MouseEvent) => { e.preventDefault(); onNavigate(tab); window.scrollTo({ top: 0 }); };
+  if (isQuiet()) return (
+    <footer className="q-foot">
+      <div>
+        <a href="/" aria-label={`${publicationName} – home`}><DailyMark /></a>
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="https://daily.eprisjournal.com/new/">Daily</a></li>
+            {links.filter(([tab]) => !QUIET_TABS.includes(tab)).map(([tab, label]) => <li key={tab}><a href={`/${tab}`} onClick={nav(tab)}>{label}</a></li>)}
+            <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
+            <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
+            <li><a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">Get the app</a></li>
+            {instagramUrl && <li><a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a></li>}
+            {contactEmail && <li><a href={`mailto:${contactEmail}`}>Email</a></li>}
+          </ul>
+        </nav>
+      </div>
+      <nav aria-label="Legal">
+        <ul>
+          <li>© 2026 {publicationName}</li>
+          {legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}
+          <li><a href="/classic/">Classic look</a></li>
+        </ul>
+      </nav>
+    </footer>
+  );
   return (
     <footer className="apollo-foot">
       <div className="apollo-foot-inner">
@@ -5805,8 +5932,9 @@ export default function App() {
       if (!homepageArticles.length) return null;
       // Daily opens straight on its list: no rule and no 180px gap above it on a phone.
       if (isApolloLook()) {
+        const Front = isQuiet() ? QuietFront : ApolloFront;
         return <section className="homepage-articles" aria-label={t('homepage.articlesTitle')}>
-          <ApolloFront
+          <Front
             articles={orderArticles(generalArticles(articles)).filter((article) => !article.hideOnHome).slice(0, 19)}
             reviews={isSectionEnabled('reviews') ? homepageApolloReviews : []}
             onOpen={(article) => handleSelectArticle(article.id, article)}
@@ -6147,7 +6275,8 @@ export default function App() {
       <div>
         {activeTab === 'issue' ? (
           <LazyTab>
-            {isApolloLook() && (
+            {isQuiet() && <QuietIssue articles={articles.map((article) => quietArticle(article))} reviews={reviews.map((review) => quietReview(review))} />}
+            {isApolloLook() && !isQuiet() && (
               <div className="apollo-issue-mast max-w-[1600px] mx-auto px-4 sm:px-8 md:px-16">
                 <ApolloMasthead home={false} title={t('nav.issue')} brandName={brandName} onHome={handleHome} />
               </div>
@@ -6225,8 +6354,10 @@ export default function App() {
                     </SafePart>
                   ))}</>
                 )}
-                {activeTab === 'articles' && <ArticlesSection articles={generalArticles(articles)} onArticleClick={(article) => handleSelectArticle(article.id, article)} t={t} />}
-                {activeTab === 'reviews' && <ReviewsSection reviews={generalReviews(reviews)} t={t} onReviewClick={handleSelectReview} />}
+                {activeTab === 'articles' && isQuiet() && <QuietArticles items={orderArticles(generalArticles(articles)).filter((article) => !article.hideInList).map((article) => quietArticle(article, (a) => handleSelectArticle(a.id, a)))} />}
+                {activeTab === 'reviews' && isQuiet() && <QuietTiles level={2} items={[...generalReviews(reviews)].sort((a, b) => articleTimestamp(b) - articleTimestamp(a) || Number(b.id) - Number(a.id)).map((review) => quietReview(review, handleSelectReview))} />}
+                {activeTab === 'articles' && !isQuiet() && <ArticlesSection articles={generalArticles(articles)} onArticleClick={(article) => handleSelectArticle(article.id, article)} t={t} />}
+                {activeTab === 'reviews' && !isQuiet() && <ReviewsSection reviews={generalReviews(reviews)} t={t} onReviewClick={handleSelectReview} />}
                 {activeTab === 'about' && <AboutSection t={t} currentLang={currentLang} onOpenManifest={() => handleSetTab('manifest')} />}
                 {activeTab === 'manifest' && <ManifestPage t={t} currentLang={currentLang} />}
               </>
@@ -6234,7 +6365,7 @@ export default function App() {
           </main>
         )}
 
-        {activeTab !== 'issue' && activeTab !== 'design' && activeTab !== 'museum' && activeTab !== 'studio' && activeTab !== 'radio' && activeTab !== 'podcasts' && activeTab !== 'passport' && <SiteFooter
+        {(activeTab !== 'issue' || isQuiet()) && activeTab !== 'design' && activeTab !== 'museum' && activeTab !== 'studio' && activeTab !== 'radio' && activeTab !== 'podcasts' && activeTab !== 'passport' && <SiteFooter
           lang={currentLang}
           title={footerTitle}
           description={footerDescription}

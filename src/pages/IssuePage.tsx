@@ -5,6 +5,7 @@ import type { Article, Issue } from '../data';
 import { SupportJournal } from '../components/SupportJournal';
 import { EDITIONS, EditionReader, editionWords, pageFromHash, pageSrc, useEditionManifest } from './EditionReader';
 import type { EditionManifest } from './EditionReader';
+import { isQuiet } from '../lib/quiet';
 
 const COVER_BASE =
   'https://raw.githubusercontent.com/eprisj/eprisj.github.io/main/%D1%81over';
@@ -346,7 +347,8 @@ export function IssuePage({
 
   return (
     <div className="apollo-ip pt-16 min-h-screen bg-[var(--c-bg)]">
-      <WinterIssue lang={lang} />
+      {/* the quiet new look draws the current issue itself (components/Quiet.tsx) */}
+      {!isQuiet() && <WinterIssue lang={lang} />}
       <PastEdition manifest={manifest} base={edition.base} lang={lang} onRead={setReaderPage} />
 
       {/* Вместо архива прежних выпусков – поддержка журнала: полное издание
