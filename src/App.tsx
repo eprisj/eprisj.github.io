@@ -3871,20 +3871,20 @@ const APOLLO_MOSAIC_B: ApolloSlot[] = [{ size: 'medium', ratio: '2 / 3' }, { siz
    грузится лениво, поэтому несколько строк повторены здесь, а не импортированы. */
 const APOLLO_ISSUE = {
   base: 'https://eprisjournal.com/winter/',
-  pdf: 'https://eprisjournal.com/winter/epris-winter-2026-inside.pdf',
-  cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp?v=6',
+  pdf: 'https://eprisjournal.com/winter/epris-journal-winter-2026-inside.pdf',
+  cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp?v=7',
   season: 'Winter 2026 · Issue No. 02',
   title: 'Inside',
   // разделы открываются в листалке сразу на своей странице (как на /issue)
   sections: [
     { num: 'I', page: 6, title: 'Conversations' },
-    { num: 'II', page: 73, title: 'Painting, Sculpture, Matter' },
-    { num: 'III', page: 138, title: 'Looking Back, Looking Twice' },
-    { num: 'IV', page: 182, title: 'Architecture and the City' },
-    { num: 'V', page: 223, title: 'Design and the Table' },
+    { num: 'II', page: 280, title: 'Painting, Sculpture, Matter' },
+    { num: 'III', page: 516, title: 'Looking Back, Looking Twice' },
+    { num: 'IV', page: 630, title: 'Architecture and the City' },
+    { num: 'V', page: 760, title: 'Design and the Table' },
   ],
   lede: 'Forty stories and two reviews from October to December.',
-  meta: '245 pages',
+  meta: '830 pages',
 };
 
 /* Nearly every piece is Art, so the word says nothing over a card; Interview, Design and the rest stay. */
@@ -3937,7 +3937,7 @@ function ApolloIssueBlock() {
     <section className="apollo-issue" aria-labelledby="apollo-issue-title">
       <div className="apollo-issue-inner">
         <a href={issue.base} className="apollo-issue-cover" aria-label={`${issue.title}: leaf through`}>
-          <img src={issue.cover} alt={`${issue.title} – EPRIS Journal, Winter 2026`} width={1240} height={1617} loading="lazy" decoding="async" />
+          <img src={issue.cover} alt={`${issue.title} – EPRIS Journal, Winter 2026`} width={1400} height={1826} loading="lazy" decoding="async" />
         </a>
         <div className="apollo-issue-text">
           <h2 id="apollo-issue-title" className="apollo-display">Current Issue</h2>
