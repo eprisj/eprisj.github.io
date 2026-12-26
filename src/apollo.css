@@ -691,3 +691,12 @@ html.look-apollo .apollo-review-foot .apollo-credit p.font-serif:first-child { f
 html.look-apollo .apollo-review-foot .apollo-credit p.font-serif:not(:first-child) { font-size: 15px; color: rgb(var(--c-accent-rgb) / .85) !important; }
 html.look-apollo .apollo-review-foot .apollo-credit p.font-mono:not(.apollo-credit-date) { font-weight: 700; color: rgb(var(--c-accent-rgb) / .7) !important; }
 html.look-apollo .apollo-review-foot .apollo-credit a { display: inline-block; margin: -14px 0; padding: 14px 0; font-weight: 700; color: var(--ap-ink) !important; }
+
+/* iPad, narrow window: the section names, the search and the two buttons stand in one row without touching */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html.look-apollo .apollo-nav { font-size: 14px; }
+  html.look-apollo:not([data-mast="in"]) .apollo-nav .apollo-logo { padding-right: 22px; }
+  html.look-apollo .apollo-nav > div:nth-of-type(2) { gap: 14px; }
+  html.look-apollo .apollo-nav > div:last-child { gap: 4px; }
+  html.look-apollo .apollo-nav-actions { margin-left: 4px; gap: 8px; }
+}
