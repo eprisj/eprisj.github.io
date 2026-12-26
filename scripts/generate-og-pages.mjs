@@ -1285,30 +1285,31 @@ const notFoundHtml = template.replace('<!--TITLE-->', routeHead('', 'EPRIS Journ
 writeFileSync(join(distDir, '404.html'), notFoundHtml);
 console.log('Generated: /404.html (SPA catch-all)');
 
-/* Two looks (src/lib/look.ts): the journal's previous look is under /old/, Daily's magazine look under /new/, and the
-   journal's own /new/ addresses, sent around before 27.12.2026, still open. All of them need real pages with their
-   own title and picture: that is what Telegram and other apps show under a link. Only pages written in this run are
-   repeated, so a withdrawn piece leaves no copy behind. rel=canonical keeps pointing to the regular address. */
+/* Two looks (src/lib/look.ts): the previous look of both sites is under /old/, and the /new/ addresses, sent around
+   before 27.12.2026, still open. All of them need real pages with their own title and picture: that is what Telegram
+   and other apps show under a link. Only pages written in this run are repeated, so a withdrawn piece leaves no copy
+   behind. rel=canonical keeps pointing to the regular address. */
 {
   const dailyRoot = join(distDir, 'daily');
   const fresh = new Set();
-  const repeat = (page, base, prefix, address = `/${prefix}/`) => {
-    const target = join(base, prefix, page.slice(base.length + 1));
-    mkdirSync(dirname(target), { recursive: true });
-    writeFile(target, readFileSync(page, 'utf-8')
-      .replace(/(property="og:url" content="https:\/\/(?:daily\.)?eprisjournal\.com)\//, `$1${address}`));
-    fresh.add(target);
-  };
   for (const page of writtenPages) {
-    const daily = page.startsWith(`${dailyRoot}/`);
-    const base = daily ? dailyRoot : distDir;
-    if (/^(?:draft-cards|f|form)\//.test(page.slice(base.length + 1))) continue;
-    if (daily) repeat(page, base, 'new');
-    else { repeat(page, base, 'old'); repeat(page, base, 'new', '/'); }
+    const base = page.startsWith(`${dailyRoot}/`) ? dailyRoot : distDir;
+    const rel = page.slice(base.length + 1);
+    if (/^(?:draft-cards|f|form)\//.test(rel)) continue;
+    const html = readFileSync(page, 'utf-8');
+    for (const [prefix, copy] of [
+      ['old', html.replace(/(property="og:url" content="https:\/\/(?:daily\.)?eprisjournal\.com)\//, '$1/old/')],
+      ['new', html],
+    ]) {
+      const target = join(base, prefix, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFile(target, copy);
+      fresh.add(target);
+    }
   }
   // Legal pages and special issues are separate static files: both looks are built from the release itself.
   for (const target of writeStaticLooks(distDir)) fresh.add(target);
-  for (const root of [join(distDir, 'old'), join(distDir, 'new'), join(dailyRoot, 'new')]) {
+  for (const root of [distDir, dailyRoot].flatMap((base) => [join(base, 'old'), join(base, 'new')])) {
     if (!existsSync(root)) continue;
     for (const file of readdirSync(root, { recursive: true })) {
       const path = join(root, String(file));

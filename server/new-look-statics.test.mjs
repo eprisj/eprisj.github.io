@@ -40,14 +40,6 @@ test('the previous look of an issue under /old/ keeps its files, language switch
   assert.match(out, /:location\.pathname\)\}/, 'the page itself still reads its real address');
 });
 
-test('Daily keeps the magazine look under /new/', () => {
-  const out = toNewLook(issue, 'wood', 'issue', '/new', '');
-  assert.match(out, /<head>\n<base href="\/wood\/">/);
-  assert.match(out, /href="\/new\/article\/47\/"/);
-  assert.match(out, /location\.pathname\.replace\(\/\^\\\/new\(/);
-  assert.match(out, /href="\/wood\/">Classic look/);
-});
-
 test('a legal page gets the style before </head> and marks itself in the footer', () => {
   const out = toNewLook(legal, 'privacy', 'legal');
   assert.doesNotMatch(out, /<base/);
@@ -61,17 +53,15 @@ test('a legal page gets the style before </head> and marks itself in the footer'
   assert.match(old, /rel="canonical" href="https:\/\/eprisjournal.com\/privacy\/"/, 'search engines keep the regular address');
 });
 
-test('a release holds both looks for both sites, and refuses to take the new look for the source', () => {
+test('a release holds both looks, and refuses to take the new look for the source', () => {
   const dist = mkdtempSync(join(tmpdir(), 'looks-'));
   try {
     mkdirSync(join(dist, 'privacy'));
     writeFileSync(join(dist, 'privacy', 'index.html'), legal);
-    assert.equal(writeStaticLooks(dist).length, 5);
+    assert.equal(writeStaticLooks(dist).length, 3);
     const read = (...parts) => readFileSync(join(dist, ...parts, 'index.html'), 'utf-8');
     assert.match(read('privacy'), /look-apollo/);
     assert.doesNotMatch(read('old', 'privacy'), /look-apollo/);
-    assert.equal(read('daily', 'privacy'), legal, 'Daily shows what it showed');
-    assert.match(read('daily', 'new', 'privacy'), /look-apollo/);
     assert.match(read('new', 'privacy'), /location\.replace\('\/privacy\/'/);
     assert.throws(() => writeStaticLooks(dist), /already in the magazine look/);
   } finally { rmSync(dist, { recursive: true, force: true }); }
