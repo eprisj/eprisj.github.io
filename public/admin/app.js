@@ -5064,6 +5064,7 @@ function setEditorData(data, options = {}) {
   saveSettings();
   queueMonitoringChecks(120);
   try { window._renderVisibility?.(); } catch {}
+  window.dispatchEvent(new CustomEvent('epris:content'));
   // Метрики считаются из контента, поэтому пересчитываются вместе с ним, а не
   // ждут кнопки «Обновить»: иначе вкладка показывала бы позавчерашние цифры.
   try { renderEditorialMetrics(); } catch {}
@@ -12206,70 +12207,7 @@ globalTextareaObserver.observe(document.body, { childList: true, subtree: true }
     });
   }
 
-  // CMD+K SEARCH
-  const cmdkModal = document.getElementById('cmdkModal');
-  const cmdkInput = document.getElementById('cmdkInput');
-  const cmdkResults = document.getElementById('cmdkResults');
-  if (cmdkModal && cmdkInput && cmdkResults) {
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        cmdkModal.style.display = 'flex';
-        cmdkInput.value = '';
-        cmdkResults.innerHTML = '<div class="cmdk-empty">Введіть текст для пошуку</div>';
-        setTimeout(() => cmdkInput.focus(), 50);
-      }
-      if (e.key === 'Escape' && cmdkModal.style.display === 'flex') {
-        cmdkModal.style.display = 'none';
-      }
-    });
-
-    cmdkModal.addEventListener('click', (e) => {
-      if (e.target === cmdkModal) cmdkModal.style.display = 'none';
-    });
-
-    cmdkInput.addEventListener('input', () => {
-      const q = cmdkInput.value.toLowerCase().trim();
-      if (!q) {
-        cmdkResults.innerHTML = '<div class="cmdk-empty">Введіть текст для пошуку</div>';
-        return;
-      }
-
-      let resHtml = '';
-      let siteData = {};
-      try { siteData = JSON.parse(document.getElementById('editor').value || '{}'); } catch(e) {}
-
-      // Search Articles
-      if (Array.isArray(siteData.articles)) {
-        siteData.articles.forEach(a => {
-          const id = String(a.id ?? '');
-          if (String(a.title || '').toLowerCase().includes(q) || id.toLowerCase().includes(q)) {
-            resHtml += `<button type="button" class="cmdk-item" data-article-id="${escapeHtml(id)}">
-              <span class="cmdk-item-title">${escapeHtml(a.title || id)}</span>
-              <span class="cmdk-item-type">Стаття</span>
-            </button>`;
-          }
-        });
-      }
-
-      if (!resHtml) {
-        resHtml = '<div class="cmdk-empty">Нічого не знайдено</div>';
-      }
-      cmdkResults.innerHTML = resHtml;
-    });
-    // Результат поиска открывает статью во вкладке «Контент» (раньше вёл на несуществующую #visual)
-    cmdkResults.addEventListener('click', (event) => {
-      const item = event.target.closest('.cmdk-item[data-article-id]');
-      if (!item) return;
-      document.getElementById('cmdkModal').style.display = 'none';
-      document.querySelector('.sidebar .tab-btn[data-tab="content"]')?.click();
-      const section = document.getElementById('visualSection');
-      if (section.value !== 'articles') { section.value = 'articles'; section.dispatchEvent(new Event('change')); }
-      const entry = document.getElementById('visualEntry');
-      entry.value = item.dataset.articleId;
-      entry.dispatchEvent(new Event('change'));
-    });
-  }
+  // Поиск по ⌘K, календарь выхода и проверка материала живут в desk.js.
 
   // DRAG & DROP IMAGE UPLOAD FOR TEXTAREAS
   document.addEventListener('dragover', (e) => {
@@ -15032,6 +14970,15 @@ async function flushModernEditor() {
     return flushLocal();
   };
   window._wysReload = reload;
+  /* Перед чужим сохранением этой же записи (календарь, автоисправление) своя
+     отложенная публикация снимается, а начатая дожидается конца: иначе она
+     ушла бы следом со старыми полями и отменила бы новую дату выхода. */
+  window._wysSettle = async (id) => {
+    if (Number(_ctx?.id) !== Number(id)) return;
+    clearTimeout(_publishTimer);
+    while (_publishing) await new Promise((done) => setTimeout(done, 80));
+    clearTimeout(_publishTimer);
+  };
   // Shared with initReviewCanvas below — same media library, same picker UX.
   window._wysOpenImagePicker = openImagePicker;
 })();
@@ -15698,6 +15645,12 @@ async function flushModernEditor() {
     return flushLocal();
   };
   window._revReload = reload;
+  window._revSettle = async (id) => {
+    if (Number(_id) !== Number(id)) return;
+    clearTimeout(_publishTimer);
+    while (_publishing) await new Promise((done) => setTimeout(done, 80));
+    clearTimeout(_publishTimer);
+  };
 })();
 
 // ═══════════════════════════════════════════════════════════
@@ -20574,3 +20527,148 @@ function collectEntryImages(entry) {
     open.closest('.wys-export').querySelector('[data-export-toggle]').focus();
   });
 })();
+
+// ─── Мост для desk.js: календарь выхода, поиск, проверка материала ──────────
+// desk.js не трогает документ сам: читает через read() и сохраняет только
+// через функции ниже, то есть теми же путями, что и редактор.
+const RELEASE_FIELDS = ['draft', 'publishAt', 'date'];
+
+function releaseFieldsOf(entry) {
+  return Object.fromEntries(RELEASE_FIELDS.map((key) => [key, entry[key]]));
+}
+
+function applyReleaseFields(entry, fields) {
+  for (const key of RELEASE_FIELDS) {
+    if (fields[key] === undefined || fields[key] === false) delete entry[key];
+    else entry[key] = fields[key];
+  }
+}
+
+// iso – поставить на выход, null – вернуть в черновики.
+function releaseFieldsFor(entry, iso) {
+  const next = deepClone(entry);
+  if (iso) { delete next.draft; next.publishAt = iso; } else { next.draft = true; delete next.publishAt; }
+  stampReleaseDate(next);
+  return releaseFieldsOf(next);
+}
+
+function assertReleasable(data, section, entry) {
+  if (!entry) throw new Error('Записи уже нет на сервере. Нажмите «Загрузить».');
+  if (!entry.draft && !isFutureRelease(entry)) throw new Error('Материал уже опубликован: из календаря его не переносят.');
+  if (data?.visibility?.entities?.[section]?.[String(entry.id)] === false) {
+    throw new Error('Запись скрыта в разделе «Видимость»: сначала включите её там.');
+  }
+}
+
+const editionApi = (edition) => (edition === 'daily' ? 'https://api.eprisjournal.com/daily/content' : 'https://api.eprisjournal.com/content');
+const OWN_EDITION = IS_DAILY_ADMIN ? 'daily' : 'journal';
+
+async function fetchEdition(edition) {
+  const url = edition === 'daily' ? editionApi(edition) : `${editionApi(edition)}?lang=${DEFAULT_LANGUAGE}`;
+  const res = await fetchWithTimeout(url, { cache: 'no-store' }, 60000);
+  if (!res.ok) throw new Error('Сервер вернул статус ' + res.status);
+  return res.json();
+}
+
+/* Меняет запись и сохраняет её на сервере. Своё издание идёт обычной дорогой
+   редактора со сторожем устаревших копий; у соседнего запись берётся свежей с
+   сервера, поэтому чужую правку текста перезаписать нечем. */
+async function patchEntry(edition, section, id, mutate) {
+  if (edition === OWN_EDITION) {
+    await flushActiveEditorialCanvas();
+    await (section === 'reviews' ? window._revSettle : window._wysSettle)?.(id);
+    const data = parseEditorJson();
+    const entries = getSectionArray(data, section, DEFAULT_LANGUAGE, false);
+    const index = entries.findIndex((item) => Number(item.id) === Number(id));
+    const wasDirty = isEditorDirty();
+    const next = mutate(data, entries[index] ? deepClone(entries[index]) : null);
+    const problem = validateEntityShape(section, normalizeEntityForServer(section, next));
+    if (problem) throw new Error(problem);
+    await saveEntityToServer(section, DEFAULT_LANGUAGE, next);
+    // Холст 60 мс после записи не перечитывает документ (_suspendReload). Быстрое
+    // сохранение укладывалось в это окно, и холст оставался со старым статусом.
+    await new Promise((done) => setTimeout(done, 80));
+    // Пока шло сохранение, в редакторе могли печатать: документ читаем заново.
+    const now = parseEditorJson();
+    const list = getSectionArray(now, section, DEFAULT_LANGUAGE, false);
+    const at = list.findIndex((item) => Number(item.id) === Number(id));
+    if (at >= 0) list[at] = next;
+    pendingVisualEntryId = Number(visualEntrySelect.value) || null;
+    setEditorData(now, { markSynced: !wasDirty });
+    return next;
+  }
+  const base = editionApi(edition);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const meta = await fetch(`${base}/meta`, { cache: 'no-store' }).then((res) => res.json());
+    const data = await fetchEdition(edition);
+    const current = (Array.isArray(data[section]) ? data[section] : []).find((item) => Number(item.id) === Number(id));
+    const next = normalizeEntityForServer(section, mutate(data, current ? deepClone(current) : null));
+    const problem = validateEntityShape(section, next);
+    if (problem) throw new Error(problem);
+    const res = await fetch(`${base}/entity`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': getAdminPassword() },
+      body: JSON.stringify({ section, id: next.id, entity: next, lang: DEFAULT_LANGUAGE, expectedVersion: meta.version, baseLoadedAt: meta.modified }),
+    });
+    const reply = await res.json().catch(() => ({}));
+    if (res.status === 409 || res.status === 412) continue;
+    if (!res.ok || !reply.ok) throw new Error(reply.error || 'Сервер вернул статус ' + res.status);
+    return next;
+  }
+  throw new Error('Запись одновременно правят в другом месте. Повторите через минуту.');
+}
+
+window.eprisDesk = {
+  own: OWN_EDITION,
+  read: readEditorJson,
+  fetchEdition,
+  escapeHtml,
+  kyiv: { parts: kyivParts, dayKey: kyivDayKey, toIso: kyivToIso },
+  isFuture: isFutureRelease,
+  stateOf: getPublicationState,
+  errorText: getErrorMessage,
+  toast: showToastWithAction,
+  warn: (text) => showToast('error', text, 9000),
+  forms: () => formsFetch('/list').then((data) => (Array.isArray(data?.forms) ? data.forms : [])),
+  openForm: (id) => { document.querySelector('.tab-btn[data-tab="forms"]')?.click(); setTimeout(() => openFormEditor(id), 300); },
+  current: () => ({ section: visualSectionSelect.value, id: Number(visualEntrySelect.value) }),
+  openEntry(section, id) {
+    document.querySelector('.tab-btn[data-tab="content"]')?.click();
+    visualSectionSelect.value = section;
+    visualLangSelect.value = DEFAULT_LANGUAGE;
+    if (visualSearchInput) visualSearchInput.value = '';
+    if (visualStatusFilter) visualStatusFilter.value = 'all';
+    pendingVisualEntryId = Number(id);
+    refreshVisualEditor();
+    visualEntrySelect.dispatchEvent(new Event('change', { bubbles: true }));
+  },
+  // Запись, как она выглядит в редакторе прямо сейчас, вместе с несохранённым.
+  async currentEntry() {
+    await flushActiveEditorialCanvas();
+    const { section, id } = window.eprisDesk.current();
+    const list = readEditorJson()?.[section];
+    return { section, id, entry: (Array.isArray(list) ? list : []).find((item) => Number(item.id) === id) || null };
+  },
+  // Ставит на выход (iso) или снимает (null). Возвращает функцию отмены.
+  async release(edition, section, id, iso) {
+    let before = null;
+    let after = null;
+    await patchEntry(edition, section, id, (data, entry) => {
+      assertReleasable(data, section, entry);
+      before = releaseFieldsOf(entry);
+      after = releaseFieldsFor(entry, iso);
+      applyReleaseFields(entry, after);
+      return entry;
+    });
+    return () => patchEntry(edition, section, id, (data, entry) => {
+      assertReleasable(data, section, entry);
+      applyReleaseFields(entry, before);
+      return entry;
+    });
+  },
+  replaceEntry: (section, id, make) => patchEntry(OWN_EDITION, section, id, (data, entry) => {
+    if (!entry) throw new Error('Сначала выберите запись.');
+    return make(entry);
+  }),
+};
+window.dispatchEvent(new CustomEvent('epris:desk'));

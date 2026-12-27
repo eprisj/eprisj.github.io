@@ -23,6 +23,7 @@
       try { localStorage.removeItem('epris_theme'); } catch (e) {}
     </script>
     <link rel="stylesheet" href="./pages-look.css?v=1.3" />
+    <link rel="stylesheet" href="./desk.css?v=1" />
   </head>
   <body>
     <div id="toastContainer" class="toast-container"></div>
@@ -151,6 +152,13 @@
                 <span class="sb-label" data-i18n="nav.content">Publications</span>
               </button>
               <button class="sb-pin" type="button" data-pin="content" title="Pin to Pinned" aria-label="Pin section “Publications” to Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 3.5h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3Z"/><path d="M12 12v8.5"/></svg></button>
+            </div>
+            <div class="sb-item" data-home="edit">
+              <button class="tab-btn" data-tab="calendar" data-nav-label="Календарь" data-keywords="план расписание отложенные выход дата очередь черновики" type="button">
+                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+                <span class="sb-label">Календарь</span>
+              </button>
+              <button class="sb-pin" type="button" data-pin="calendar" title="Pin to Pinned" aria-label="Pin section Calendar" hidden></button>
             </div>
             <div class="sb-item" data-home="edit">
               <button class="tab-btn" data-tab="order" data-nav-label="Порядок статей" data-keywords="сортировка последовательность очередность" type="button">
@@ -376,6 +384,10 @@
             <span id="lastSynced" class="topbar-status"></span>
           </div>
           <div class="topbar-right">
+            <button id="findBtn" class="find-btn" type="button" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <span>Найти</span><kbd id="findKey">⌘K</kbd>
+            </button>
             <button id="copySiteBtn" class="btn btn-ghost btn-sm" type="button">Копировать URL</button>
             <button id="helpBtn" class="btn-help" type="button" title="Горячие клавиши (?)">?</button>
           </div>
@@ -752,6 +764,7 @@
                   <button id="visualHideBtn" class="btn btn-sm" type="button" title="Скрыть запись без удаления">Скрыть</button>
                   <!-- Ссылка на черновик: отдать материал на вычитку, не публикуя. -->
                   <button id="previewLinkBtn" class="btn btn-sm" type="button" title="Ссылка, по которой черновик можно прочитать на сайте, не публикуя его">Ссылка для чтения</button>
+                  <button id="checkEntryBtn" class="btn btn-sm" type="button" title="Подписи, фото, ссылки, пробелы, курсив">Проверить</button>
                 </div>
                 <!-- «Опубликовано» ещё не значит «читатель это видит»: запись
                      могут прятать карта видимости, текст-заготовка или
@@ -1206,6 +1219,11 @@
           </section>
 
           <!-- ===== ISSUES ===== -->
+          <!-- Календарь выхода: журнал и Daily в одной сетке. Рисует desk.js. -->
+          <section class="tab-panel" id="tab-calendar">
+            <div id="calRoot"></div>
+          </section>
+
           <section class="tab-panel" id="tab-order">
             <div class="order-layout">
               <div class="order-main">
@@ -1595,18 +1613,16 @@
       <button type="button" data-cmd="h3" title="Заголовок H3">H3</button>
     </div>
 
-    <!-- Cmd+K Modal -->
-    <div id="cmdkModal" class="cmdk-overlay" style="display:none">
-      <div class="cmdk-dialog">
-        <div class="cmdk-header">
-          <input type="text" id="cmdkInput" placeholder="Пошук статей, подкастів... (Cmd+K)" autocomplete="off" />
-          <span class="cmdk-shortcut">Esc</span>
-        </div>
-        <div class="cmdk-results" id="cmdkResults">
-          <div class="cmdk-empty">Введіть текст для пошуку</div>
-        </div>
+    <!-- Поиск по всей редакции (⌘K): разделы, статьи, текст внутри статей -->
+    <dialog id="findDialog" class="find-dialog" aria-label="Поиск">
+      <div class="find-head">
+        <input id="findInput" type="text" role="combobox" aria-expanded="true" aria-controls="findResults" aria-autocomplete="list" aria-label="Что найти" placeholder="Статья, слово из текста, раздел" autocomplete="off" spellcheck="false" />
+        <button id="findClose" type="button" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-    </div>
+      <div id="findResults" class="find-results" role="listbox" aria-label="Найденное"></div>
+    </dialog>
+    <dialog id="calDialog" class="cal-dialog" aria-labelledby="calDialogTitle"></dialog>
+    <aside id="checkPanel" class="wys-meta-drawer check-panel" aria-label="Проверка материала" hidden></aside>
 
     <!-- Редактор (EasyMDE, Editor.js и блоки) тянется с CDN. Раньше это были
          десять defer-скриптов, и app.js не стартовал, пока не придёт последний:
@@ -1638,8 +1654,10 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.47" type="module"></script>
+    <script src="./app.js?v=7.48" type="module"></script>
     <script src="./pulse-tab.js?v=1" defer></script>
+    <script src="./check.js?v=1" defer></script>
+    <script src="./desk.js?v=1" defer></script>
     <script>
       // Tab switching + page title update
       document.addEventListener('DOMContentLoaded', function () {
@@ -1672,6 +1690,7 @@
              по-прежнему «Главная / Галерея». На телефоне это единственная
              подпись, где ты находишься. */
           order: 'Порядок статей',
+          calendar: 'Календарь',
           forms: 'Анкеты',
           manifest: 'Манифест',
           showcase: 'Витрина',
