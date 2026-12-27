@@ -100,8 +100,8 @@
   const keyOf = (y, m, d) => { const t = new Date(Date.UTC(y, m, d)); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };
   const keyDate = (key) => new Date(`${key}T12:00:00Z`);
   const dayWords = (key, opts) => keyDate(key).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', ...opts });
-  const timeOf = (iso) => { const p = desk.kyiv.parts(iso); return `${p.hour}:${p.minute}`; };
-  const today = () => desk.kyiv.dayKey(Date.now());
+  const timeOf = (iso) => { const p = desk.zone.parts(iso); return `${p.hour}:${p.minute}`; };
+  const today = () => desk.zone.dayKey(Date.now());
 
   function itemsOf(edition) {
     const data = dataOf(edition);
@@ -114,7 +114,7 @@
         const item = { edition, section, id: Number(entry.id), title: String(entry.title || 'Без названия'), entry, state, day: '', time: '' };
         const iso = [entry.publishAt, entry.publishedAt].find((v) => v && Number.isFinite(Date.parse(v)));
         if (state !== 'draft') {
-          if (iso) { item.day = desk.kyiv.dayKey(iso); item.time = timeOf(iso); }
+          if (iso) { item.day = desk.zone.dayKey(iso); item.time = timeOf(iso); }
           else if (Number.isFinite(Date.parse(entry.date))) { const d = new Date(entry.date); item.day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
         }
         out.push(item);
@@ -220,7 +220,7 @@
     try {
       const undo = await desk.release(item.edition, item.section, item.id, iso);
       if (item.edition !== desk.own) await loadOther(true);
-      const text = iso ? `${wasDraft ? 'Выйдет' : 'Перенесено:'} ${dayWords(desk.kyiv.dayKey(iso))} в ${timeOf(iso)}` : 'Снято с очереди, лежит в черновиках';
+      const text = iso ? `${wasDraft ? 'Выйдет' : 'Перенесено:'} ${dayWords(desk.zone.dayKey(iso))} в ${timeOf(iso)}` : 'Снято с очереди, лежит в черновиках';
       desk.toast('success', text, 'Отменить', async () => {
         try { await undo(); if (item.edition !== desk.own) await loadOther(true); renderCalendar(); } catch (e) { desk.warn('Не отменилось: ' + desk.errorText(e)); }
       }, 9000);
@@ -240,7 +240,7 @@
     if (!item || cal.saving) return;
     if (day === 'draft') { if (item.state === 'scheduled') void release(item, null); return; }
     if (day < today() || day === item.day) return;
-    const iso = desk.kyiv.toIso(day, item.time || usualTime(item.edition));
+    const iso = desk.zone.toIso(day, item.time || usualTime(item.edition));
     // Черновик выходит к читателям впервые – сначала показать, что именно выйдет.
     if (item.state === 'draft' || Date.parse(iso) <= Date.now()) { openDialog(item, day); return; }
     void release(item, iso);
@@ -253,9 +253,9 @@
     const queued = item.state === 'scheduled' || item.state === 'draft';
     const wantDay = day || item.day || nextFreeDay(item.edition);
     let time = item.time || usualTime(item.edition);
-    if (queued && Date.parse(desk.kyiv.toIso(wantDay, time)) <= Date.now()) {
-      const p = desk.kyiv.parts(Date.now() + 3600000);
-      if (desk.kyiv.dayKey(Date.now() + 3600000) === wantDay) time = `${p.hour}:00`;
+    if (queued && Date.parse(desk.zone.toIso(wantDay, time)) <= Date.now()) {
+      const p = desk.zone.parts(Date.now() + 3600000);
+      if (desk.zone.dayKey(Date.now() + 3600000) === wantDay) time = `${p.hour}:00`;
     }
     const found = queued ? groupFindings(problemsOf(item)) : [];
     const what = [EDITION_NAME[item.edition], item.section === 'reviews' ? 'обзор' : 'статья', `#${item.id}`].join(' · ');
@@ -269,7 +269,7 @@
       ${queued ? `<form id="calForm">
         <div class="cal-fields">
           <label>День<input type="date" name="day" value="${wantDay}" min="${today()}" required></label>
-          <label>Время, Киев<input type="time" name="time" value="${time}" required></label>
+          <label>Время, Милан<input type="time" name="time" value="${time}" required></label>
         </div>
         <p class="cal-busy" data-busy aria-live="polite"></p>
         ${found.length ? `<ul class="cal-found">${found.slice(0, 5).map((f) => `<li class="is-${f.level}">${esc(f.text)}</li>`).join('')}${found.length > 5 ? `<li>и ещё ${found.length - 5}</li>` : ''}</ul>` : ''}
@@ -289,7 +289,7 @@
       form.day.addEventListener('input', busy);
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const iso = desk.kyiv.toIso(form.day.value, form.time.value);
+        const iso = desk.zone.toIso(form.day.value, form.time.value);
         if (Date.parse(iso) <= Date.now()) { box.querySelector('[data-busy]').textContent = 'Это время уже прошло'; form.time.focus(); return; }
         box.close();
         if (iso !== item.entry.publishAt || item.state === 'draft') { if (!root().querySelector(`[data-day="${form.day.value}"]`)) cal.month = form.day.value.slice(0, 7); await release(item, iso); }
@@ -302,8 +302,8 @@
 
   function nextFreeDay(edition) {
     const busy = new Set(itemsOf(edition).filter((i) => i.state === 'scheduled').map((i) => i.day));
-    for (let n = 1; n < 120; n += 1) { const key = desk.kyiv.dayKey(Date.now() + n * 86400000); if (!busy.has(key)) return key; }
-    return desk.kyiv.dayKey(Date.now() + 86400000);
+    for (let n = 1; n < 120; n += 1) { const key = desk.zone.dayKey(Date.now() + n * 86400000); if (!busy.has(key)) return key; }
+    return desk.zone.dayKey(Date.now() + 86400000);
   }
 
   // «+» в пустом дне: выбрать, какой черновик поставить.

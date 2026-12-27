@@ -5248,7 +5248,7 @@ function describeEntryReach(data, section, entry) {
   }
   const publishAt = entry.publishAt ? Date.parse(entry.publishAt) : NaN;
   if (Number.isFinite(publishAt) && publishAt > Date.now()) {
-    blockers.push(`выйдет ${new Date(publishAt).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })}`);
+    blockers.push(`выйдет ${new Date(publishAt).toLocaleString('ru-RU', { timeZone: RELEASE_ZONE, dateStyle: 'medium', timeStyle: 'short' })}`);
   }
   if (data?.visibility?.entities?.[section]?.[String(entry.id)] === false) {
     blockers.push('скрыта в карте видимости');
@@ -5682,15 +5682,19 @@ function getAdminDateLabel() {
   });
 }
 
-// datetime-local wants local wall-clock "YYYY-MM-DDTHH:mm"; publishAt is
+// datetime-local shows Milan wall-clock "YYYY-MM-DDTHH:mm"; publishAt is
 // stored as ISO/UTC. Module-level so both the classic form (Items/Reviews/
 // LibraryItems) and the WYSIWYG drawers can share it.
 function isoToLocalInput(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (isNaN(d)) return '';
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  if (!iso || !Number.isFinite(Date.parse(iso))) return '';
+  const p = releaseParts(iso);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+// Обратно: «YYYY-MM-DDTHH:mm» по Милану → ISO/UTC.
+function localInputToIso(value) {
+  const [day, time] = String(value).split('T');
+  return releaseToIso(day, time);
 }
 
 function getNextEntryId(data, section) {
@@ -6882,7 +6886,7 @@ function renderDraftFieldsMarkup(entry) {
   return `
     <div class="entry-draft-fields full">
       <label class="checkbox-label" for="vf-draft"><input id="vf-draft" type="checkbox" ${entry.draft ? 'checked' : ''} /> Черновик (скрыт с сайта)</label>
-      <label>Отложенная публикация (скрыта до этого момента)<input id="vf-publishAt" type="datetime-local" value="${escapeHtml(isoToLocalInput(entry.publishAt))}" /></label>
+      <label>Отложенная публикация, время Милана<input id="vf-publishAt" type="datetime-local" value="${escapeHtml(isoToLocalInput(entry.publishAt))}" /></label>
     </div>
   `;
 }
@@ -7239,7 +7243,7 @@ function applyDraftFieldsFromForm(next) {
   const draftEl = document.getElementById('vf-draft');
   if (draftEl?.checked) next.draft = true; else delete next.draft;
   const pv = document.getElementById('vf-publishAt')?.value;
-  if (pv) next.publishAt = new Date(pv).toISOString(); else delete next.publishAt;
+  if (pv) next.publishAt = localInputToIso(pv); else delete next.publishAt;
 }
 
 // Daily Picks keeps its own editorial fields, but an empty field should
@@ -14694,7 +14698,7 @@ async function flushModernEditor() {
          редактором: отличается только полкой, на которой лежит. Флаг уводит
          его из /articles в /music, адрес самого материала не меняется. */
       `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка» — материал уходит на /music</span></label>` +
-      `<label class="wys-meta-field"><span>Отложенная публикация (скрыта до этого момента)</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
+      `<label class="wys-meta-field"><span>Отложенная публикация, время Милана</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
       releaseSlotMarkup() +
       `<div class="wys-meta-field"><span>Просмотры</span><div class="wys-meta-views" data-views>…</div></div>`;
     const viewsEl = drawerBody.querySelector('[data-views]');
@@ -14725,7 +14729,7 @@ async function flushModernEditor() {
     pubInp && pubInp.addEventListener('change', () => {
       const v = pubInp.value; // local "YYYY-MM-DDTHH:mm" or ''
       const wasScheduled = isFutureRelease(_model);
-      if (v) _model.publishAt = new Date(v).toISOString(); else delete _model.publishAt;
+      if (v) _model.publishAt = localInputToIso(v); else delete _model.publishAt;
       if (v || wasScheduled || _model.draft) { stampReleaseDate(_model); showStampedDate(); }
       updateDraftBadge();
       scheduleCommit();
@@ -14905,14 +14909,6 @@ async function flushModernEditor() {
       clearTimeout(_reloadTimer); _reloadTimer = setTimeout(render, 400);
     });
   }
-  // datetime-local wants local wall-clock "YYYY-MM-DDTHH:mm"; we store ISO/UTC.
-  function isoToLocalInput(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d)) return '';
-    const p = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-  }
   // Persistent chip in the toolbar so an editor always sees when the open
   // article is hidden from readers (draft or waiting for its publish moment).
   function updateDraftBadge() {
@@ -14928,7 +14924,7 @@ async function flushModernEditor() {
       if (pill && pill.parentNode) pill.parentNode.insertBefore(badge, pill);
       else return;
     }
-    badge.textContent = _model.draft ? 'ЧЕРНОВИК' : ('ПУБЛИКАЦИЯ ' + new Date(_model.publishAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    badge.textContent = _model.draft ? 'ЧЕРНОВИК' : ('ПУБЛИКАЦИЯ ' + new Date(_model.publishAt).toLocaleString('ru-RU', { timeZone: RELEASE_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
     badge.title = _model.draft ? 'Статья скрыта с сайта' : 'Статья появится на сайте в указанное время';
   }
   metaBtn && (metaBtn.onclick = () => { renderDrawer(); drawer.hidden = false; });
@@ -15127,7 +15123,7 @@ async function flushModernEditor() {
       /* Тот же флаг, что у статьи (app.js:20528) — тот же смысл: обзор не
          меняет адрес и редактор, просто уходит с /reviews на /music. */
       `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка» — обзор уходит на /music</span></label>` +
-      `<label class="wys-meta-field"><span>Отложенная публикация (скрыта до этого момента)</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
+      `<label class="wys-meta-field"><span>Отложенная публикация, время Милана</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
       releaseSlotMarkup();
     const draftInp = drawerBody.querySelector('[data-mdraft]');
     draftInp && draftInp.addEventListener('change', () => {
@@ -15146,7 +15142,7 @@ async function flushModernEditor() {
     pubInp && pubInp.addEventListener('change', () => {
       const v = pubInp.value;
       const wasScheduled = isFutureRelease(_model);
-      if (v) _model.publishAt = new Date(v).toISOString(); else delete _model.publishAt;
+      if (v) _model.publishAt = localInputToIso(v); else delete _model.publishAt;
       if (v || wasScheduled || _model.draft) { stampReleaseDate(_model); showStampedDate(); }
       updateDraftBadge();
       scheduleCommit();
@@ -15169,7 +15165,7 @@ async function flushModernEditor() {
       if (saveState && saveState.parentNode) saveState.parentNode.insertBefore(badge, saveState);
       else return;
     }
-    badge.textContent = _model.draft ? 'ЧЕРНОВИК' : ('ПУБЛИКАЦИЯ ' + new Date(_model.publishAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    badge.textContent = _model.draft ? 'ЧЕРНОВИК' : ('ПУБЛИКАЦИЯ ' + new Date(_model.publishAt).toLocaleString('ru-RU', { timeZone: RELEASE_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
     badge.title = _model.draft ? 'Обзор скрыт с сайта' : 'Обзор появится на сайте в указанное время';
   }
   metaBtn && (metaBtn.onclick = () => { renderReviewDrawer(); drawer.hidden = false; });
@@ -18857,36 +18853,34 @@ function bindFormEditor() {
      созданный черновик, а не делает копию. */
 const FORM_ARTICLE_MAX_SIDE = 2400;
 
-// ─── Дата статьи и выпуск в 09:00 по Киеву ──────────────────────────────────
+// ─── Дата статьи и выпуск в 09:00 по Милану ──────────────────────────────────
 // Дата в шапке материала — это день, когда его увидит читатель. Раньше она
 // оставалась той, что поставили при создании черновика, и снятая с очереди
 // статья продолжала показывать «Dec 8».
-function kyivZone() {
-  try { new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv' }); return 'Europe/Kyiv'; } catch { return 'Europe/Kiev'; }
-}
+const RELEASE_ZONE = 'Europe/Rome';
 
-function kyivParts(value) {
+function releaseParts(value) {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: kyivZone(), hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    timeZone: RELEASE_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   }).formatToParts(new Date(value));
   return Object.fromEntries(parts.map((part) => [part.type, part.value]));
 }
 
-function kyivDayKey(value) {
-  const p = kyivParts(value);
+function releaseDayKey(value) {
+  const p = releaseParts(value);
   return `${p.year}-${p.month}-${p.day}`;
 }
 
-function kyivDateLabel(value) {
-  return new Date(value).toLocaleDateString('en-US', { timeZone: kyivZone(), month: 'short', day: 'numeric', year: 'numeric' });
+function releaseDateLabel(value) {
+  return new Date(value).toLocaleDateString('en-US', { timeZone: RELEASE_ZONE, month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-// Стенное время Киева → ISO/UTC, с учётом летнего времени.
-function kyivToIso(day, time = '09:00') {
+// Стенное время Милана → ISO/UTC, с учётом летнего времени.
+function releaseToIso(day, time = '09:00') {
   const [y, m, d] = String(day).split('-').map(Number);
   const [hh, mm] = String(time).split(':').map(Number);
   const guess = Date.UTC(y, m - 1, d, hh, mm);
-  const p = kyivParts(guess);
+  const p = releaseParts(guess);
   const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
   return new Date(guess - (shown - guess)).toISOString();
 }
@@ -18899,7 +18893,7 @@ function isFutureRelease(entry) {
 // Дата выхода: день отложенной публикации, иначе сегодня.
 function stampReleaseDate(entry) {
   if (!entry) return;
-  entry.date = kyivDateLabel(isFutureRelease(entry) ? entry.publishAt : Date.now());
+  entry.date = releaseDateLabel(isFutureRelease(entry) ? entry.publishAt : Date.now());
 }
 
 function releasesOnDay(data, day, excludeSection, excludeId) {
@@ -18908,8 +18902,8 @@ function releasesOnDay(data, day, excludeSection, excludeId) {
     for (const entry of Array.isArray(data?.[section]) ? data[section] : []) {
       if (!entry || entry.draft || !entry.publishAt) continue;
       if (section === excludeSection && Number(entry.id) === Number(excludeId)) continue;
-      if (kyivDayKey(entry.publishAt) !== day) continue;
-      const p = kyivParts(entry.publishAt);
+      if (releaseDayKey(entry.publishAt) !== day) continue;
+      const p = releaseParts(entry.publishAt);
       found.push({ section, id: entry.id, title: entry.title || '', time: `${p.hour}:${p.minute}` });
     }
   }
@@ -18918,15 +18912,15 @@ function releasesOnDay(data, day, excludeSection, excludeId) {
 
 function nextFreeReleaseDay(data, excludeSection, excludeId) {
   for (let shift = 1; shift <= 120; shift += 1) {
-    const day = kyivDayKey(Date.now() + shift * 86400000);
+    const day = releaseDayKey(Date.now() + shift * 86400000);
     if (!releasesOnDay(data, day, excludeSection, excludeId).length) return day;
   }
-  return kyivDayKey(Date.now() + 86400000);
+  return releaseDayKey(Date.now() + 86400000);
 }
 
 function releaseSlotMarkup() {
   return `<div class="wys-meta-field release-slot" data-release-slot>
-    <span>Выпуск в 09:00 по Киеву</span>
+    <span>Выпуск в 09:00 по Милану</span>
     <div class="release-slot-row"><input type="date" data-slot-day><button type="button" class="btn btn-sm" data-slot-set>Поставить</button></div>
     <p class="release-slot-note" data-slot-note></p>
   </div>`;
@@ -18938,8 +18932,8 @@ function bindReleaseSlot(root, section, model, onSet) {
   const input = box.querySelector('[data-slot-day]');
   const note = box.querySelector('[data-slot-note]');
   const data = parseEditorJsonSafe() || {};
-  input.min = kyivDayKey(Date.now() + 86400000);
-  input.value = isFutureRelease(model) ? kyivDayKey(model.publishAt) : nextFreeReleaseDay(data, section, model.id);
+  input.min = releaseDayKey(Date.now() + 86400000);
+  input.value = isFutureRelease(model) ? releaseDayKey(model.publishAt) : nextFreeReleaseDay(data, section, model.id);
   const describe = () => {
     if (!input.value) { note.textContent = ''; return []; }
     const busy = releasesOnDay(parseEditorJsonSafe() || data, input.value, section, model.id);
@@ -18953,11 +18947,11 @@ function bindReleaseSlot(root, section, model, onSet) {
   input.addEventListener('change', describe);
   box.querySelector('[data-slot-set]').addEventListener('click', () => {
     if (!input.value) return;
-    const iso = kyivToIso(input.value);
+    const iso = releaseToIso(input.value);
     if (Date.parse(iso) <= Date.now()) { showToast('info', 'Это время уже прошло: выберите другой день.'); return; }
     const busy = describe();
-    const when = new Date(iso).toLocaleDateString('ru-RU', { timeZone: kyivZone(), day: 'numeric', month: 'long' });
-    const question = `«${String(model.title || `#${model.id}`).slice(0, 90)}» выйдет сама ${when} в 09:00 по Киеву.`
+    const when = new Date(iso).toLocaleDateString('ru-RU', { timeZone: RELEASE_ZONE, day: 'numeric', month: 'long' });
+    const question = `«${String(model.title || `#${model.id}`).slice(0, 90)}» выйдет сама ${when} в 09:00 по Милану.`
       + (busy.length ? `\n\nВ этот день уже выходит ещё ${busy.length}.` : '') + '\n\nПоставить?';
     if (!window.confirm(question)) return;
     delete model.draft;
@@ -20623,7 +20617,7 @@ window.eprisDesk = {
   read: readEditorJson,
   fetchEdition,
   escapeHtml,
-  kyiv: { parts: kyivParts, dayKey: kyivDayKey, toIso: kyivToIso },
+  zone: { parts: releaseParts, dayKey: releaseDayKey, toIso: releaseToIso },
   isFuture: isFutureRelease,
   stateOf: getPublicationState,
   errorText: getErrorMessage,
