@@ -20,6 +20,9 @@
   const tidyText = (html) => onText(html, (t) => t.replace(/([^\s]) {2,}(?=[^\s])/g, '$1 ').replace(/([^\s.]) +([,.;])(?=\s|$)/g, '$1$2'));
   const stripItalics = (html) => String(html).replace(/<\/?(em|i)(\s[^>]*)?>/gi, '');
 
+  // Картинка из Go с сайта или из сети, а кто разрешил, не вписано.
+  const unsure = (b) => [b.origin].flat().some((o) => o && ['web', 'site'].includes(o.variant)) && !plain(b.credit).trim();
+
   function cleanUrl(url) {
     const s = String(url || '');
     const q = s.indexOf('?');
@@ -87,11 +90,13 @@
       if (t === 'image') {
         if (!b.content) add('stop', 'Пустое место вместо фото', i);
         else if (!plain(b.caption).trim() && !plain(b.credit).trim()) add('look', 'Фото без подписи', i);
+        if (unsure(b)) add('look', 'Права на фото не подтверждены', i);
       }
       if (t === 'gallery') {
         const list = Array.isArray(b.content) ? b.content : [];
         if (!list.length) add('stop', 'Пустая галерея', i);
         else if (!plain(b.caption).trim() && !plain(b.credit).trim() && !(b.alts || []).some((a) => String(a || '').trim())) add('look', 'Галерея без подписей', i);
+        if (unsure(b) && !plain(b.caption).trim()) add('look', 'Права на фото не подтверждены', i);
       }
       if (t === 'video' && !b.content && !b.videoWebm) add('stop', 'Пустое место вместо видео', i);
       if (t === 'link') {

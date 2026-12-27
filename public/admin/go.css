@@ -1,0 +1,211 @@
+/* Картинки из Go (go.js). Раскладка зависит от ширины самого окна, а не экрана:
+   сбоку от текста окно узкое и выглядит так же, как на телефоне. */
+html body .go-dialog { box-sizing: border-box; container: go / inline-size; width: min(1480px, calc(100vw - 40px)); height: min(1000px, calc(100dvh - 40px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 0; background: #fff; color: #111; box-shadow: 0 24px 70px rgba(17,17,17,.28); font-family: var(--font-body); }
+html body .go-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+html body .go-dialog::backdrop { background: rgba(17,17,17,.42); }
+html body .go-dialog *, html body .go-dialog *::before { box-sizing: border-box; }
+html body .go-dialog :is(button, input, select, textarea) { font-family: var(--font-body); }
+html body .go-dialog [hidden] { display: none !important; }
+html body .go-dialog :is(button, a, textarea, select, .go-side input, .go-frame):focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+html body .go-dialog :is(h3, h4) { margin: 0; color: #111; text-transform: none !important; letter-spacing: 0 !important; }
+html body .go-dialog.is-side { --side: clamp(330px, calc(100vw - 1130px), 620px); position: fixed; z-index: 700; inset: 0 0 0 auto; width: var(--side); height: 100dvh; margin: 0; border-left: 1px solid #111; box-shadow: none; }
+@media (min-width: 1180px) { html body.go-side-on #tab-content :is(.wys-shell, .entry-toolbar, .editor-toolbar) { max-width: min(820px, calc(100vw - 320px - clamp(330px, calc(100vw - 1130px), 620px))) !important; } }
+
+/* ── Строка поиска ── */
+html body .go-head { position: relative; z-index: 6; flex: none; display: flex; align-items: center; margin: 0; padding-right: 10px; background: #fff; border-bottom: 1px solid #111; }
+html body .go-head .go-q { flex: 1; min-width: 0; height: 64px; padding: 0 12px 0 28px !important; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; outline: 0 !important; font: 400 20px/1.3 var(--font-body) !important; color: #111 !important; -webkit-appearance: none; appearance: none; }
+html body .go-q::-webkit-search-cancel-button { display: none; }
+html body .go-q::placeholder { color: rgba(17,17,17,.55); }
+html body .go-find { flex: none; height: 40px; margin-right: 6px; padding: 0 20px; border: 0; border-radius: 999px; background: #111; color: #fff; font-size: 14.5px; font-weight: 500; cursor: pointer; }
+html body .go-find:hover { background: #333; }
+html body .go-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #111; cursor: pointer; }
+html body .go-icon svg { width: 20px; height: 20px; }
+html body .go-icon:hover { background: #f0f0ee; }
+html body .go-suggest { position: absolute; top: 100%; left: 0; right: 0; margin: 1px 0 0; padding: 6px 0; list-style: none; background: #fff; box-shadow: 0 18px 34px rgba(17,17,17,.14); }
+html body .go-suggest li { padding: 9px 28px; font-size: 15px; cursor: pointer; }
+html body .go-suggest li span { margin-left: 10px; font-size: 13px; color: rgba(17,17,17,.62); }
+html body .go-suggest li:hover { background: #f5f5f4; }
+html body .go-suggest li[aria-selected="true"] { background: #111; color: #fff; }
+html body .go-suggest li[aria-selected="true"] span { color: rgba(255,255,255,.78); }
+
+html body .go-main { position: relative; flex: 1; min-height: 0; }
+html body .go-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 22px 28px 36px; }
+
+/* ── Старт: имена и полки ── */
+html body .go-chips { display: flex; align-items: baseline; gap: 18px; margin-bottom: 12px; }
+html body .go-chips h3 { flex: 0 0 84px; font: 400 14px/1.4 var(--font-body) !important; color: rgba(17,17,17,.62) !important; }
+html body .go-chips > div, html body .go-related { display: flex; flex-wrap: wrap; gap: 8px; }
+html body :is(.go-chips, .go-related) button { min-height: 36px; padding: 0 15px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: #111; font-size: 14px; cursor: pointer; }
+html body :is(.go-chips, .go-related) button:hover { border-color: #111; }
+html body .go-shelf { margin-top: 34px; }
+html body .go-shelf header { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 12px; }
+html body .go-shelf h3 { font: 400 22px/1.25 var(--font-display) !important; }
+html body .go-shelf header button { padding: 6px 0; border: 0; background: none; color: #111; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body .go-row { display: flex; gap: 10px; margin-inline: -28px; padding: 3px 28px; overflow-x: auto; scrollbar-width: none; }
+html body .go-mini { flex: none; height: 184px; aspect-ratio: var(--r); padding: 0; border: 0; border-radius: 0; background: #ecece9; cursor: pointer; overflow: hidden; }
+html body :is(.go-mini, .go-pic) img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .25s; }
+html body :is(.go-mini, .go-pic) img.is-in { opacity: 1; }
+
+/* ── Права и фильтры ── */
+html body .go-related { margin-bottom: 14px; }
+html body .go-bar { position: sticky; z-index: 3; top: -22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; margin: 0 -28px 14px; padding: 8px 28px; background: #fff; }
+html body .go-kinds { display: flex; gap: 2px; margin-left: -13px; overflow-x: auto; scrollbar-width: none; }
+html body .go-kinds button { flex: none; min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: #111; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+html body .go-kinds button:hover { background: #f0f0ee; }
+html body .go-kinds i { margin-left: 2px; font-style: normal; font-weight: 400; color: rgba(17,17,17,.6); font-variant-numeric: tabular-nums; }
+html body .go-kinds button[aria-pressed="true"] { background: #111; color: #fff; }
+html body .go-kinds button[aria-pressed="true"] i { color: rgba(255,255,255,.78); }
+html body .go-filters { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+html body .go-filters select { flex: none; width: auto; max-width: 190px; height: 36px; padding: 0 28px 0 12px !important; border: 1px solid transparent !important; border-radius: 999px !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right 8px center / 16px no-repeat !important; color: #111 !important; font: 400 14px/1.2 var(--font-body) !important; -webkit-appearance: none; appearance: none; field-sizing: content; cursor: pointer; }
+html body .go-filters select:hover { background-color: #f0f0ee !important; }
+html body .go-filters select.is-on { border-color: #111 !important; font-weight: 600 !important; }
+html body .go-reset { flex: none; min-height: 36px; padding: 0 10px; border: 0; background: none; color: #111; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ── Сетка: ряды одной высоты, ширина растёт по пропорциям картинки ── */
+html body .go-grid { display: flex; flex-wrap: wrap; gap: 20px 12px; }
+html body .go-grid::after { content: ""; flex: 1000 1 0; }
+html body .go-tile { position: relative; flex: var(--r) 1 calc(var(--r) * 215px); min-width: 120px; max-width: calc(var(--r) * 330px); }
+html body .go-pic { position: relative; display: block; width: 100%; aspect-ratio: var(--r); padding: 0; border: 0; border-radius: 0; background: #ecece9; cursor: pointer; overflow: hidden; }
+html body .go-size { position: absolute; right: 0; bottom: 0; padding: 3px 7px; background: rgba(17,17,17,.72); color: #fff; font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums; opacity: 0; }
+html body .go-size:empty { display: none; }
+html body .go-tile:is(:hover, :focus-within) .go-size { opacity: 1; }
+html body .go-mark { position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 999px; background: #111; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.45; pointer-events: none; }
+html body .go-tile p { margin: 7px 0 0; font-size: 13.5px; line-height: 1.42; }
+html body .go-tile p :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .go-tile p b { font-weight: 500; }
+html body .go-tile p span { color: rgba(17,17,17,.62); }
+html body .go-tick { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+html body .go-tick svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: rgba(255,255,255,.94); color: rgba(17,17,17,.45); }
+html body .go-tick[aria-pressed="true"] svg { background: #111; color: #fff; }
+html body .go-tile:has(.go-tick[aria-pressed="true"]) .go-pic { outline: 3px solid #111; outline-offset: 2px; }
+@media (hover: hover) { html body .go-tick[aria-pressed="false"] { opacity: 0; } html body .go-tile:is(:hover, :focus-within) .go-tick { opacity: 1; } }
+html body .is-side .go-tile { cursor: grab; }
+html body .go-status { margin: 30px 0 0; font-size: 15px; color: rgba(17,17,17,.7); }
+html body .go-status:empty { display: none; }
+html body .go-grid:empty + .go-status { margin-top: 6px; }
+html body .go-status button { padding: 0; border: 0; background: none; color: #111; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body .go-more { display: block; min-height: 44px; margin: 28px auto 0; padding: 0 30px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: #111; font-size: 14.5px; font-weight: 500; cursor: pointer; }
+html body .go-more:hover { border-color: #111; }
+
+/* ── Крупный вид ── */
+html body .go-view { position: absolute; z-index: 5; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; background: #fff; }
+html body .go-stage { position: relative; min-width: 0; overflow: hidden; background: #e9e9e6; touch-action: none; user-select: none; -webkit-user-select: none; outline: 0 !important; cursor: grab; }
+html body .go-stage.is-held { cursor: grabbing; }
+html body :is(.go-shot, .go-sharp) { position: absolute; max-width: none; pointer-events: none; }
+html body .go-frame { position: absolute; z-index: 1; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(17,17,17,.55), 0 0 0 4000px rgba(17,17,17,.5); cursor: move; }
+html body .go-frame:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+html body .go-frame i { position: absolute; width: 44px; height: 44px; }
+html body .go-frame i::before { content: ""; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(17,17,17,.4); }
+html body .go-frame i[data-h="nw"] { left: -22px; top: -22px; cursor: nwse-resize; }
+html body .go-frame i[data-h="ne"] { right: -22px; top: -22px; cursor: nesw-resize; }
+html body .go-frame i[data-h="sw"] { left: -22px; bottom: -22px; cursor: nesw-resize; }
+html body .go-frame i[data-h="se"] { right: -22px; bottom: -22px; cursor: nwse-resize; }
+html body .go-stage > .go-icon { position: absolute; z-index: 2; top: calc(50% - 40px); background: rgba(255,255,255,.94); }
+html body .go-stage > .go-icon:hover { background: #fff; }
+html body .go-prev { left: 14px; }
+html body .go-next { right: 14px; }
+html body .go-tools { position: absolute; z-index: 2; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; max-width: calc(100% - 24px); padding: 0 6px; border-radius: 999px; background: #fff; overflow-x: auto; scrollbar-width: none; }
+html body .go-tools .go-icon:disabled { opacity: .35; cursor: default; }
+html body .go-crop { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 34px; margin: 5px 0; padding: 0 14px 0 11px; border: 0; border-radius: 999px; background: none; color: #111; font-size: 14px; font-weight: 500; cursor: pointer; }
+html body .go-crop svg { width: 18px; height: 18px; }
+html body .go-crop:hover { background: #f0f0ee; }
+html body .go-crop[aria-pressed="true"] { background: #111; color: #fff; }
+html body .go-ratios { flex: none; display: flex; padding: 0 4px 0 6px; }
+html body .go-ratios button { height: 34px; padding: 0 9px; border: 0; border-radius: 999px; background: none; color: rgba(17,17,17,.66); font-size: 13.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
+html body .go-ratios button[aria-pressed="true"] { color: #111; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+html body .go-side { position: relative; display: flex; flex-direction: column; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px 0; }
+html body .go-back { position: absolute; top: 12px; right: 12px; }
+html body .go-side h3 { margin: 0 44px 16px 0; font: 400 21px/1.3 var(--font-display) !important; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
+html body .go-side dl { margin: 0 0 18px; font-size: 14px; line-height: 1.45; }
+html body .go-side dl div { display: grid; grid-template-columns: 84px minmax(0, 1fr); padding: 3px 0; }
+html body .go-side dl div:has(dd:empty) { display: none; }
+html body .go-side dt { font-weight: 400; color: rgba(17,17,17,.62); }
+html body .go-side dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+html body .go-side dd :is(a, button) { min-height: 0; padding: 0; border: 0; background: none; color: #111; font-size: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body .go-side .is-small { color: #b42318; }
+html body .go-twins { margin: 0 0 18px; }
+html body .go-twins h4 { margin-bottom: 7px; font: 400 14px/1.4 var(--font-body) !important; color: rgba(17,17,17,.62) !important; }
+html body .go-twins > div { display: flex; gap: 8px; margin-inline: -26px; padding: 3px 26px; overflow-x: auto; scrollbar-width: none; }
+html body .go-twins button { flex: none; width: 92px; padding: 0; border: 0; background: none; color: #111; font-size: 12px; line-height: 1.35; text-align: left; cursor: pointer; }
+html body .go-twins img { display: block; width: 92px; height: 74px; margin-bottom: 4px; object-fit: cover; background: #ecece9; }
+html body .go-field { display: block; margin: 0 0 14px; }
+html body .go-field span { display: block; margin-bottom: 5px; font-size: 14px; color: rgba(17,17,17,.62); }
+html body .go-field :is(textarea, select, input) { display: block; width: 100%; padding: 9px 11px !important; border: 1px solid var(--line-strong) !important; border-radius: 0 !important; background-color: #fff !important; color: #111 !important; font: 400 14.5px/1.45 var(--font-body) !important; }
+html body .go-field textarea { resize: vertical; min-height: 84px; max-height: 190px; field-sizing: content; }
+html body .go-field select { height: 42px; text-overflow: ellipsis; }
+html body .go-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: auto -26px 0; padding: 12px 26px 18px; background: #fff; }
+html body :is(.go-foot, .go-many) button { flex: 1 1 40%; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: #111; font-size: 14.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+html body :is(.go-foot, .go-many) button:hover { border-color: #111; }
+html body :is(.go-foot, .go-many) .is-main { border-color: #111; background: #111; color: #fff; }
+html body :is(.go-foot, .go-many) .is-main:hover { background: #333; }
+html body :is(.go-foot, .go-many) button:disabled { opacity: .45; cursor: default; }
+html body .go-foot .go-keep { flex-basis: 100%; }
+
+/* ── Подборка ── */
+html body .go-note { flex: none; margin: 0; padding: 11px 28px; border-top: 1px solid #111; background: #111; color: #fff; font-size: 14.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+html body .go-note button { padding: 0; border: 0; background: none; color: #fff; font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body .go-note button:focus-visible { outline-color: #fff; }
+html body .go-basket { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 28px; border-top: 1px solid #111; background: #fff; }
+html body .go-thumbs { display: flex; gap: 8px; min-width: 0; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+html body .go-thumb { position: relative; flex: none; height: 60px; aspect-ratio: var(--r); padding: 0; border: 0; border-radius: 0; background: #ecece9; overflow: hidden; cursor: grab; }
+html body .go-thumb img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; }
+html body .go-thumb.is-open { outline: 3px solid #111; outline-offset: 1px; }
+html body .go-many { flex: none; display: flex; gap: 8px; }
+html body .go-many button { flex: none; }
+html body .go-many .is-text { padding: 0 8px; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Места в тексте, куда падает картинка ── */
+html body .go-drop-before { box-shadow: 0 -4px 0 0 #111 !important; }
+html body .go-drop-after { box-shadow: 0 4px 0 0 #111 !important; }
+html body .go-drop-in { outline: 4px solid #111 !important; outline-offset: -4px; }
+html body .wys-pop-types .is-go { grid-column: 1 / -1; }
+html body .wys-seltool .btn-icon { width: 16px; height: 16px; margin: 0; vertical-align: middle; }
+
+/* ── Узкое окно: телефон и режим сбоку ── */
+@container go (max-width: 900px) {
+  html body .go-head { padding-right: 4px; }
+  html body .go-head .go-q { height: 60px; padding-left: 20px !important; font-size: 17px !important; }
+  html body .go-find { height: 44px; padding: 0 16px; margin-right: 0; }
+  html body .go-scroll { padding: 16px 20px 28px; }
+  html body .go-chips { display: block; margin-bottom: 14px; }
+  html body .go-chips h3 { margin-bottom: 7px; }
+  html body :is(.go-chips > div, .go-related) { flex-wrap: nowrap; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scrollbar-width: none; }
+  html body :is(.go-chips, .go-related) button { flex: none; min-height: 44px; }
+  html body .go-shelf { margin-top: 26px; }
+  html body .go-shelf h3 { font-size: 19px !important; }
+  html body .go-shelf header button { min-height: 44px; }
+  html body .go-row { margin-inline: -20px; padding-inline: 20px; }
+  html body .go-mini { height: 148px; }
+  html body .go-bar { top: -16px; flex-flow: column nowrap; align-items: stretch; margin-inline: -20px; padding: 6px 20px; }
+  html body .go-kinds { margin-inline: -20px; padding-inline: 8px; }
+  html body .go-filters { margin-inline: -20px; padding-inline: 8px; }
+  html body :is(.go-kinds button, .go-reset) { min-height: 44px; }
+  html body .go-filters select { height: 44px; }
+  html body .go-grid { gap: 16px 10px; }
+  html body .go-tile { flex-basis: calc(var(--r) * 88px); max-width: 100%; }
+  html body .go-view { display: flex; flex-direction: column; overflow-y: auto; }
+  html body .go-stage { flex: none; height: min(46dvh, 440px); }
+  html body .go-stage > .go-icon { top: calc(50% - 46px); }
+  html body .go-prev { left: 6px; }
+  html body .go-next { right: 6px; }
+  html body .go-tools { bottom: 10px; }
+  html body .go-side { flex: 1 0 auto; position: static; overflow: visible; padding: 18px 20px 0; }
+  html body .go-side h3 { margin-right: 0; font-size: 19px !important; }
+  html body .go-back { position: absolute; z-index: 3; top: 8px; right: 8px; background: rgba(255,255,255,.94); }
+  html body .go-twins > div { margin-inline: -20px; padding-inline: 20px; }
+  html body .go-field :is(textarea, select, input) { font-size: 16px !important; }
+  html body .go-foot { margin-inline: -20px; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); }
+  html body .go-foot button, html body .go-foot .go-keep { flex: 1 1 auto; padding: 0 10px; font-size: 14px; }
+  html body .go-note { padding: 10px 20px; }
+  html body .go-basket { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); }
+  html body .go-many button { min-width: 0; padding: 0 12px; }
+  html body .go-many button:not(.is-text) { flex: 1; }
+  html body .is-viewing .go-many, html body .go-dialog.is-viewing .go-basket { display: none; }
+}
+@media (hover: none) { html body .go-dialog :is(select, textarea, .go-side input) { font-size: 16px !important; } }
+html body.go-side-on .toast-container { right: calc(clamp(330px, calc(100vw - 1130px), 620px) + 16px); }
+@media (max-width: 860px) {
+  html body .go-dialog { width: 100vw; height: 100dvh; margin: 0; padding-top: env(safe-area-inset-top); }
+}
+@media (prefers-reduced-motion: reduce) { html body :is(.go-mini, .go-pic) img { transition: none; } }

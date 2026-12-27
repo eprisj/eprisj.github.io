@@ -61,3 +61,10 @@ test('фото собираются из обложки, блоков и гал�
   const list = photosOf(good([{ type: 'gallery', content: ['a', 'b'] }, { type: 'image', content: 'c' }]));
   assert.deepEqual(Array.from(list, (p) => `${p.url}:${p.block}`), ['https://x/c.jpg:-1', 'a:1', 'b:1', 'c:2']);
 });
+
+test('картинка из сети: права надо подтвердить, вписанный источник снимает замечание', () => {
+  const pic = { type: 'image', content: 'https://x/1.jpg', caption: 'One', origin: { url: 'https://y/1.jpg', href: '', variant: 'web' } };
+  assert.deepEqual(texts(good([pic])), ['Права на фото не подтверждены']);
+  assert.deepEqual(texts(good([{ ...pic, credit: 'Courtesy the artist' }])), []);
+  assert.deepEqual(texts(good([{ ...pic, origin: { ...pic.origin, variant: 'open' } }])), []);
+});

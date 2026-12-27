@@ -2162,6 +2162,7 @@ function setButtonLabel(button, label) {
 }
 
 const ADMIN_ICON_PATHS = Object.freeze({
+  image: '<path d="M4 5h16v14H4z"></path><circle cx="9" cy="10" r="1.6"></circle><path d="m5 18 5-5 3 3 3-3 3 3"></path>',
   edit: '<path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"></path>',
   plus: '<path d="M12 5v14M5 12h14"></path>',
   upload: '<path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 20h14"></path>',
@@ -14027,7 +14028,7 @@ async function flushModernEditor() {
     const i = Number(act.getAttribute('data-i'));
 
     if (a === 'hero') return openImagePicker((url) => { _model.imageUrl = url; _model.imageSeed = ''; render(); commit(); });
-    if (a === 'img')  return openImagePicker((url, go) => { const b = _model.content[i]; if (b) { b.content = url; if (go) { b.caption = go.caption; b.alt = ''; delete b.credit; if (go.sourceUrl) b.sourceUrl = go.sourceUrl; else delete b.sourceUrl; } } render(); commit(); });
+    if (a === 'img')  return openImagePicker((url, go) => { const b = _model.content[i]; if (b) { b.content = url; if (go) { b.caption = go.caption; b.alt = go.alt; b.origin = go.origin; delete b.credit; if (go.sourceUrl) b.sourceUrl = go.sourceUrl; else delete b.sourceUrl; } else delete b.origin; } render(); commit(); });
     if (a === 'img-align') {
       const b = _model.content[i]; if (!b) return;
       const align = act.getAttribute('data-align');
@@ -14045,7 +14046,7 @@ async function flushModernEditor() {
     if (a === 'del')  { _model.content.splice(i, 1); _galSelected.clear(); render(); commit(); return; }
     if (a === 'tag-add') { const t = await showPromptModal('Новый тег'); if (t && t.trim()) { _model.tags = _model.tags || []; _model.tags.push(t.trim()); render(); commit(); } return; }
     if (a === 'tag-del') { _model.tags.splice(i, 1); render(); commit(); return; }
-    if (a === 'gal-add') { const b = _model.content[i]; if (b) { if (!Array.isArray(b.content)) b.content = []; openImagePicker((urls, go) => { const from = b.content.length; b.content.push(...(Array.isArray(urls) ? urls : [urls])); if (go) { const alts = Array.isArray(b.alts) ? b.alts.slice() : []; while (alts.length < from) alts.push(''); go.forEach((g, k) => { alts[from + k] = g.short; }); b.alts = alts; } render(); commit(); }, { multi: true }); } return; }
+    if (a === 'gal-add') { const b = _model.content[i]; if (b) { if (!Array.isArray(b.content)) b.content = []; openImagePicker((urls, go) => { const from = b.content.length; b.content.push(...(Array.isArray(urls) ? urls : [urls])); if (go) { const alts = Array.isArray(b.alts) ? b.alts.slice() : []; while (alts.length < from) alts.push(''); go.forEach((g, k) => { alts[from + k] = g.short; }); b.alts = alts; b.origin = [...(Array.isArray(b.origin) ? b.origin : []), ...go.map((g) => g.origin)]; } render(); commit(); }, { multi: true }); } return; }
     /* Загрузка видео и гифки прямо из редактора статьи. До сих пор здесь были
        только поля для ссылки: файл с компьютера вставить было нечем, и это
        вторая половина истории «гифки не вставляются» — первая была в блоке
@@ -14625,7 +14626,8 @@ async function flushModernEditor() {
     <button data-cmd="mark" title="Выделение"><mark>M</mark></button>
     <button data-cmd="code" title="Код"><code>&lt;/&gt;</code></button>
     <span class="wys-seltool-sep"></span>
-    <button data-cmd="link" title="Ссылка">🔗</button>`;
+    <button data-cmd="link" title="Ссылка">🔗</button>
+    <button data-cmd="picture" title="Найти картинку в Go" aria-label="Найти картинку в Go">${adminIcon('image')}</button>`;
   document.body.appendChild(sel);
 
   // execCommand has no native 'mark'/'code' — wrap or unwrap the selection
@@ -14662,6 +14664,13 @@ async function flushModernEditor() {
     b.addEventListener('mousedown', (e) => {
       e.preventDefault();
       const cmd = b.getAttribute('data-cmd');
+      if (cmd === 'picture') {
+        const picked = window.getSelection();
+        const block = (picked.anchorNode?.nodeType === 1 ? picked.anchorNode : picked.anchorNode?.parentElement)?.closest('.wys-block');
+        const q = String(picked).replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (q && block) window.eprisGo?.open({ q, place: Number(block.getAttribute('data-i')) + 1 });
+        return;
+      }
       if (cmd === 'link') { const url = prompt('URL ссылки:', 'https://'); if (url) document.execCommand('createLink', false, url); }
       else if (cmd === 'mark' || cmd === 'code') { toggleWrapTag(cmd); }
       else document.execCommand(cmd, false, null);
