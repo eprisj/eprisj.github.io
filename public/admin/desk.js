@@ -674,6 +674,7 @@
   function start() {
     if (desk || !window.eprisDesk) return;
     desk = window.eprisDesk;
+    desk.goToBlock = goToBlock;
     initCalendar();
     initFind();
     initCheck();

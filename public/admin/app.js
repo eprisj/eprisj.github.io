@@ -2550,14 +2550,15 @@ function videoPreviewHtml(url, webmUrl, poster, extraStyle) {
   return `<video muted loop playsinline autoplay preload="metadata"${posterAttr} style="${extraStyle || 'max-width:100%;max-height:180px'}">${sources.join('')}</video>`;
 }
 
-async function uploadImageToVPS(file) {
+async function uploadImageToVPS(file, { ready = false } = {}) {
   if (!String(file.type || '').startsWith('image/')) {
     throw new Error('Можно загрузить только файл изображения (JPG, PNG, WebP и т.д.).');
   }
   if (file.size > 15 * 1024 * 1024) {
     throw new Error('Файл слишком большой. Максимум: 15 MB.');
   }
-  file = await compressImageForUpload(file);
+  // ready – файл уже нужного размера и сжат (картинка из Go): второй раз не жмём.
+  if (!ready) file = await compressImageForUpload(file);
   const base64Content = await readFileAsBase64(file);
   const res = await fetch(UPLOAD_API, {
     method: 'POST',
@@ -14026,7 +14027,7 @@ async function flushModernEditor() {
     const i = Number(act.getAttribute('data-i'));
 
     if (a === 'hero') return openImagePicker((url) => { _model.imageUrl = url; _model.imageSeed = ''; render(); commit(); });
-    if (a === 'img')  return openImagePicker((url) => { if (_model.content[i]) _model.content[i].content = url; render(); commit(); });
+    if (a === 'img')  return openImagePicker((url, go) => { const b = _model.content[i]; if (b) { b.content = url; if (go) { b.caption = go.caption; b.alt = ''; delete b.credit; if (go.sourceUrl) b.sourceUrl = go.sourceUrl; else delete b.sourceUrl; } } render(); commit(); });
     if (a === 'img-align') {
       const b = _model.content[i]; if (!b) return;
       const align = act.getAttribute('data-align');
@@ -14035,7 +14036,7 @@ async function flushModernEditor() {
       render(); commit();
       return;
     }
-    if (a === 'insert') { const pos = Number(act.getAttribute('data-pos')); return openTypeMenu(act, (type) => { _model.content.splice(pos, 0, newBlock(type)); render(); commit(); focusBlock(pos); }); }
+    if (a === 'insert') { const pos = Number(act.getAttribute('data-pos')); return openTypeMenu(act, (type) => { if (type === 'go') { window.eprisGo.open({ place: pos }); return; } _model.content.splice(pos, 0, newBlock(type)); render(); commit(); focusBlock(pos); }, !!window.eprisGo); }
     if (a === 'type') return openTypeMenu(act, (type) => { changeBlockType(i, type); render(); commit(); });
     if (a === 'top') { moveArticleBlock(i, 0); return; }
     if (a === 'up') { moveArticleBlock(i, i - 1); return; }
@@ -14044,7 +14045,7 @@ async function flushModernEditor() {
     if (a === 'del')  { _model.content.splice(i, 1); _galSelected.clear(); render(); commit(); return; }
     if (a === 'tag-add') { const t = await showPromptModal('Новый тег'); if (t && t.trim()) { _model.tags = _model.tags || []; _model.tags.push(t.trim()); render(); commit(); } return; }
     if (a === 'tag-del') { _model.tags.splice(i, 1); render(); commit(); return; }
-    if (a === 'gal-add') { const b = _model.content[i]; if (b) { if (!Array.isArray(b.content)) b.content = []; openImagePicker((urls) => { b.content.push(...(Array.isArray(urls) ? urls : [urls])); render(); commit(); }, { multi: true }); } return; }
+    if (a === 'gal-add') { const b = _model.content[i]; if (b) { if (!Array.isArray(b.content)) b.content = []; openImagePicker((urls, go) => { const from = b.content.length; b.content.push(...(Array.isArray(urls) ? urls : [urls])); if (go) { const alts = Array.isArray(b.alts) ? b.alts.slice() : []; while (alts.length < from) alts.push(''); go.forEach((g, k) => { alts[from + k] = g.short; }); b.alts = alts; } render(); commit(); }, { multi: true }); } return; }
     /* Загрузка видео и гифки прямо из редактора статьи. До сих пор здесь были
        только поля для ссылки: файл с компьютера вставить было нечем, и это
        вторая половина истории «гифки не вставляются» — первая была в блоке
@@ -14459,6 +14460,7 @@ async function flushModernEditor() {
       <input class="wys-pop-input" placeholder="URL или imageSeed…" />
       <div class="wys-pop-actions">
         <button class="btn btn-sm" data-up>📁 Загрузить с ПК</button>
+        ${window.eprisGo ? '<button class="btn btn-sm" data-go>Найти в Go</button>' : ''}
         <button class="btn btn-primary btn-sm" data-ok>${multi ? 'Добавить URL' : 'Применить'}</button>
         ${multi ? '<button class="btn btn-primary btn-sm" data-done disabled>Готово (0)</button>' : ''}
       </div>
@@ -14489,6 +14491,12 @@ async function flushModernEditor() {
     };
     inp.onkeydown = (e) => { if (e.key === 'Enter') pop.querySelector('[data-ok]').click(); };
     pop.querySelector('[data-up]').onclick = () => file.click();
+    const goBtn = pop.querySelector('[data-go]');
+    if (goBtn) goBtn.onclick = () => {
+      closePopovers();
+      // Второй аргумент – подписи: их берут блок «Фото» и галерея, остальным хватает ссылки.
+      window.eprisGo.open({ pick: multi ? 'many' : 'one', done: (list) => (multi ? onPick(list.map((g) => g.url), list) : onPick(list[0].url, list[0])) });
+    };
     file.onchange = async () => {
       const f = file.files && file.files[0]; if (!f) return;
       const btn = pop.querySelector('[data-up]'); btn.disabled = true; btn.textContent = 'Загрузка…';
@@ -14582,11 +14590,12 @@ async function flushModernEditor() {
   }
 
   // ── block type menu ───────────────────────────────────────────────────────
-  function openTypeMenu(anchor, onPick) {
+  function openTypeMenu(anchor, onPick, withGo) {
     closePopovers();
     const pop = document.createElement('div');
     pop.className = 'wys-pop wys-pop-types';
-    pop.innerHTML = BLOCK_TYPES.map((b) => `<button class="wys-type-item" data-t="${b.t}"><span class="wys-type-ic">${b.icon}</span>${b.label}</button>`).join('');
+    pop.innerHTML = BLOCK_TYPES.map((b) => `<button class="wys-type-item" data-t="${b.t}"><span class="wys-type-ic">${b.icon}</span>${b.label}</button>`).join('')
+      + (withGo ? '<button class="wys-type-item is-go" data-t="go"><span class="wys-type-ic">⌕</span>Найти картинку в Go</button>' : '');
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
     pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
@@ -14977,6 +14986,13 @@ async function flushModernEditor() {
   };
   // Shared with initReviewCanvas below — same media library, same picker UX.
   window._wysOpenImagePicker = openImagePicker;
+  // Картинки из Go: правка идёт через модель холста, поэтому её видит и Ctrl+Z.
+  window._wysPictures = (id, change) => {
+    if (!_model || Number(_ctx?.id) !== Number(id) || !shell.classList.contains('on')) return false;
+    change(_model, _model.content);
+    render(); commit();
+    return true;
+  };
 })();
 
 
@@ -15641,6 +15657,12 @@ async function flushModernEditor() {
     return flushLocal();
   };
   window._revReload = reload;
+  window._revPictures = (id, change) => {
+    if (!_model || Number(_id) !== Number(id) || !shell.classList.contains('on')) return false;
+    change(_model, ensureReviewBlocks());
+    render(); commit();
+    return true;
+  };
   window._revSettle = async (id) => {
     if (Number(_id) !== Number(id)) return;
     clearTimeout(_publishTimer);
@@ -20660,6 +20682,11 @@ window.eprisDesk = {
       return entry;
     });
   },
+  // Правка картинок прямо на холсте открытой записи; false – открыта уже другая.
+  pictures: (section, id, change) => !!(section === 'reviews' ? window._revPictures : window._wysPictures)?.(id, change),
+  shrinkPicture: compressImageForUpload,
+  uploadPicture: (file) => uploadImageToVPS(file, { ready: true }),
+  pictureSide: () => uploadMaxDimension() || 2560,
   replaceEntry: (section, id, make) => patchEntry(OWN_EDITION, section, id, (data, entry) => {
     if (!entry) throw new Error('Сначала выберите запись.');
     return make(entry);
