@@ -1,0 +1,194 @@
+/* Холст статьи и обзора: снимки, источники, меню блоков.
+   Подключён последним: поверх styles.css и site-look.css. */
+
+/* ── Панель редактора не просвечивает, ошибка сохранения видна ── */
+html body #tab-content .wys-bar { background: #fff !important; box-shadow: 0 -8px 0 #fff, 0 1px 0 rgba(17,17,17,.1); padding: 4px 0; }
+html body #tab-content .wys-save-state:is(.error, .error-final, .nopw) {
+  display: inline-flex !important; margin: 0; padding: 6px 12px; border: 0; border-radius: 999px;
+  background: #fbeae9; color: #8f1d17; font: 600 12px/1.3 var(--font-body); white-space: normal;
+}
+
+/* ── Три источника ── */
+.pic-src { display: flex; flex-wrap: wrap; gap: 2px; }
+html body .pic-src-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: transparent; color: #111;
+  font: 600 13px/1 var(--font-body); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer;
+}
+html body .pic-src-btn .btn-icon { width: 16px; height: 16px; margin: 0; flex: none; }
+.pic-src-btn:hover { background: rgba(17,17,17,.07); }
+.pic-src-btn:focus-visible, .wys-fig-align-btn:focus-visible, .wys-insert-btn:focus-visible, .pic-find-go:focus-visible { outline: 2px solid #111; outline-offset: 1px; }
+
+/* ── Пустое место для снимка ── */
+.pic-empty {
+  display: flex; flex-direction: column; justify-content: center; gap: 12px; box-sizing: border-box;
+  min-height: 148px; padding: 22px 24px; background: #f5f5f4; container-type: inline-size;
+}
+.wys-gal > .pic-empty { grid-column: 1 / -1; }
+.wys-hero.is-empty { aspect-ratio: auto; cursor: default; overflow: visible; }
+.wys-hero.is-empty .pic-empty { min-height: 220px; padding-inline: 56px; }
+.pic-find { display: flex; align-items: center; margin: 0; max-width: 560px; background: #fff; border: 1px solid rgba(17,17,17,.18); border-radius: 999px; }
+.pic-find:focus-within { border-color: #111; }
+html body .pic-find input.pic-find-q {
+  flex: 1 1 auto; min-width: 0; height: 44px !important; min-height: 0 !important; margin: 0; padding: 0 4px 0 20px !important;
+  border: 0 !important; border-radius: 999px !important; background: none !important; box-shadow: none !important; outline: 0 !important;
+  font: 400 15px/1.3 var(--font-body) !important; color: #111;
+}
+.pic-find-q::-webkit-search-cancel-button { display: none; }
+.pic-find-go { flex: none; width: 36px; height: 36px; margin: 0 4px 0 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #111; color: #fff; cursor: pointer; }
+.pic-find-go:hover { background: #333; }
+html body .pic-find-go .btn-icon { width: 16px; height: 16px; margin: 0; }
+.pic-empty-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: -4px; }
+.pic-empty-hint { font: 400 13px/1.3 var(--font-body); color: rgba(17,17,17,.62); }
+.pic-empty .pic-src-btn { background: #fff; box-shadow: inset 0 0 0 1px rgba(17,17,17,.14); }
+.pic-empty .pic-src-btn:hover { box-shadow: inset 0 0 0 1px #111; background: #fff; }
+.pic-empty .pic-src { gap: 6px; }
+
+/* ── Панель на самом снимке ── */
+.wys-fig-img { cursor: default; container-type: inline-size; }
+.wys-fig-img:focus { outline: none; }
+.wys-fig-img:focus-visible, .wys-fig-img:focus-within { outline: 2px solid #111; outline-offset: -2px; }
+.wys-hero { cursor: default; container-type: inline-size; }
+/* Панель держится у нижнего края окна, пока виден сам снимок: у высоких фото
+   их низ часто за экраном. clip вместо hidden – иначе sticky не работает. */
+html body #tab-content .wys-canvas, .wys-fig-img, .wys-hero { overflow: clip; }
+.wys-fig-over { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.wys-fig-tools {
+  position: sticky; bottom: 10px; margin: 0 10px 10px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  opacity: 0; pointer-events: none; transition: opacity .14s;
+}
+.wys-fig-tools > * { padding: 3px; border-radius: 999px; background: #fff; box-shadow: 0 2px 14px rgba(17,17,17,.16); }
+:is(.wys-fig-img, .wys-hero):is(:hover, :focus-within) > .wys-fig-over .wys-fig-tools { opacity: 1; }
+:is(.wys-fig-img, .wys-hero):is(:hover, :focus-within) > .wys-fig-over .wys-fig-tools > * { pointer-events: auto; }
+.wys-fig-place { display: flex; align-items: center; gap: 2px; }
+html body .wys-fig-align-btn { width: 34px; height: 34px; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(17,17,17,.62); }
+html body .wys-fig-align-btn .btn-icon { width: 18px; height: 18px; margin: 0; }
+html body .wys-fig-align-btn:hover { background: rgba(17,17,17,.07); color: #111; }
+html body .wys-fig-align-btn.active { background: #111; color: #fff; }
+html body .wys-fig-width-wrap { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px 0 10px; border: 0; }
+html body .tab-panel input.wys-fig-width { width: 96px; height: 20px !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.wys-fig-width::-webkit-slider-runnable-track { height: 2px; background: rgba(17,17,17,.3); border-radius: 2px; }
+.wys-fig-width::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border: 0; border-radius: 50%; background: #111; }
+.wys-fig-width::-moz-range-track { height: 2px; background: rgba(17,17,17,.3); }
+.wys-fig-width::-moz-range-thumb { width: 16px; height: 16px; border: 0; background: #111; }
+html body .wys-fig-width-val { min-width: 34px; font: 600 12px/1 var(--font-body) !important; color: #111; font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) {
+  .wys-fig-tools .pic-src-btn { padding: 0 9px; }
+  .wys-fig-tools .pic-src-btn:not([data-from="go"]) span { display: none; }
+}
+@container (max-width: 380px) { .wys-fig-width-wrap { display: none !important; } }
+
+/* ── Описание и права: тихая строка, раскрывается по нажатию ── */
+html body .wys-fig .wys-media-details, html body .wys-review-block .wys-media-details { margin: 0; border: 0; background: none; }
+html body .wys-fig .wys-media-details > summary, html body .wys-review-block .wys-media-details > summary {
+  width: fit-content; min-height: 0; margin: 0 auto; padding: 4px 10px; border-radius: 999px; background: none; list-style: none;
+  font: 400 12px/1.4 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(17,17,17,.62); cursor: pointer; opacity: 0; transition: opacity .14s;
+}
+.wys-media-details > summary::-webkit-details-marker { display: none; }
+html body .wys-media-details > summary:hover { color: #111; background: rgba(17,17,17,.06); }
+:is(.wys-block, .wys-review-block):is(:hover, :focus-within) .wys-media-details > summary, .wys-media-details[open] > summary { opacity: 1 !important; }
+.wys-review-block .wys-media-details > summary { margin-left: 0 !important; }
+html body .wys-fig .wys-media-details-grid { padding: 8px 0 14px; background: none; border: 0; }
+
+/* ── Блоки: «+» появляется рядом с указателем, а не у каждого абзаца ── */
+.wys-insert { height: 20px; }
+html body .wys-insert-btn {
+  width: 26px; height: 26px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: #fff; color: rgba(17,17,17,.62);
+  box-shadow: 0 0 0 1px rgba(17,17,17,.2); font: 400 17px/26px var(--font-body); opacity: 0;
+}
+.wys-insert::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(17,17,17,.16); opacity: 0; transition: opacity .12s; }
+.wys-insert:is(:hover, :focus-within)::before { opacity: 1; }
+.wys-body:hover .wys-insert-btn { opacity: 0; }
+.wys-block:hover + .wys-insert .wys-insert-btn, .wys-insert:has(+ .wys-block:hover) .wys-insert-btn,
+.wys-block:focus-within + .wys-insert .wys-insert-btn, .wys-insert:hover .wys-insert-btn, .wys-insert-btn:focus-visible,
+.wys-body > .wys-insert:only-of-type .wys-insert-btn { opacity: 1; }
+html body .wys-insert-btn:hover { background: #111; color: #fff; box-shadow: none; transform: none; }
+.wys-tail { display: block; width: 100%; height: 56px; margin: 0; padding: 0; border: 0; background: none; cursor: text; }
+.wys-tail:focus-visible { outline: 2px solid #111; outline-offset: -2px; }
+
+html body #wysCanvas .wys-bc-drag { border: 0; border-radius: 8px; background: none; left: -20px; box-shadow: none; color: rgba(17,17,17,.62); }
+html body #wysCanvas .wys-bc-drag:hover { background: rgba(17,17,17,.07); color: #111; }
+@media (min-width: 861px) {
+  html body #wysCanvas .wys-bc { padding: 3px; border: 0; border-radius: 999px; box-shadow: 0 2px 14px rgba(17,17,17,.16); }
+  html body #wysCanvas .wys-bc-btn { width: 30px; height: 30px; border-radius: 50%; }
+  html body #wysCanvas .wys-block:has(.wys-fig-img) .wys-bc { top: 10px; right: 20px; z-index: 4; }
+  html body #wysCanvas .wys-block:is([data-type="text"], [data-type="header"], [data-type="quote"], [data-type="note"]) .wys-bc,
+  html body #wysCanvas .wys-block:has(.pic-empty) .wys-bc { top: -30px; }
+}
+
+/* ── Меню блоков ── */
+html body .wys-pop { border: 0; border-radius: 14px; box-shadow: 0 0 0 1px rgba(17,17,17,.1), 0 18px 48px rgba(17,17,17,.16); }
+html body .wys-pop-types { width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 6px; gap: 2px; }
+html body .wys-type-item { gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 9px; font: 400 14px/1.2 var(--font-body); color: #111; }
+html body .wys-type-item[hidden] { display: none; }
+html body .wys-type-item .btn-icon { width: 18px; height: 18px; margin: 0; flex: none; color: rgba(17,17,17,.7); }
+html body .wys-type-item:is(:hover, .is-on) { background: rgba(17,17,17,.07); color: #111; outline: none; }
+html body .wys-pop-img { padding: 16px; width: min(520px, calc(100vw - 20px)); }
+html body .wys-pop-head { font: 400 17px/1.3 var(--font-display) !important; letter-spacing: 0 !important; text-transform: none !important; color: #111; margin-bottom: 12px; }
+html body .wys-pop :is(.btn, .wys-media-lib-head, .wys-media-filter) { font: 600 13px/1.2 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
+
+/* ── Панель выделения ── */
+html body .wys-seltool { border-radius: 999px; padding: 4px 6px; background: #111; }
+html body .wys-seltool button { width: auto; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 var(--font-body); }
+html body .wys-seltool button .btn-icon { width: 16px; height: 16px; margin: 0; }
+html body .wys-seltool button mark { padding: 2px 5px; background: #fff; color: #111; border-radius: 3px; font: 700 11px/1 var(--font-body); }
+.wys-seltool.is-link > :not(.wys-seltool-link) { display: none; }
+.wys-seltool-link { display: flex; align-items: center; margin: 0; }
+.wys-seltool-link[hidden] { display: none; }
+html body .wys-seltool-link input { width: 250px; max-width: 58vw; height: 32px !important; min-height: 0 !important; padding: 0 12px !important; border: 0 !important; background: none !important; box-shadow: none !important; outline: 0 !important; color: #fff !important; font: 400 14px/1 var(--font-body) !important; }
+html body .wys-seltool-link input::placeholder { color: rgba(255,255,255,.62) !important; }
+
+/* ── Галерея ── */
+.wys-gal { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.wys-gal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 4px -10px; }
+html body .wys-gal-bulk-del { min-height: 34px; margin: 0; padding: 0 14px; border: 0; border-radius: 999px; background: #fbeae9; color: #8f1d17; font: 600 13px/1 var(--font-body); }
+html body :is(.wys-gal-x, .wys-gal-move, .wys-gal-alt) { width: 26px; height: 26px; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 0; border-radius: 50%; background: rgba(17,17,17,.72); font: 600 14px/1 var(--font-body); }
+html body .wys-gal-alt.has-alt { background: #fff; color: #111; }
+.wys-gal-pick { width: 26px; height: 26px; border-radius: 50%; background: none; }
+@media (hover: hover) {
+  .wys-gal-item :is(.wys-gal-x, .wys-gal-move, .wys-gal-alt:not(.has-alt), .wys-gal-pick:not(:has(:checked))) { opacity: 0; transition: opacity .12s; }
+  .wys-gal-item:is(:hover, :focus-within) :is(.wys-gal-x, .wys-gal-move, .wys-gal-alt, .wys-gal-pick) { opacity: 1; }
+}
+
+/* ── Файл в пути, файл над местом ── */
+.is-busy { position: relative; }
+.is-busy::after {
+  content: attr(data-busy); position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
+  background: rgba(255,255,255,.82); color: #111; font: 600 14px/1.3 var(--font-body);
+}
+
+/* ── Обзор ── */
+.wys-review-block .wys-fig-img { margin-bottom: 8px; }
+.wys-review-block .wys-fig-img img { max-height: 520px; object-fit: cover; }
+
+/* ── Телефон ── */
+@media (max-width: 860px) {
+  html body .wys-bar :is(#wysMetaBtn, #revMetaBtn) .btn-icon { display: none; }
+  .wys-fig-align-full { width: calc(100% + 40px); margin-left: -20px; margin-right: -20px; }
+}
+@media (hover: none), (max-width: 860px) {
+  .wys-block.is-touch-active .wys-fig-tools { opacity: 1; }
+  .wys-block.is-touch-active .wys-fig-tools > * { pointer-events: auto; }
+  .wys-block:not(.is-touch-active) .wys-bc { opacity: 0 !important; pointer-events: none !important; }
+  .wys-hero > .wys-fig-over .wys-fig-tools { opacity: 1; }
+  .wys-hero > .wys-fig-over .wys-fig-tools > * { pointer-events: auto; }
+  .wys-media-details > summary { opacity: 1 !important; }
+  html body .wys-insert { height: 44px; }
+  html body .wys-insert-btn { width: 36px; height: 36px; line-height: 36px; opacity: .55; }
+  html body .pic-src-btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  html body .wys-fig-tools .pic-src-btn { min-width: 44px; justify-content: center; }
+  html body .wys-fig-align-btn { height: 44px; border-radius: 22px; }
+  html body .pic-find input.pic-find-q { font-size: 16px !important; }
+  .pic-find-go { width: 40px; height: 40px; }
+  html body .wys-fig-align-btn { width: 34px; }
+  .wys-fig-tools { margin: 0 8px 8px; bottom: 124px; }
+  .pic-empty-hint:not(.wys-hero *) { display: none; }
+  .pic-empty-row { margin: 0; }
+  html body .pic-empty .pic-src-btn { padding: 0 12px; font-size: 13.5px; }
+  .pic-empty, .wys-hero.is-empty .pic-empty { min-height: 0; padding: 18px 16px; }
+  html body .wys-type-item { min-height: 46px; }
+  html body :is(.wys-gal-x, .wys-gal-move, .wys-gal-alt) { width: 34px; height: 34px; }
+  html body .wys-seltool button { min-width: 36px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .wys-fig-tools, .wys-insert::before, .wys-media-details > summary { transition: none; } }

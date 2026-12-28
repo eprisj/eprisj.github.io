@@ -993,6 +993,24 @@
     if (!ok) { elsewhere(); return; }
     done('Обложка заменена', () => desk.pictures(section, id, (model) => { Object.entries(before).forEach(([k, v]) => { if (v === undefined) delete model[k]; else model[k] = v; }); }));
   }
+  // Пустой блок фото заполняется; остальные снимки подборки встают следом.
+  function intoPhoto(g, index, rest) {
+    const { section, id } = mode;
+    let put = false;
+    const ok = desk.pictures(section, id, (model, content) => {
+      const b = content[index];
+      if (b?.type !== 'image' || b.content) return;
+      put = true;
+      Object.assign(b, blockOf(g), { caption: b.caption || g.caption, align: b.align || 'center', width: b.width || 100 });
+      content.splice(index + 1, 0, ...rest.map(blockOf));
+    });
+    if (!ok || !put) { elsewhere(); return; }
+    done('Фото в тексте', () => desk.pictures(section, id, (model, content) => {
+      const i = content.findIndex((x) => x.type === 'image' && x.content === g.url);
+      if (i < 0) return;
+      content.splice(i, 1 + rest.length, { type: 'image', content: '' });
+    }));
+  }
   function intoGallery(list, index) {
     const { section, id } = mode;
     const urls = list.map((g) => g.url);
@@ -1073,6 +1091,8 @@
     const i = Number(block.dataset.i ?? block.dataset.reviewBlock);
     const gal = e.target.closest('.wys-gal');
     if (gal) return { node: gal, cls: 'go-drop-in', kind: 'gallery', i };
+    const empty = e.target.closest('.pic-empty');
+    if (empty) return { node: empty, cls: 'go-drop-in', kind: 'photo', i };
     const r = block.getBoundingClientRect();
     const before = e.clientY - r.top < r.height / 2;
     return { node: block, cls: before ? 'go-drop-before' : 'go-drop-after', kind: 'text', i: before ? i : i + 1 };
@@ -1084,6 +1104,7 @@
     drop((b) => list.includes(b));
     if (target.kind === 'cover') intoCover(got[0]);
     else if (target.kind === 'gallery') intoGallery(got, target.i);
+    else if (target.kind === 'photo') intoPhoto(got[0], target.i, got.slice(1));
     else intoText(got.map(blockOf), find, 'Фото в тексте');
     paint();
   }

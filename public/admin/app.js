@@ -2162,6 +2162,22 @@ function setButtonLabel(button, label) {
 }
 
 const ADMIN_ICON_PATHS = Object.freeze({
+  search: '<circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 5 5"></path>',
+  library: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path>',
+  alignLeft: '<path d="M4 6h8v7H4zM15 7h5M15 12h5M4 17h16"></path>',
+  alignCenter: '<path d="M7 7h10v7H7zM4 4h16M4 18h16"></path>',
+  alignRight: '<path d="M12 6h8v7h-8zM4 7h5M4 12h5M4 17h16"></path>',
+  alignFull: '<path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"></path>',
+  bText: '<path d="M5 7V5h14v2M12 5v14M9.500 19h5"></path>',
+  bHeader: '<path d="M6 5v14M18 5v14M6 12h12"></path>',
+  bQuote: '<path d="M10 7H5v6h5v-1c0 2.500-1.500 4-4 5M19 7h-5v6h5v-1c0 2.500-1.500 4-4 5"></path>',
+  bNote: '<path d="M5 4h14v10l-5 6H5zM14 20v-6h5"></path>',
+  bVideo: '<path d="M4 5h16v14H4z"></path><path d="m10 9 5 3-5 3z"></path>',
+  bGif: '<circle cx="12" cy="12" r="8"></circle><path d="m10.500 9 4.500 3-4.500 3z"></path>',
+  bCheck: '<path d="m4 7 2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"></path>',
+  bLink: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"></path>',
+  bAudio: '<path d="M9 18V6l10-2v12"></path><circle cx="6.500" cy="18" r="2.500"></circle><circle cx="16.500" cy="16" r="2.500"></circle>',
+  bMap: '<path d="M12 21s-6-5.500-6-10.500a6 6 0 0 1 12 0C18 15.500 12 21 12 21z"></path><circle cx="12" cy="10.500" r="2"></circle>',
   image: '<path d="M4 5h16v14H4z"></path><circle cx="9" cy="10" r="1.6"></circle><path d="m5 18 5-5 3 3 3-3 3 3"></path>',
   edit: '<path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"></path>',
   plus: '<path d="M12 5v14M5 12h14"></path>',
@@ -2616,6 +2632,106 @@ async function uploadImageToGitHub(file) {
 // review-photo and issue-cover upload buttons). Does not touch the visual entry.
 async function uploadImageReturnUrl(file) {
   return uploadImageToVPS(file);
+}
+
+/* ── Откуда взять картинку ──
+   Одни и те же три пути у обложки, фото и галереи, в статьях и обзорах:
+   поиск Go, файл с компьютера, медиатека. `where` – атрибуты кнопки, по ним
+   холст узнаёт, куда поставить снимок. */
+const PICTURE_SOURCES = [
+  ['go', 'Go', 'search', 'Найти в Go'],
+  window.matchMedia('(hover: none)').matches ? ['file', 'С телефона', 'upload', 'Загрузить с телефона'] : ['file', 'С компьютера', 'upload', 'Загрузить с компьютера'],
+  ['library', 'Медиатека', 'library', 'Выбрать из медиатеки'],
+];
+function pictureSources(where, { go = true } = {}) {
+  return `<div class="pic-src" role="group" aria-label="Откуда взять картинку">${PICTURE_SOURCES
+    .filter(([k]) => k !== 'go' || (go && window.eprisGo))
+    .map(([k, label, ic, title]) => `<button type="button" class="pic-src-btn" data-wys-act="pic" data-from="${k}" ${where} title="${title}">${adminIcon(ic)}<span>${label}</span></button>`).join('')}</div>`;
+}
+function emptyPicture(where, label) {
+  return `<div class="pic-empty">
+    ${window.eprisGo ? `<form class="pic-find" data-pic-find ${where}><input type="search" class="pic-find-q" enterkeyhint="search" aria-label="Найти картинку в Go" placeholder="Найти в Go: художник, работа, музей"><button type="submit" class="pic-find-go" aria-label="Искать">${adminIcon('search')}</button></form>` : ''}
+    <div class="pic-empty-row">${pictureSources(where, { go: false })}<span class="pic-empty-hint">${label}</span></div>
+  </div>`;
+}
+const imageFilesOf = (list) => Array.from(list || []).filter((f) => f.type.startsWith('image/'));
+// Порядок файлов сохраняется; один неудачный не останавливает остальные.
+async function uploadPictures(files, onStep) {
+  const urls = new Array(files.length);
+  let next = 0, ready = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const n = next++;
+      try { urls[n] = await uploadImageReturnUrl(files[n]); }
+      catch (err) { showToast('error', `«${files[n].name || 'Картинка'}» не загрузилась: ${err.message}`); }
+      ready += 1;
+      onStep?.(ready, files.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, files.length) }, worker));
+  return urls.filter(Boolean);
+}
+async function uploadPicturesInto(host, files) {
+  const say = (n, all) => { if (host) host.dataset.busy = all > 1 ? `Загружаю ${Math.min(n + 1, all)} из ${all}` : 'Загружаю'; };
+  host?.classList.add('is-busy');
+  say(0, files.length);
+  try { return await uploadPictures(files, say); }
+  finally { host?.classList.remove('is-busy'); }
+}
+function takePictures(from, { host, multi = false, q = '', onPick }) {
+  if (from === 'go') {
+    window.eprisGo?.open({ q, pick: multi ? 'many' : 'one', done: (list) => onPick(list.map((g) => g.url), list) });
+    return;
+  }
+  if (from === 'library') {
+    window._wysOpenImagePicker?.((got, go) => onPick(Array.isArray(got) ? got : [got], go ? [].concat(go) : null), { multi, library: true });
+    return;
+  }
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'file', accept: 'image/*', multiple: multi, hidden: true });
+  document.body.appendChild(input);
+  input.addEventListener('cancel', () => input.remove());
+  input.onchange = async () => {
+    const files = Array.from(input.files || []);
+    input.remove();
+    if (!files.length) return;
+    const urls = await uploadPicturesInto(host, files);
+    if (urls.length) onPick(urls, null);
+  };
+  input.click();
+}
+// Картинка вместе с подписью, если её принёс Go; своя подпись остаётся.
+function setPicture(block, url, go) {
+  block.content = url;
+  if (!go) { delete block.origin; return; }
+  Object.assign(block, { caption: go.caption, alt: go.alt, origin: go.origin });
+  delete block.credit;
+  if (go.sourceUrl) block.sourceUrl = go.sourceUrl; else delete block.sourceUrl;
+}
+function addToGallery(block, urls, go) {
+  if (!Array.isArray(block.content)) block.content = [];
+  const from = block.content.length;
+  block.content.push(...urls);
+  if (!go) return;
+  const alts = Array.isArray(block.alts) ? block.alts.slice() : [];
+  while (alts.length < from) alts.push('');
+  go.forEach((g, k) => { alts[from + k] = g.short; });
+  block.alts = alts;
+  block.origin = [...(Array.isArray(block.origin) ? block.origin : []), ...go.map((g) => g.origin)];
+}
+/* innerHTML создаёт картинки заново, и после каждой правки они мигали, а текст
+   под ними прыгал. Уже загруженные ставим обратно теми же узлами. */
+function paintKeepingImages(canvas, html) {
+  const ready = new Map();
+  canvas.querySelectorAll('img').forEach((img) => { if (img.complete && img.naturalWidth) ready.set(img.getAttribute('src'), [...(ready.get(img.getAttribute('src')) || []), img]); });
+  canvas.innerHTML = html;
+  canvas.querySelectorAll('img').forEach((img) => {
+    const old = ready.get(img.getAttribute('src'))?.shift();
+    if (!old) return;
+    for (const { name } of Array.from(old.attributes)) if (!img.hasAttribute(name)) old.removeAttribute(name);
+    for (const { name, value } of Array.from(img.attributes)) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+    img.replaceWith(old);
+  });
 }
 
 // Wire a file-input + button pair to upload and drop the resulting URL into a
@@ -13067,25 +13183,22 @@ async function flushModernEditor() {
   const sanitizeInline = (h) => (typeof __sanitizeInline === 'function' ? __sanitizeInline(h) : esc(h));
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
+  /* Гифка отделена от видео намеренно: хранится она как video с петлёй, но
+     выбирают по назначению, а не по формату. `keys` – слова для меню по «/». */
   const BLOCK_TYPES = [
-    { t: 'text',      label: 'Текст',    icon: '¶' },
-    { t: 'header',    label: 'Заголовок',icon: 'H' },
-    { t: 'quote',     label: 'Цитата',   icon: '❝' },
-    { t: 'note',      label: 'Заметка',  icon: '✎' },
-    { t: 'image',     label: 'Фото',     icon: '▣' },
-    { t: 'gallery',   label: 'Галерея',  icon: '⊞' },
-    /* Гифка отделена от видео намеренно. Технически это тот же блок: гифка
-       превращается в WebM и хранится как video с петлёй. Но выбирают их по
-       назначению, а не по формату — гифка идёт по кругу, молчит и не просит
-       нажать «play», — и человек, ищущий «куда вставить гифку», не обязан
-       догадываться, что она прячется под «Видео». Именно на этом всё и
-       ломалось: гифку несли в блок «Фото». */
-    { t: 'gif',       label: 'Гифка',    icon: '◉' },
-    { t: 'video',     label: 'Видео',    icon: '▶' },
-    { t: 'checklist', label: 'Чеклист',  icon: '☑' },
-    { t: 'link',      label: 'Ссылка',   icon: '↗' },
-    { t: 'audio',     label: 'Аудио',    icon: '♪' },
-    { t: 'map',       label: 'Карта',    icon: '⚑' },
+    { t: 'go',        label: 'Фото из Go', icon: 'search',  keys: 'go гоу найти поиск фото картинка' },
+    { t: 'image',     label: 'Фото',       icon: 'image',   keys: 'картинка снимок изображение photo image' },
+    { t: 'gallery',   label: 'Галерея',    icon: 'library', keys: 'фото картинки gallery' },
+    { t: 'text',      label: 'Текст',      icon: 'bText',   keys: 'абзац text' },
+    { t: 'header',    label: 'Заголовок',  icon: 'bHeader', keys: 'подзаголовок header h2' },
+    { t: 'quote',     label: 'Цитата',     icon: 'bQuote',  keys: 'quote' },
+    { t: 'note',      label: 'Заметка',    icon: 'bNote',   keys: 'note сноска' },
+    { t: 'gif',       label: 'Гифка',      icon: 'bGif',    keys: 'gif анимация' },
+    { t: 'video',     label: 'Видео',      icon: 'bVideo',  keys: 'video ролик youtube vimeo' },
+    { t: 'link',      label: 'Ссылка',     icon: 'bLink',   keys: 'link url' },
+    { t: 'checklist', label: 'Чеклист',    icon: 'bCheck',  keys: 'список list' },
+    { t: 'audio',     label: 'Аудио',      icon: 'bAudio',  keys: 'audio звук' },
+    { t: 'map',       label: 'Карта',      icon: 'bMap',    keys: 'map адрес место' },
   ];
 
   // One canonical editing surface: an article is edited in its own reading
@@ -13412,11 +13525,11 @@ async function flushModernEditor() {
     let h = '<article class="wys-article">';
 
     // Hero
-    h += '<div class="wys-hero" data-wys-act="hero">';
+    h += `<div class="wys-hero${hero ? '' : ' is-empty'}">`;
     h += hero
-      ? `<img loading="lazy" decoding="async" src="${esc(hero)}" referrerpolicy="no-referrer" alt="">`
-      : '<div class="wys-hero-empty">Нажмите, чтобы добавить обложку</div>';
-    h += '<span class="wys-hero-edit">✎ Обложка</span></div>';
+      ? `<img loading="lazy" decoding="async" src="${esc(hero)}" referrerpolicy="no-referrer" alt=""><div class="wys-fig-over"><div class="wys-fig-tools">${pictureSources('data-for="hero"')}</div></div>`
+      : emptyPicture('data-for="hero"', 'Обложка');
+    h += '</div>';
 
     // Meta line
     h += '<div class="wys-meta">';
@@ -13456,6 +13569,7 @@ async function flushModernEditor() {
     if (!(a.content || []).length) {
       h += '<div class="wys-body-hint">Пусто. Нажмите «+» выше, чтобы добавить блок.</div>';
     }
+    h += '<button type="button" class="wys-tail" data-wys-act="tail" aria-label="Новый абзац в конце"></button>';
     h += '</div>';
 
     // The registry selector deliberately lives at the end of the editorial
@@ -13464,7 +13578,7 @@ async function flushModernEditor() {
     h += renderArticleAuthorFooter();
 
     h += '</article>';
-    canvas.innerHTML = h;
+    paintKeepingImages(canvas, h);
     applyEmptyStates();
     bindArticleAuthorFooter();
   }
@@ -13587,7 +13701,7 @@ async function flushModernEditor() {
   }
 
   function insertBtn(pos) {
-    return `<div class="wys-insert"><button class="wys-insert-btn" data-wys-act="insert" data-pos="${pos}" title="Вставить блок">+</button></div>`;
+    return `<div class="wys-insert"><button class="wys-insert-btn" data-wys-act="insert" data-pos="${pos}" title="Вставить блок" aria-label="Вставить блок">+</button></div>`;
   }
 
   const ICON_UP     = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
@@ -13617,7 +13731,7 @@ async function flushModernEditor() {
     let inner = '';
 
     if (t === 'text') {
-      inner = `<div class="wys-rt wys-p" contenteditable="true" data-wys="block" data-i="${i}" data-empty="Текст абзаца…">${sanitizeInline(typeof c === 'string' ? c : '')}</div>`;
+      inner = `<div class="wys-rt wys-p" contenteditable="true" data-wys="block" data-i="${i}" data-empty="Текст или / для блока">${sanitizeInline(typeof c === 'string' ? c : '')}</div>`;
     } else if (t === 'header') {
       inner = `<div class="wys-rt wys-h2" contenteditable="true" data-wys="block" data-i="${i}" data-empty="Подзаголовок…">${sanitizeInline(typeof c === 'string' ? c : '')}</div>`;
     } else if (t === 'quote') {
@@ -13628,25 +13742,29 @@ async function flushModernEditor() {
       const src = imgUrl(typeof c === 'string' ? c : '', 900, 600);
       const align = block.align || (block.stretched ? 'full' : 'center');
       const width = block.width && block.width > 0 && block.width <= 100 ? block.width : 100;
+      const where = `data-for="img" data-i="${i}"`;
       const ALIGN_OPTS = [
-        { v: 'left',   label: 'Слева',        ic: '⟸' },
-        { v: 'center', label: 'По центру',    ic: '≡' },
-        { v: 'right',  label: 'Справа',       ic: '⟹' },
-        { v: 'full',   label: 'На всю ширину',ic: '⬌' },
+        { v: 'left',   label: 'Слева, текст обтекает',  ic: 'alignLeft' },
+        { v: 'center', label: 'По центру',              ic: 'alignCenter' },
+        { v: 'right',  label: 'Справа, текст обтекает', ic: 'alignRight' },
+        { v: 'full',   label: 'На всю ширину',          ic: 'alignFull' },
       ];
-      inner = `<div class="wys-fig-toolbar">
-        ${ALIGN_OPTS.map((o) => `<button type="button" class="wys-fig-align-btn${align === o.v ? ' active' : ''}" data-wys-act="img-align" data-i="${i}" data-align="${o.v}" title="${o.label}">${o.ic}</button>`).join('')}
-        ${align !== 'full' ? `<span class="wys-fig-width-wrap"><input type="range" min="30" max="100" step="5" value="${width}" class="wys-fig-width" data-wys="img-width" data-i="${i}"><span class="wys-fig-width-val">${width}%</span></span>` : ''}
-      </div>
-      <figure class="wys-fig wys-fig-align-${align}"${align !== 'full' && width !== 100 ? ` style="width:${width}%"` : ''}>
-        <div class="wys-fig-img" data-wys-act="img" data-i="${i}">${src ? `<img loading="lazy" decoding="async" src="${esc(src)}" referrerpolicy="no-referrer" alt="${esc(block.alt || block.caption || '')}">` : '<div class="wys-fig-empty">Нажмите, чтобы добавить фото</div>'}<span class="wys-fig-edit">✎</span></div>
+      const tools = `<div class="wys-fig-over"><div class="wys-fig-tools">${pictureSources(where)}
+        <div class="wys-fig-place" role="group" aria-label="Место и ширина">
+          ${ALIGN_OPTS.map((o) => `<button type="button" class="wys-fig-align-btn${align === o.v ? ' active' : ''}" data-wys-act="img-align" data-i="${i}" data-align="${o.v}" aria-pressed="${align === o.v}" aria-label="${o.label}" title="${o.label}">${adminIcon(o.ic)}</button>`).join('')}
+          ${align !== 'full' ? `<label class="wys-fig-width-wrap"><input type="range" min="30" max="100" step="5" value="${width}" class="wys-fig-width" data-wys="img-width" data-i="${i}" aria-label="Ширина фото"><span class="wys-fig-width-val">${width}%</span></label>` : ''}
+        </div></div></div>`;
+      inner = `<figure class="wys-fig wys-fig-align-${align}"${align !== 'full' && width !== 100 ? ` style="width:${width}%"` : ''}>
+        ${src
+          ? `<div class="wys-fig-img" tabindex="0" role="group" aria-label="Фото. Delete – удалить, Enter – новый абзац ниже"><img loading="lazy" decoding="async" src="${esc(src)}" referrerpolicy="no-referrer" alt="${esc(block.alt || block.caption || '')}">${tools}</div>`
+          : emptyPicture(where, 'или перетащите файл')}
         <figcaption class="wys-ce wys-figcap" contenteditable="true" data-wys="caption" data-i="${i}" data-empty="Подпись к фото">${esc(block.caption || '')}</figcaption>
         <details class="wys-media-details">
-          <summary>Доступность и права</summary>
+          <summary>Описание и права</summary>
           <div class="wys-media-details-grid">
-            <label><span>ALT-текст</span><input class="wys-inline-input" data-wys="alt" data-i="${i}" value="${esc(block.alt || '')}" placeholder="Что изображено — для поиска и скринридеров"></label>
-            <label><span>Автор / credit</span><input class="wys-inline-input" data-wys="credit" data-i="${i}" value="${esc(block.credit || '')}" placeholder="Фото: Имя / студия / архив"></label>
-            <label class="wys-media-details-wide"><span>Источник / права</span><input class="wys-inline-input" data-wys="source-url" data-i="${i}" value="${esc(block.sourceUrl || '')}" placeholder="https://…"></label>
+            <label class="wys-media-details-wide"><span>Описание для поиска и незрячих</span><input class="wys-inline-input" data-wys="alt" data-i="${i}" value="${esc(block.alt || '')}" placeholder="Что на снимке"></label>
+            <label><span>Автор</span><input class="wys-inline-input" data-wys="credit" data-i="${i}" value="${esc(block.credit || '')}" placeholder="Имя, студия, архив"></label>
+            <label><span>Источник</span><input class="wys-inline-input" data-wys="source-url" data-i="${i}" value="${esc(block.sourceUrl || '')}" placeholder="https://…"></label>
           </div>
         </details>
       </figure>`;
@@ -13667,9 +13785,10 @@ async function flushModernEditor() {
           ${gi < items.length - 1 ? `<button class="wys-gal-move wys-gal-move-r" data-wys-act="gal-move" data-i="${i}" data-gi="${gi}" data-dir="1" title="Переместить вправо">›</button>` : ''}
         </div>`;
       });
-      inner += `<button class="wys-gal-add" data-wys-act="gal-add" data-i="${i}">+ из медиатеки</button>`;
-      inner += `<button class="wys-gal-add" data-wys-act="gal-add-multi" data-i="${i}">⇪ Загрузить с ПК (сразу несколько)</button></div>`;
-      if (selCount > 0) inner += `<button class="wys-gal-bulk-del" data-wys-act="gal-del-selected" data-i="${i}">🗑 Удалить выбранные (${selCount})</button>`;
+      const galWhere = `data-for="gal" data-i="${i}"`;
+      if (!items.length) inner += emptyPicture(galWhere, 'или перетащите файлы');
+      inner += '</div>';
+      if (items.length) inner += `<div class="wys-gal-foot">${pictureSources(galWhere)}${selCount > 0 ? `<button type="button" class="wys-gal-bulk-del" data-wys-act="gal-del-selected" data-i="${i}">Удалить выбранные: ${selCount}</button>` : ''}</div>`;
       inner += `<input class="wys-inline-input" data-wys="caption" data-i="${i}" value="${esc(block.caption || '')}" placeholder="Подпись к галерее">`;
       if (items.length) {
         inner += `<div class="wys-gallery-captions"><div class="wys-gallery-captions-title">Подписи к отдельным фотографиям</div>${items.map((_, gi) => `<label><span>${gi + 1}</span><input class="wys-inline-input" data-wys="gallery-alt" data-i="${i}" data-gi="${gi}" value="${esc(alts[gi] || '')}" placeholder="ALT и подпись под фото"></label>`).join('')}</div>`;
@@ -13755,6 +13874,7 @@ async function flushModernEditor() {
     if (!el || !_model) return;
     const field = el.getAttribute('data-wys');
     const i = Number(el.getAttribute('data-i'));
+    if (field === 'block' && typedCommand(el, i, e)) return;
     const val = el.classList.contains('wys-rt') ? sanitizeInline(el.innerHTML) : (el.tagName === 'INPUT' ? el.value : el.textContent);
 
     if (field === 'title') _model.title = val;
@@ -13812,6 +13932,164 @@ async function flushModernEditor() {
      selection is dropped by construction — the head ends where the selection
      starts and the tail begins where it ends. */
   const TEXTISH = new Set(['text', 'header', 'quote', 'note']);
+  const emptyText = (b) => !!b && TEXTISH.has(b.type) && !String(b.content || '').replace(/<[^>]*>|&nbsp;/g, '').trim();
+
+  /* ── «/» открывает меню блоков, «## » и «> » меняют вид абзаца ── */
+  let _slash = null; // { i, menu }
+  function closeSlash() { if (!_slash) return; _slash = null; closePopovers(); }
+  function typedCommand(el, i, e) {
+    const block = _model.content[i];
+    if (!block) return false;
+    const text = el.textContent.replace(/\u00a0/g, ' ');
+    const mark = block.type === 'text' && e.inputType === 'insertText' && e.data === ' ' && /^(#{1,3}|>) /.exec(text);
+    if (mark) {
+      block.type = mark[1] === '>' ? 'quote' : 'header';
+      block.content = sanitizeInline(el.innerHTML).replace(/^\s*(?:#{1,3}|&gt;)(?:\s|&nbsp;)+/, '');
+      render(); commit(); focusBlockAt(i, 0);
+      return true;
+    }
+    const slash = /^\/([^\s/]{0,14})$/.exec(text);
+    if (!slash) { closeSlash(); return false; }
+    if (_slash?.i !== i) {
+      closeSlash();
+      _slash = { i, menu: openTypeMenu(el, (type) => { _slash = null; putType(i, type); }, { go: true, typing: true }) };
+    }
+    if (!_slash.menu.filter(slash[1])) { closeSlash(); return false; }
+    return true; // «/фото» – команда, а не текст: в запись не попадает
+  }
+  // Блок вместо пустой строки с командой.
+  function putType(i, type) {
+    if (type === 'go') {
+      _model.content[i].content = '';
+      render(); commit();
+      window.eprisGo.open({ place: i });
+      return;
+    }
+    _model.content[i] = newBlock(type);
+    render(); commit(); focusBlock(i);
+  }
+
+  // ── переходы между блоками с клавиатуры ──
+  function atEdge(el, down) {
+    const r = caretIn(el);
+    if (!r || !r.collapsed) return false;
+    const parts = splitRanges(el, r);
+    if (!parts[down ? 1 : 0].toString().length) return true;
+    const c = r.getBoundingClientRect();
+    if (!c.height) return false;
+    const box = el.getBoundingClientRect(), css = getComputedStyle(el);
+    return down
+      ? box.bottom - parseFloat(css.paddingBottom) - c.bottom < c.height * 0.7
+      : c.top - box.top - parseFloat(css.paddingTop) < c.height * 0.7;
+  }
+  function stepTo(i, down) {
+    const el = canvas.querySelector(`.wys-block[data-i="${i}"]`);
+    if (!el) return false;
+    const rt = el.querySelector('.wys-rt');
+    if (rt) { focusBlockAt(i, down ? 0 : rt.textContent.length); return true; }
+    const spot = el.querySelector('.wys-fig-img') || el.querySelector('.wys-block-inner :is(input, [contenteditable], button)');
+    if (!spot) return false;
+    spot.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  function newParagraph(at) {
+    if (!emptyText(_model.content[at])) { _model.content.splice(at, 0, newBlock('text')); render(); commit(); }
+    focusBlockAt(at, 0);
+  }
+  function removeBlock(i, focusAt = null) {
+    const [gone] = _model.content.splice(i, 1);
+    if (!gone) return;
+    const { id } = _ctx;
+    _galSelected.clear();
+    render(); commit();
+    if (focusAt != null) stepTo(Math.max(0, Math.min(focusAt, _model.content.length - 1)), false);
+    if (emptyText(gone) || (gone.type === 'image' && !gone.content && !gone.caption)) return;
+    showToastWithAction('info', 'Блок удалён', 'Отменить', () => {
+      if (_ctx.id !== id) { showToast('error', 'Открыта уже другая запись.'); return; }
+      _model.content.splice(Math.min(i, _model.content.length), 0, gone);
+      render(); commit();
+    });
+  }
+
+  // ── картинки: куда их просили, туда и ставим ──
+  const elsewhere = () => showToast('error', 'Открыта уже другая запись. Фото не поставлено.');
+  function pictureTarget(kind, i) {
+    const { id } = _ctx;
+    const asked = _model.content[i];
+    return (urls, go) => {
+      if (!_model || _ctx.id !== id) { elsewhere(); return; }
+      if (kind === 'hero') { _model.imageUrl = urls[0]; _model.imageSeed = ''; }
+      else {
+        const want = kind === 'gal' ? 'gallery' : 'image';
+        const b = _model.content.includes(asked) ? asked : _model.content[i];
+        if (b?.type !== want) { showToast('error', 'Этого блока уже нет. Фото не поставлено.'); return; }
+        if (kind === 'gal') addToGallery(b, urls, go); else setPicture(b, urls[0], go?.[0]);
+      }
+      render(); commit();
+    };
+  }
+  async function filesIntoText(files, at, host) {
+    const { id } = _ctx;
+    const before = _model.content[at - 1];
+    const urls = await uploadPicturesInto(host, files);
+    if (!urls.length) return;
+    if (!_model || _ctx.id !== id) { elsewhere(); return; }
+    const pos = before && _model.content.includes(before) ? _model.content.indexOf(before) + 1 : Math.min(at, _model.content.length);
+    const blocks = urls.length > 2 ? [{ ...newBlock('gallery'), content: urls }] : urls.map((u) => ({ ...newBlock('image'), content: u }));
+    _model.content.splice(pos, 0, ...blocks);
+    render(); commit();
+    canvas.querySelector(`.wys-block[data-i="${pos}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+  async function filesInto(kind, i, files, host) {
+    const put = pictureTarget(kind, i);
+    const urls = await uploadPicturesInto(host, kind === 'gal' ? files : files.slice(0, 1));
+    if (urls.length) put(urls, null);
+  }
+  // Место для файла под курсором или рядом с правкой.
+  function fileSpot(node, y) {
+    const hero = node.closest?.('.wys-hero');
+    if (hero) return { host: hero, kind: 'hero', cls: 'go-drop-in' };
+    const el = node.closest?.('.wys-block');
+    if (!el) return null;
+    const i = Number(el.dataset.i), b = _model.content[i];
+    if (b?.type === 'gallery') return { host: el.querySelector('.wys-gal') || el, kind: 'gal', i, cls: 'go-drop-in' };
+    if (b?.type === 'image' && !b.content) return { host: el.querySelector('.pic-empty') || el, kind: 'img', i, cls: 'go-drop-in' };
+    const r = el.getBoundingClientRect();
+    const first = y == null ? emptyText(b) : y - r.top < r.height / 2;
+    return { host: el, kind: 'text', i: first ? i : i + 1, cls: first ? 'go-drop-before' : 'go-drop-after' };
+  }
+  const putFiles = (spot, files) => (spot.kind === 'text' ? filesIntoText(files, spot.i, spot.host) : filesInto(spot.kind, spot.i, files, spot.host));
+  let _fileMark = null;
+  function markFile(spot) {
+    if (_fileMark) _fileMark.host.classList.remove(_fileMark.cls);
+    _fileMark = spot;
+    if (spot) spot.host.classList.add(spot.cls);
+  }
+  const withFiles = (e) => _dragFrom == null && Array.from(e.dataTransfer?.types || []).includes('Files');
+  canvas.addEventListener('dragover', (e) => {
+    if (!_model || !withFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    markFile(fileSpot(e.target, e.clientY));
+  });
+  canvas.addEventListener('dragleave', (e) => { if (!canvas.contains(e.relatedTarget)) markFile(null); });
+  canvas.addEventListener('drop', (e) => {
+    if (!_model || !withFiles(e)) return;
+    e.preventDefault(); // иначе браузер откроет файл вместо редактора
+    const spot = _fileMark || fileSpot(e.target, e.clientY);
+    markFile(null);
+    const files = imageFilesOf(e.dataTransfer.files);
+    if (spot && files.length) void putFiles(spot, files);
+    else if (e.dataTransfer.files.length) showToast('error', 'Сюда можно перетащить только картинки.');
+  });
+  canvas.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-pic-find]');
+    if (!form) return;
+    e.preventDefault();
+    const kind = form.dataset.for;
+    takePictures('go', { multi: kind === 'gal', q: form.querySelector('input').value.trim(), onPick: pictureTarget(kind, Number(form.dataset.i)) });
+  });
 
   function fragToHtml(frag) {
     const d = document.createElement('div');
@@ -13884,11 +14162,44 @@ async function flushModernEditor() {
       moveArticleBlock(from, to);
       return;
     }
+    // Меню по «/»: стрелки и Enter – его.
+    if (_slash && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab', 'Escape'].includes(e.key)) {
+      e.preventDefault();
+      const { menu } = _slash;
+      if (e.key === 'Escape') closeSlash();
+      else if (e.key === 'Enter' || e.key === 'Tab') menu.pick();
+      else menu.move(e.key);
+      return;
+    }
+    const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
+    // Выбранное фото: удалить, писать дальше, уйти к соседу.
+    if (host && plain && e.target.matches('.wys-fig-img')) {
+      const n = Number(host.dataset.i);
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeBlock(n, n - 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); newParagraph(n + 1); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (stepTo(n + (e.key === 'ArrowDown' ? 1 : -1), e.key === 'ArrowDown')) e.preventDefault(); }
+      return;
+    }
+    // Однострочные поля: Enter ведёт к следующему месту, а не рвёт строку.
+    const line = e.key === 'Enter' && e.target.closest('.wys-ce');
+    if (line && !line.closest('.wys-rt')) {
+      e.preventDefault();
+      if (host) newParagraph(Number(host.dataset.i) + 1);
+      else if (line.dataset.wys === 'title') canvas.querySelector('[data-wys="excerpt"]')?.focus();
+      else if (line.dataset.wys === 'excerpt') { if (_model.content.length) stepTo(0, true); else newParagraph(0); }
+      return;
+    }
     const el = e.target.closest('.wys-rt[data-wys="block"]');
     if (!el) return;
     const i = Number(el.getAttribute('data-i'));
     const block = _model.content[i];
     if (!block || !TEXTISH.has(block.type)) return;
+
+    if (plain && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const down = e.key === 'ArrowDown';
+      if (atEdge(el, down) && stepTo(i + (down ? 1 : -1), down)) e.preventDefault();
+      return;
+    }
 
     // Shift+Enter stays a soft line break — <br> is the one thing the
     // sanitiser already keeps, and inside a pull-quote it is what you want.
@@ -13929,7 +14240,11 @@ async function flushModernEditor() {
       before.setEnd(r.startContainer, r.startOffset);
       if (before.toString().length) return;         // not at the start of the block
       const prev = _model.content[i - 1];
-      if (!prev || !TEXTISH.has(prev.type)) return; // never swallow an image or a gallery
+      if (!prev || !TEXTISH.has(prev.type)) { // never swallow an image or a gallery
+        if (emptyText(block) && _model.content.length > 1) { e.preventDefault(); removeBlock(i, prev ? i - 1 : 0); }
+        else if (prev) { e.preventDefault(); stepTo(i - 1, false); }
+        return;
+      }
       e.preventDefault();
       const prevEl = canvas.querySelector('.wys-block[data-i="' + (i - 1) + '"] .wys-rt');
       const joinAt = prevEl ? prevEl.textContent.length : 0;
@@ -13974,6 +14289,19 @@ async function flushModernEditor() {
 
   canvas.addEventListener('paste', (e) => {
     if (!_model) return;
+    // Снимок экрана или скопированная картинка. Рядом с текстом (Word кладёт и то и другое) важнее текст.
+    const shots = imageFilesOf(e.clipboardData?.files);
+    if (shots.length && !e.clipboardData.getData('text/plain').trim()) {
+      const spot = fileSpot(e.target, null);
+      if (spot) { e.preventDefault(); void putFiles(spot, shots); }
+      return;
+    }
+    const field = e.target.closest('.wys-ce');
+    if (field && !field.closest('.wys-rt')) {
+      e.preventDefault();
+      document.execCommand('insertText', false, (e.clipboardData?.getData('text/plain') || '').replace(/\s+/g, ' ').trim());
+      return;
+    }
     const el = e.target.closest('.wys-rt[data-wys="block"]');
     if (!el) return;
     const i = Number(el.getAttribute('data-i'));
@@ -14027,8 +14355,13 @@ async function flushModernEditor() {
     const a = act.getAttribute('data-wys-act');
     const i = Number(act.getAttribute('data-i'));
 
-    if (a === 'hero') return openImagePicker((url) => { _model.imageUrl = url; _model.imageSeed = ''; render(); commit(); });
-    if (a === 'img')  return openImagePicker((url, go) => { const b = _model.content[i]; if (b) { b.content = url; if (go) { b.caption = go.caption; b.alt = go.alt; b.origin = go.origin; delete b.credit; if (go.sourceUrl) b.sourceUrl = go.sourceUrl; else delete b.sourceUrl; } else delete b.origin; } render(); commit(); });
+    if (a === 'pic') {
+      const kind = act.dataset.for;
+      const host = act.closest('.wys-hero, .wys-block');
+      takePictures(act.dataset.from, { host, multi: kind === 'gal', onPick: pictureTarget(kind, i) });
+      return;
+    }
+    if (a === 'tail') { newParagraph(emptyText(_model.content.at(-1)) ? _model.content.length - 1 : _model.content.length); return; }
     if (a === 'img-align') {
       const b = _model.content[i]; if (!b) return;
       const align = act.getAttribute('data-align');
@@ -14037,16 +14370,23 @@ async function flushModernEditor() {
       render(); commit();
       return;
     }
-    if (a === 'insert') { const pos = Number(act.getAttribute('data-pos')); return openTypeMenu(act, (type) => { if (type === 'go') { window.eprisGo.open({ place: pos }); return; } _model.content.splice(pos, 0, newBlock(type)); render(); commit(); focusBlock(pos); }, !!window.eprisGo); }
+    if (a === 'insert') {
+      const pos = Number(act.getAttribute('data-pos'));
+      openTypeMenu(act, (type) => {
+        if (type === 'go') { window.eprisGo.open({ place: pos }); return; }
+        _model.content.splice(pos, 0, newBlock(type));
+        render(); commit(); focusBlock(pos);
+      }, { go: true });
+      return;
+    }
     if (a === 'type') return openTypeMenu(act, (type) => { changeBlockType(i, type); render(); commit(); });
     if (a === 'top') { moveArticleBlock(i, 0); return; }
     if (a === 'up') { moveArticleBlock(i, i - 1); return; }
     if (a === 'down') { moveArticleBlock(i, i + 1); return; }
     if (a === 'bottom') { moveArticleBlock(i, _model.content.length - 1); return; }
-    if (a === 'del')  { _model.content.splice(i, 1); _galSelected.clear(); render(); commit(); return; }
+    if (a === 'del')  { removeBlock(i); return; }
     if (a === 'tag-add') { const t = await showPromptModal('Новый тег'); if (t && t.trim()) { _model.tags = _model.tags || []; _model.tags.push(t.trim()); render(); commit(); } return; }
     if (a === 'tag-del') { _model.tags.splice(i, 1); render(); commit(); return; }
-    if (a === 'gal-add') { const b = _model.content[i]; if (b) { if (!Array.isArray(b.content)) b.content = []; openImagePicker((urls, go) => { const from = b.content.length; b.content.push(...(Array.isArray(urls) ? urls : [urls])); if (go) { const alts = Array.isArray(b.alts) ? b.alts.slice() : []; while (alts.length < from) alts.push(''); go.forEach((g, k) => { alts[from + k] = g.short; }); b.alts = alts; b.origin = [...(Array.isArray(b.origin) ? b.origin : []), ...go.map((g) => g.origin)]; } render(); commit(); }, { multi: true }); } return; }
     /* Загрузка видео и гифки прямо из редактора статьи. До сих пор здесь были
        только поля для ссылки: файл с компьютера вставить было нечем, и это
        вторая половина истории «гифки не вставляются» — первая была в блоке
@@ -14088,7 +14428,6 @@ async function flushModernEditor() {
       input.click();
       return;
     }
-    if (a === 'gal-add-multi') { const b = _model.content[i]; if (b) { if (!Array.isArray(b.content)) b.content = []; openMultiImageUpload((urls) => { b.content.push(...urls); render(); commit(); }, act); } return; }
     if (a === 'gal-del') {
       const gi = Number(act.getAttribute('data-gi'));
       const b = _model.content[i];
@@ -14245,42 +14584,6 @@ async function flushModernEditor() {
     commit();
   });
 
-  // ── drag files from the OS straight onto a gallery block ──────────────────
-  // Separate from the block-reorder drag above: that one only ever fires for
-  // internal drags started on .wys-bc-drag (_dragFrom stays null otherwise),
-  // so this can't misfire on a normal block-reorder drag.
-  canvas.addEventListener('dragover', (e) => {
-    if (_dragFrom != null || !e.dataTransfer?.types.includes('Files')) return;
-    const gal = e.target.closest('.wys-gal');
-    if (!gal) return;
-    e.preventDefault();
-    gal.classList.add('wys-gal-dragover');
-  });
-  canvas.addEventListener('dragleave', (e) => {
-    const gal = e.target.closest('.wys-gal');
-    if (gal && !gal.contains(e.relatedTarget)) gal.classList.remove('wys-gal-dragover');
-  });
-  canvas.addEventListener('drop', (e) => {
-    if (_dragFrom != null || !e.dataTransfer?.files?.length) return;
-    const gal = e.target.closest('.wys-gal');
-    if (!gal) return;
-    e.preventDefault();
-    gal.classList.remove('wys-gal-dragover');
-    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
-    if (!files.length) return;
-    const block = gal.closest('.wys-block');
-    const i = block ? Number(block.getAttribute('data-i')) : NaN;
-    const b = _model?.content?.[i];
-    if (!b) return;
-    if (!Array.isArray(b.content)) b.content = [];
-    (async () => {
-      for (const f of files) {
-        try { b.content.push(await uploadImageReturnUrl(f)); render(); }
-        catch (err) { showToast('error', `Не удалось загрузить "${f.name}": ${err.message}`); }
-      }
-      commit();
-    })();
-  });
   canvas.addEventListener('dragend', () => {
     _dragFrom = null;
     canvas.querySelectorAll('.wys-block.drop-before, .wys-block.drop-after, .wys-block.dragging').forEach((el) => el.classList.remove('drop-before', 'drop-after', 'dragging'));
@@ -14424,30 +14727,6 @@ async function flushModernEditor() {
     return _mediaCache;
   }
 
-  // Uploads several files one after another (reusing the same compress+upload
-  // path as single-image upload) and hands the caller the full URL list once
-  // done, instead of forcing "+ фото" clicked N times for N photos.
-  function openMultiImageUpload(onDone, triggerBtn) {
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; input.multiple = true; input.hidden = true;
-    document.body.appendChild(input);
-    input.onchange = async () => {
-      const files = Array.from(input.files || []);
-      input.remove();
-      if (!files.length) return;
-      const label = triggerBtn ? triggerBtn.textContent : '';
-      const urls = [];
-      for (let idx = 0; idx < files.length; idx++) {
-        if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = `Загрузка ${idx + 1}/${files.length}…`; }
-        try { urls.push(await uploadImageReturnUrl(files[idx])); }
-        catch (err) { showToast('error', `Не удалось загрузить "${files[idx].name}": ${err.message}`); }
-      }
-      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = label; }
-      if (urls.length) onDone(urls);
-    };
-    input.click();
-  }
-
   // multi:true switches the library grid from pick-and-close to a toggleable
   // multi-select with a "Готово (N)" confirm — used when adding to a gallery,
   // so picking 5 already-uploaded photos doesn't mean reopening this 5 times.
@@ -14457,18 +14736,18 @@ async function flushModernEditor() {
     closePopovers();
     const pop = document.createElement('div');
     pop.className = 'wys-pop wys-pop-img';
-    pop.innerHTML = `<div class="wys-pop-head">${multi ? 'Добавить фото в галерею' : 'Изображение'}</div>
-      <input class="wys-pop-input" placeholder="URL или imageSeed…" />
+    pop.innerHTML = `<div class="wys-pop-head">${multi ? 'Фото в галерею' : 'Медиатека'}</div>
+      <input class="wys-pop-input" type="url" aria-label="Ссылка на картинку" placeholder="Ссылка на картинку" />
       <div class="wys-pop-actions">
-        <button class="btn btn-sm" data-up>📁 Загрузить с ПК</button>
-        ${window.eprisGo ? '<button class="btn btn-sm" data-go>Найти в Go</button>' : ''}
-        <button class="btn btn-primary btn-sm" data-ok>${multi ? 'Добавить URL' : 'Применить'}</button>
+        ${opts?.library ? '' : `<button class="btn btn-sm" data-up>С компьютера</button>
+        ${window.eprisGo ? '<button class="btn btn-sm" data-go>Go</button>' : ''}`}
+        <button class="btn btn-primary btn-sm" data-ok>${multi ? 'Добавить ссылку' : 'Поставить'}</button>
         ${multi ? '<button class="btn btn-primary btn-sm" data-done disabled>Готово (0)</button>' : ''}
       </div>
       <input type="file" accept="image/*" hidden />
       <div class="wys-media-lib">
         <div class="wys-media-lib-head">
-          <span>Медиатека${multi ? ' — клик отмечает, повторный клик снимает' : ''}</span>
+          <span>${multi ? 'Отметьте снимки' : 'Наши снимки'}</span>
           <label class="wys-media-filter"><input type="checkbox" data-unused-only> Только неиспользуемые</label>
           <button type="button" class="wys-media-refresh" data-refresh title="Обновить">↻</button>
         </div>
@@ -14491,7 +14770,7 @@ async function flushModernEditor() {
       else { closePopovers(); onPick(v); }
     };
     inp.onkeydown = (e) => { if (e.key === 'Enter') pop.querySelector('[data-ok]').click(); };
-    pop.querySelector('[data-up]').onclick = () => file.click();
+    pop.querySelector('[data-up]')?.addEventListener('click', () => file.click());
     const goBtn = pop.querySelector('[data-go]');
     if (goBtn) goBtn.onclick = () => {
       closePopovers();
@@ -14508,7 +14787,7 @@ async function flushModernEditor() {
         if (multi) { selected.add(url); updateDoneBtn(); renderGrid(); }
         else { closePopovers(); onPick(url); }
       } catch (err) { showToast('error', 'Ошибка загрузки: ' + err.message); }
-      finally { btn.disabled = false; btn.textContent = '📁 Загрузить с ПК'; }
+      finally { btn.disabled = false; btn.textContent = 'С компьютера'; }
     };
 
     async function renderGrid(force) {
@@ -14591,20 +14870,53 @@ async function flushModernEditor() {
   }
 
   // ── block type menu ───────────────────────────────────────────────────────
-  function openTypeMenu(anchor, onPick, withGo) {
+  // typing – меню висит под строкой, фокус остаётся в тексте; иначе фокус в меню.
+  function openTypeMenu(anchor, onPick, { go = false, typing = false } = {}) {
     closePopovers();
     const pop = document.createElement('div');
     pop.className = 'wys-pop wys-pop-types';
-    pop.innerHTML = BLOCK_TYPES.map((b) => `<button class="wys-type-item" data-t="${b.t}"><span class="wys-type-ic">${b.icon}</span>${b.label}</button>`).join('')
-      + (withGo ? '<button class="wys-type-item is-go" data-t="go"><span class="wys-type-ic">⌕</span>Найти картинку в Go</button>' : '');
+    pop.setAttribute('role', 'menu');
+    pop.setAttribute('aria-label', 'Блок');
+    pop.innerHTML = BLOCK_TYPES.filter((b) => b.t !== 'go' || (go && window.eprisGo))
+      .map((b) => `<button type="button" role="menuitem" class="wys-type-item" data-t="${b.t}">${adminIcon(b.icon)}<span>${b.label}</span></button>`).join('');
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
-    pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
-    pop.style.left = Math.min(window.scrollX + r.left, window.innerWidth - 240) + 'px';
-    pop.querySelectorAll('.wys-type-item').forEach((btn) => { btn.onclick = () => { const t = btn.getAttribute('data-t'); closePopovers(); onPick(t); }; });
+    const below = r.bottom + 6 + pop.offsetHeight <= window.innerHeight || r.top < pop.offsetHeight + 12;
+    pop.style.top = (window.scrollY + (below ? r.bottom + 6 : r.top - 6 - pop.offsetHeight)) + 'px';
+    pop.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+    const shown = () => Array.from(pop.children).filter((b) => !b.hidden);
+    let at = 0;
+    const light = () => shown().forEach((b, k) => { b.classList.toggle('is-on', k === at); if (k === at && !typing) b.focus(); });
+    const choose = (btn) => { if (!btn) return; const t = btn.dataset.t; closePopovers(); onPick(t); };
+    const menu = {
+      filter(q) {
+        const want = q.toLowerCase();
+        pop.querySelectorAll('button').forEach((b) => {
+          const kind = BLOCK_TYPES.find((x) => x.t === b.dataset.t);
+          b.hidden = !`${kind.label} ${kind.keys}`.toLowerCase().split(' ').some((w) => w.startsWith(want));
+        });
+        at = 0; light();
+        return shown().length;
+      },
+      move(key) {
+        const n = shown().length;
+        const by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: 1, ArrowLeft: -1 }[key];
+        at = at + by >= 0 && at + by < n ? at + by : Math.abs(by) === 2 ? at : (at + by + n) % n;
+        light();
+      },
+      pick() { choose(shown()[at]); },
+    };
+    pop.addEventListener('mousedown', (e) => { if (typing) e.preventDefault(); });
+    pop.addEventListener('click', (e) => choose(e.target.closest('button')));
+    pop.addEventListener('keydown', (e) => {
+      if (e.key.startsWith('Arrow')) { e.preventDefault(); menu.move(e.key); }
+      if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closePopovers(); anchor.focus(); }
+    });
+    light();
     setTimeout(() => document.addEventListener('mousedown', outside), 0);
-    function outside(ev) { if (!pop.contains(ev.target) && ev.target !== anchor) closePopovers(); }
+    function outside(ev) { if (!pop.contains(ev.target) && ev.target !== anchor) { _slash = null; closePopovers(); } }
     pop._outside = outside;
+    return menu;
   }
 
   function positionCenter(pop) {
@@ -14618,16 +14930,19 @@ async function flushModernEditor() {
   const sel = document.createElement('div');
   sel.className = 'wys-seltool';
   sel.innerHTML = `
-    <button data-cmd="bold" title="Жирный (Ctrl+B)"><b>B</b></button>
-    <button data-cmd="italic" title="Курсив (Ctrl+I)"><i>I</i></button>
-    <button data-cmd="underline" title="Подчёркнутый (Ctrl+U)"><u>U</u></button>
-    <button data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
+    <button type="button" data-cmd="bold" title="Жирный (⌘B)" aria-label="Жирный"><b>B</b></button>
+    <button type="button" data-cmd="italic" title="Курсив (⌘I)" aria-label="Курсив"><i>I</i></button>
+    <button type="button" data-cmd="underline" title="Подчёркнутый (⌘U)" aria-label="Подчёркнутый"><u>U</u></button>
+    <button type="button" data-cmd="strikeThrough" title="Зачёркнутый" aria-label="Зачёркнутый"><s>S</s></button>
+    <button type="button" data-cmd="mark" title="Выделение" aria-label="Выделение"><mark>M</mark></button>
+    <button type="button" data-cmd="code" title="Код" aria-label="Код"><code>&lt;/&gt;</code></button>
     <span class="wys-seltool-sep"></span>
-    <button data-cmd="mark" title="Выделение"><mark>M</mark></button>
-    <button data-cmd="code" title="Код"><code>&lt;/&gt;</code></button>
+    <button type="button" data-cmd="header" title="Заголовок" aria-label="Заголовок">${adminIcon('bHeader')}</button>
+    <button type="button" data-cmd="quote" title="Цитата" aria-label="Цитата">${adminIcon('bQuote')}</button>
     <span class="wys-seltool-sep"></span>
-    <button data-cmd="link" title="Ссылка">🔗</button>
-    <button data-cmd="picture" title="Найти картинку в Go" aria-label="Найти картинку в Go">${adminIcon('image')}</button>`;
+    <button type="button" data-cmd="link" title="Ссылка" aria-label="Ссылка">${adminIcon('bLink')}</button>
+    ${'<button type="button" data-cmd="picture" title="Найти выделенное в Go" aria-label="Найти выделенное в Go">'}${adminIcon('search')}<span>Go</span></button>
+    <form class="wys-seltool-link" hidden><input type="text" inputmode="url" aria-label="Адрес ссылки" placeholder="Адрес ссылки"><button type="submit">Готово</button></form>`;
   document.body.appendChild(sel);
 
   // execCommand has no native 'mark'/'code' — wrap or unwrap the selection
@@ -14660,7 +14975,41 @@ async function flushModernEditor() {
     s2.addRange(newRange);
   }
 
-  sel.querySelectorAll('button').forEach((b) => {
+  // Адрес пишут прямо в панели; пустой адрес снимает ссылку.
+  const linkForm = sel.querySelector('.wys-seltool-link');
+  let _linkFor = null;
+  function askLink() {
+    const picked = window.getSelection();
+    if (!picked?.rangeCount) return;
+    const range = picked.getRangeAt(0).cloneRange();
+    const node = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+    _linkFor = { range, rt: node.closest('.wys-rt') };
+    linkForm.hidden = false;
+    sel.classList.add('is-link');
+    const input = linkForm.querySelector('input');
+    input.value = (node.closest('a') || range.cloneContents().querySelector('a'))?.getAttribute('href') || '';
+    input.focus(); input.select();
+  }
+  function endLink() { _linkFor = null; linkForm.hidden = true; sel.classList.remove('is-link', 'on'); }
+  linkForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { range, rt } = _linkFor || {};
+    let url = linkForm.querySelector('input').value.trim();
+    if (url && !/^(https?:|mailto:)/i.test(url)) url = (/^[^\s/]+@[^\s/]+$/.test(url) ? 'mailto:' : 'https://') + url;
+    endLink();
+    if (!rt?.isConnected) return;
+    rt.focus();
+    const picked = window.getSelection();
+    picked.removeAllRanges(); picked.addRange(range);
+    document.execCommand(url ? 'createLink' : 'unlink', false, url || null);
+    const b = _model?.content[Number(rt.dataset.i)];
+    if (b) { b.content = sanitizeInline(rt.innerHTML); scheduleCommit(); }
+    picked.collapseToEnd();
+  });
+  linkForm.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const { rt } = _linkFor || {}; endLink(); rt?.focus(); } });
+  document.addEventListener('mousedown', (e) => { if (_linkFor && !sel.contains(e.target)) endLink(); });
+
+  sel.querySelectorAll('button[data-cmd]').forEach((b) => {
     b.addEventListener('mousedown', (e) => {
       e.preventDefault();
       const cmd = b.getAttribute('data-cmd');
@@ -14671,21 +15020,32 @@ async function flushModernEditor() {
         if (q && block) window.eprisGo?.open({ q, place: Number(block.getAttribute('data-i')) + 1 });
         return;
       }
-      if (cmd === 'link') { const url = prompt('URL ссылки:', 'https://'); if (url) document.execCommand('createLink', false, url); }
-      else if (cmd === 'mark' || cmd === 'code') { toggleWrapTag(cmd); }
+      if (cmd === 'link') { askLink(); return; }
+      if (cmd === 'header' || cmd === 'quote') {
+        const rtNow = document.activeElement?.closest('.wys-rt');
+        const n = Number(rtNow?.dataset.i), b2 = _model?.content[n];
+        if (!b2) return;
+        b2.content = sanitizeInline(rtNow.innerHTML);
+        b2.type = b2.type === cmd ? 'text' : cmd;
+        sel.classList.remove('on');
+        render(); commit(); focusBlockAt(n, rtNow.textContent.length);
+        return;
+      }
+      if (cmd === 'mark' || cmd === 'code') { toggleWrapTag(cmd); }
       else document.execCommand(cmd, false, null);
       const rt = document.activeElement && document.activeElement.closest('.wys-rt');
       if (rt) { const i = Number(rt.getAttribute('data-i')); if (_model && _model.content[i]) { _model.content[i].content = sanitizeInline(rt.innerHTML); scheduleCommit(); } }
     });
   });
   function updateSelTool() {
+    if (_linkFor) return; // выделение ушло в поле адреса, панель остаётся
     const s = window.getSelection();
     if (!s || s.isCollapsed || !s.rangeCount) { sel.classList.remove('on'); return; }
     const node = s.anchorNode;
     const host = node && (node.nodeType === 1 ? node : node.parentElement);
     if (!host || !host.closest('.wys-rt')) { sel.classList.remove('on'); return; }
     const r = s.getRangeAt(0).getBoundingClientRect();
-    if (!r.width) { sel.classList.remove('on'); return; }
+    if (!r.width || r.bottom < 60 || r.top > window.innerHeight) { sel.classList.remove('on'); return; }
     sel.classList.add('on');
     /* Панель не должна уезжать за край экрана: на телефоне выделение часто у
        левого края, а над первой строкой под шапкой места нет — тогда ниже. */
@@ -14698,6 +15058,12 @@ async function flushModernEditor() {
   }
   document.addEventListener('selectionchange', () => { if (shell.classList.contains('on')) updateSelTool(); });
   document.addEventListener('mouseup', () => setTimeout(updateSelTool, 0));
+  // Страница крутится во внутреннем окне: панель едет за выделением, меню закрывается.
+  document.addEventListener('scroll', (e) => {
+    if (sel.classList.contains('on')) { if (_linkFor) endLink(); else updateSelTool(); }
+    const menu = document.querySelector('.wys-pop-types');
+    if (menu && !menu.contains(e.target)) { _slash = null; closePopovers(); }
+  }, { capture: true, passive: true });
 
   // ── metadata drawer ───────────────────────────────────────────────────────
   function renderDrawer() {
@@ -15078,7 +15444,13 @@ async function flushModernEditor() {
       </span>
       <button type="button" class="wys-review-block-delete" data-wys-act="block-del" data-bi="${index}" aria-label="Удалить блок" title="Удалить блок">${ORDER_ICON.close}</button>
     </div>`;
-    if (type === 'image') return `<section class="wys-review-block" data-review-block="${index}">${controls}<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><input data-wys="block-media" data-bi="${index}" value="${esc(block.content || '')}" placeholder="URL фото" style="flex:1"><button type="button" class="btn btn-sm" data-wys-act="block-img-upload" data-bi="${index}" style="white-space:nowrap">${adminIcon('upload')}<span class="btn-label">Загрузить</span></button></div><input data-wys="block-caption" data-bi="${index}" value="${esc(block.caption || '')}" placeholder="Подпись (необязательно)"></section>`;
+    if (type === 'image') {
+      const src = imgUrl(block.content);
+      const where = `data-for="img" data-i="${index}"`;
+      return `<section class="wys-review-block" data-review-block="${index}">${controls}
+        ${src ? `<div class="wys-fig-img" tabindex="0" role="group" aria-label="Фото"><img loading="lazy" decoding="async" src="${esc(src)}" referrerpolicy="no-referrer" alt=""><div class="wys-fig-over"><div class="wys-fig-tools">${pictureSources(where)}</div></div></div>` : emptyPicture(where, 'или перетащите файл')}
+        <input data-wys="block-caption" data-bi="${index}" value="${esc(block.caption || '')}" placeholder="Подпись к фото" aria-label="Подпись к фото"></section>`;
+    }
     /* Видео и гифка в обзоре: до сих пор здесь было только поле «URL
        YouTube/Vimeo» — файл с телефона или компьютера вставить было нечем, и
        редакция несла ролики в блок фото, где они не показывались вовсе. */
@@ -15096,7 +15468,15 @@ async function flushModernEditor() {
         ${preview}
         <input data-wys="block-caption" data-bi="${index}" value="${esc(block.caption || '')}" placeholder="Подпись (необязательно)" style="margin-top:7px"></section>`;
     }
-    if (type === 'gallery') return `<section class="wys-review-block" data-review-block="${index}">${controls}<textarea data-wys="block-gallery" data-bi="${index}" placeholder="По одному URL фото на строку">${esc(Array.isArray(block.content) ? block.content.join('\n') : '')}</textarea><input data-wys="block-caption" data-bi="${index}" value="${esc(block.caption || '')}" placeholder="Общая подпись (необязательно)" style="margin-top:7px"></section>`;
+    if (type === 'gallery') {
+      const items = Array.isArray(block.content) ? block.content : [];
+      const where = `data-for="gal" data-i="${index}"`;
+      return `<section class="wys-review-block" data-review-block="${index}">${controls}
+        <div class="wys-gal">${items.map((it, gi) => `<div class="wys-gal-item"><img loading="lazy" decoding="async" src="${esc(imgUrl(it))}" referrerpolicy="no-referrer" alt=""><button type="button" class="wys-gal-x" data-wys-act="rev-gal-del" data-bi="${index}" data-gi="${gi}" title="Убрать" aria-label="Убрать фото ${gi + 1}">×</button></div>`).join('')}${items.length ? '' : emptyPicture(where, 'или перетащите файлы')}</div>
+        ${items.length ? `<div class="wys-gal-foot">${pictureSources(where)}</div>` : ''}
+        <input data-wys="block-caption" data-bi="${index}" value="${esc(block.caption || '')}" placeholder="Подпись к галерее" aria-label="Подпись к галерее">
+        ${items.length ? `<details class="wys-media-details"><summary>Порядок и ссылки</summary><textarea data-wys="block-gallery" data-bi="${index}" rows="${Math.min(8, items.length + 1)}" aria-label="По одной ссылке на строку">${esc(items.join('\n'))}</textarea></details>` : ''}</section>`;
+    }
     if (type === 'link') return `<section class="wys-review-block" data-review-block="${index}">${controls}<input data-wys="block-content" data-bi="${index}" value="${esc(block.content || '')}" placeholder="Текст ссылки"><input data-wys="block-url" data-bi="${index}" value="${esc(block.url || '')}" placeholder="https://…" style="margin-top:7px"></section>`;
     if (type === 'checklist') return `<section class="wys-review-block" data-review-block="${index}">${controls}<textarea data-wys="block-checklist" data-bi="${index}" placeholder="Один пункт на строку">${esc(block.content?.items?.join('\n') || '')}</textarea></section>`;
     return `<section class="wys-review-block" data-review-block="${index}">${controls}<div class="wys-ce" contenteditable="true" data-wys="block-content" data-bi="${index}" data-empty="Введите текст…">${esc(block.content || '')}</div></section>`;
@@ -15311,9 +15691,11 @@ async function flushModernEditor() {
     const img = imgUrl(r.imageUrl);
     let h = '<article class="wys-article wys-review">';
 
-    h += `<div class="wys-hero wys-review-hero" data-wys-act="hero">`;
-    h += img ? `<img loading="lazy" decoding="async" src="${esc(img)}" referrerpolicy="no-referrer" alt="">` : '<div class="wys-hero-empty">Нажмите, чтобы добавить обложку</div>';
-    h += '<span class="wys-hero-edit">✎ Обложка</span></div>';
+    h += `<div class="wys-hero wys-review-hero${img ? '' : ' is-empty'}">`;
+    h += img
+      ? `<img loading="lazy" decoding="async" src="${esc(img)}" referrerpolicy="no-referrer" alt=""><div class="wys-fig-over"><div class="wys-fig-tools">${pictureSources('data-for="hero"')}</div></div>`
+      : emptyPicture('data-for="hero"', 'Обложка');
+    h += '</div>';
 
     h += '<div class="wys-review-top">';
     h += `<span class="wys-ce wys-kicker" contenteditable="true" data-wys="category" data-empty="Категория">${esc(r.category || '')}</span>`;
@@ -15344,7 +15726,7 @@ async function flushModernEditor() {
     h += renderReviewAuthorFooter();
 
     h += '</article>';
-    canvas.innerHTML = h;
+    paintKeepingImages(canvas, h);
     applyEmptyStates();
     bindReviewAuthorFooter();
   }
@@ -15495,13 +15877,15 @@ async function flushModernEditor() {
     if (!act || !_model) return;
     const a = act.getAttribute('data-wys-act');
 
-    if (a === 'hero') return window._wysOpenImagePicker?.((url) => { _model.imageUrl = url; render(); commit(); });
-    if (a === 'block-img-upload') {
-      const bi = Number(act.getAttribute('data-bi'));
-      return window._wysOpenImagePicker?.((url) => {
-        const blocks = ensureReviewBlocks();
-        if (blocks[bi]) { blocks[bi].content = url; render(); commit(); }
-      });
+    if (a === 'pic') {
+      const kind = act.dataset.for;
+      takePictures(act.dataset.from, { host: act.closest('.wys-hero, [data-review-block]'), multi: kind === 'gal', onPick: pictureTarget(kind, Number(act.dataset.i)) });
+      return;
+    }
+    if (a === 'rev-gal-del') {
+      const b = ensureReviewBlocks()[Number(act.dataset.bi)], gi = Number(act.dataset.gi);
+      if (Array.isArray(b?.content)) { b.content.splice(gi, 1); if (Array.isArray(b.alts)) b.alts.splice(gi, 1); render(); commit(); }
+      return;
     }
     if (a === 'block-video-upload') {
       const bi = Number(act.getAttribute('data-bi'));
@@ -15551,7 +15935,69 @@ async function flushModernEditor() {
       moveReviewBlock(from, to);
       return;
     }
-    if (a === 'block-del') { ensureReviewBlocks().splice(Number(act.getAttribute('data-bi')), 1); render(); commit(); return; }
+    if (a === 'block-del') {
+      const n = Number(act.getAttribute('data-bi')), id = _id;
+      const [gone] = ensureReviewBlocks().splice(n, 1);
+      render(); commit();
+      showToastWithAction('info', 'Блок удалён', 'Отменить', () => {
+        if (_id !== id) { showToast('error', 'Открыта уже другая запись.'); return; }
+        const blocks = ensureReviewBlocks();
+        blocks.splice(Math.min(n, blocks.length), 0, gone);
+        render(); commit();
+      });
+      return;
+    }
+  });
+
+  // ── картинки: из Go, с компьютера, из медиатеки, перетаскиванием ──
+  function pictureTarget(kind, i) {
+    const id = _id, asked = Array.isArray(_model.content) ? _model.content[i] : null;
+    return (urls, go) => {
+      if (!_model || _id !== id) { showToast('error', 'Открыта уже другая запись. Фото не поставлено.'); return; }
+      if (kind === 'hero') _model.imageUrl = urls[0];
+      else {
+        const blocks = ensureReviewBlocks();
+        const b = blocks.includes(asked) ? asked : blocks[i];
+        if (b?.type !== (kind === 'gal' ? 'gallery' : 'image')) { showToast('error', 'Этого блока уже нет. Фото не поставлено.'); return; }
+        if (kind === 'gal') addToGallery(b, urls, go); else setPicture(b, urls[0], go?.[0]);
+      }
+      render(); commit();
+    };
+  }
+  canvas.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-pic-find]');
+    if (!form) return;
+    e.preventDefault();
+    const kind = form.dataset.for;
+    takePictures('go', { multi: kind === 'gal', q: form.querySelector('input').value.trim(), onPick: pictureTarget(kind, Number(form.dataset.i)) });
+  });
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes('Files');
+  const fileSpot = (node) => {
+    const hero = node.closest?.('.wys-hero');
+    if (hero) return { host: hero, kind: 'hero' };
+    const el = node.closest?.('[data-review-block]');
+    const i = Number(el?.dataset.reviewBlock), b = el && ensureReviewBlocks()[i];
+    return b && (b.type === 'image' || b.type === 'gallery') ? { host: el, kind: b.type === 'image' ? 'img' : 'gal', i } : null;
+  };
+  let _fileHost = null;
+  const markFile = (host) => { _fileHost?.classList.remove('go-drop-in'); _fileHost = host; host?.classList.add('go-drop-in'); };
+  canvas.addEventListener('dragover', (e) => {
+    if (!_model || !hasFiles(e)) return;
+    e.preventDefault();
+    const spot = fileSpot(e.target);
+    e.dataTransfer.dropEffect = spot ? 'copy' : 'none';
+    markFile(spot?.host || null);
+  });
+  canvas.addEventListener('dragleave', (e) => { if (!canvas.contains(e.relatedTarget)) markFile(null); });
+  canvas.addEventListener('drop', async (e) => {
+    if (!_model || !hasFiles(e)) return;
+    e.preventDefault();
+    markFile(null);
+    const spot = fileSpot(e.target), files = imageFilesOf(e.dataTransfer.files);
+    if (!spot || !files.length) return;
+    const put = pictureTarget(spot.kind, spot.i);
+    const urls = await uploadPicturesInto(spot.host, spot.kind === 'gal' ? files : files.slice(0, 1));
+    if (urls.length) put(urls, null);
   });
 
   // Precise block reordering. Dragging starts only from the large grip, so text
