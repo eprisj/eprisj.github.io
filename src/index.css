@@ -817,3 +817,11 @@ em, i, cite, dfn, var, address,
   font-style: normal !important;
   font-family: inherit !important;
 }
+
+/* Two more pieces inside the text of an article. Wide screens have them in the right column. */
+.article-picks { clear: both; margin: 44px 0; border-top: 1px solid var(--c-accent); font-family: var(--font-display); }
+.article-picks a { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid rgb(var(--c-accent-rgb) / .16); color: var(--c-accent); text-decoration: none; }
+.article-picks img { flex: none; width: 104px; height: 78px; margin: 0; object-fit: cover; background: rgb(var(--c-accent-rgb) / .06); }
+.article-picks span { font-size: 17px; line-height: 1.3; }
+.article-picks a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (min-width: 1200px) { html.look-apollo .article-picks { display: none; } }

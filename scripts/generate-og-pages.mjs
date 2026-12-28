@@ -9,6 +9,7 @@ import {
   blocksToHtml, entryMarkdown, blockImages, publishedStamp, newestFirst, isoDay, plainText, sanitizeHtml,
 } from './reader-text.mjs';
 import { writeAiFiles } from './ai-files.mjs';
+import { articleBoot } from './article-boot.mjs';
 import { writeStaticLooks } from './new-look-statics.mjs';
 // Every page written in this run is remembered: the other look gets the same pages under its prefix (see the end).
 const writtenPages = new Set();
@@ -147,9 +148,14 @@ function resultHead(kind, slug, entry, publication, summary) {
 }
 /* The cover is fetched early in the size the page will use, not as the full original (kept in step with derivedSrcSet
    in src/App.tsx). */
+/* Files copied to the server past the admin have no smaller copies until somebody makes them (18.12.2026): such a
+   picture goes out as the original. Away from the server the copies are taken for granted. */
+const SIZES_DIR = '/opt/epris-content/uploads/sizes';
+const sizesKnown = existsSync(SIZES_DIR);
+const hasSizes = (stem) => !sizesKnown || [480, 960, 1600].every((w) => existsSync(join(SIZES_DIR, `${stem}-${w}w.webp`)));
 function coverSizes(url) {
   const own = String(url || '').match(/^https:\/\/api\.eprisjournal\.com\/uploads\/([^/?#]+)\.(?:jpe?g|png|webp)$/i);
-  return own ? [480, 960, 1600].map((w) => `https://api.eprisjournal.com/uploads/sizes/${escapeAttr(own[1])}-${w}w.webp ${w}w`).join(', ') : '';
+  return own && hasSizes(own[1]) ? [480, 960, 1600].map((w) => `https://api.eprisjournal.com/uploads/sizes/${escapeAttr(own[1])}-${w}w.webp ${w}w`).join(', ') : '';
 }
 function coverPreload(url) {
   if (!url) return '';
@@ -575,7 +581,7 @@ for (const article of [...mainArticles, ...dailyArticles]) {
   };
   const breadcrumbs = breadcrumbSchema([
     { name: PUB, url: `${ORIGIN}/` },
-    { name: 'Articles', url: `${ORIGIN}/articles` },
+    { name: 'Articles', url: `${ORIGIN}/articles/` },
     { name: article.title, url },
   ]);
 
@@ -602,21 +608,29 @@ for (const article of [...mainArticles, ...dailyArticles]) {
     <script type="application/ld+json">${safeJson(articleSchema)}</script>
     <script type="application/ld+json">${safeJson(breadcrumbs)}</script>`;
 
-  const bodyHtml = prerenderBody(`<article>
-      <h1>${escapeHtml(article.title)}</h1>
-      ${article.subcategory ? `<p><strong>${escapeHtml(article.subcategory)}</strong></p>` : ''}
-      ${article.excerpt ? `<p>${escapeHtml(article.excerpt)}</p>` : ''}
-      <p><small>${escapeHtml(article.author || 'EPRIS Editorial')}${
-        isoDay(article) ? ` · <time datetime="${isoDay(article)}">${isoDay(article)}</time>` : ''}</small></p>
-      ${imageUrl ? `<p><img src="${escapeAttr(imageUrl)}"${coverSizes(imageUrl) ? ` srcset="${coverSizes(imageUrl)}" sizes="100vw"` : ''} referrerpolicy="no-referrer" alt="${title}" width="1200" height="800" /></p>` : ''}
-      ${articleParagraphs(article)}
-      ${articleTopics(article).length ? `<p>Topics: ${articleTopics(article).map((topic) => `<a href="${SITE_ORIGIN}/topic/${topic.slug}/">${escapeHtml(topic.name)}</a>`).join(', ')}</p>` : ''}
+  // The same words as the app's byline (displayArticleAuthor, bylineRole in src).
+  const named = String(article.author || '').trim();
+  const generic = !named || /^epris\s+journal$/i.test(named);
+  const people = (isDaily(article) ? dailyContent : content).authors || [];
+  const card = people.find((a) => a.id === article.authorId) || people.find((a) => String(a.name || '').trim().toLowerCase() === named.toLowerCase())
+    || (generic && people.find((a) => String(a.name || '').trim().toLowerCase() === String(article.role || '').trim().toLowerCase()));
+  const topics = articleTopics(article);
+  const role = String(article.role || '').trim();
+  const bootHtml = articleBoot({ ...article, bylineRole: /^(author|автор|autor|yazar|autore|auteur)$/i.test(role) ? '' : role }, {
+    slug,
+    author: generic ? (card?.name?.trim() || named || 'EPRIS Journal') : named,
+    imageUrl,
+    imageSizes: coverSizes(imageUrl),
+    hasSizes,
+    brand: isDaily(article) ? 'daily' : 'EPRIS',
+    origin: SITE_ORIGIN,
+    extra: `${topics.length ? `<p>Topics: ${topics.map((topic) => `<a href="${SITE_ORIGIN}/topic/${topic.slug}/">${escapeHtml(topic.name)}</a>`).join(', ')}</p>` : ''}
       ${relatedLinks(article)}
-      <nav><a href="${ORIGIN}/articles/">All articles</a> · <a href="${ORIGIN}/">${PUB}</a></nav>
-    </article>`);
+      <nav><a href="${ORIGIN}/articles/">All articles</a> · <a href="${ORIGIN}/">${PUB}</a></nav>`,
+  });
   const pageHtml = template
     .replace('<!--TITLE-->', headBlock)
-    .replace('<div id="root"></div>', bodyHtml);
+    .replace('<div id="root"></div>', () => `<div id="root"></div>${bootHtml}`);
 
   // Write slug-based path
   const slugDir = join(pagesRoot, 'article', slug);
@@ -703,7 +717,7 @@ for (const review of publicReviews) {
   };
   const breadcrumbs = breadcrumbSchema([
     { name: 'EPRIS Journal', url: `${SITE_ORIGIN}/` },
-    { name: 'Reviews', url: `${SITE_ORIGIN}/reviews` },
+    { name: 'Reviews', url: `${SITE_ORIGIN}/reviews/` },
     { name: review.title, url },
   ]);
 

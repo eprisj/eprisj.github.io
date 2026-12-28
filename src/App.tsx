@@ -1,6 +1,7 @@
 import { motion, AnimatePresence, LayoutGroup, MotionConfig } from 'framer-motion';
 import { isNewLook, lookPath, sitePath } from './lib/look';
-import { ReactNode, useState, useEffect, useCallback, useMemo, FormEvent, MouseEvent, PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent, CSSProperties, useRef, Suspense, lazy, Component } from 'react';
+import { bootArticle, bootStillHere, dropBootArticle } from './lib/boot';
+import { Fragment, ReactNode, useState, useEffect, useCallback, useMemo, FormEvent, MouseEvent, PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent, CSSProperties, useRef, Suspense, lazy, Component } from 'react';
 // Heavy, rarely-visited tabs are code-split out of the critical bundle –
 // e.g. DesignPage alone carries a 244-item catalogue that has no business
 // loading for a reader who just opened an article. Each only downloads once
@@ -2890,6 +2891,17 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
   const [isArticleLangOpen, setIsArticleLangOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const moreList = more.filter((m) => !related.some((r) => r.id === m.id)).slice(0, 5);
+  /* Two more pieces inside the text, for the screens without the right column (phones): the end of a long interview is
+     some seventy screens away, and nobody met a link before it. They stand before a heading, about a quarter of the way. */
+  const inTextPicks = [related[0], moreList[0]].filter(Boolean) as Article[];
+  const inTextAt = useMemo(() => {
+    const blocks = article.content || [];
+    if (blocks.length < 9) return -1;
+    const from = Math.min(Math.round(blocks.length / 4), 10);
+    for (let i = from; i < Math.min(blocks.length - 3, from + 10); i += 1) if (blocks[i].type === 'header') return i;
+    for (let i = from; i < blocks.length - 3; i += 1) if (blocks[i].type === 'text' && blocks[i - 1]?.type === 'text') return i;
+    return -1;
+  }, [article.content]);
   const scrollRef = useRef<HTMLDivElement>(null);
   // Only offer languages this article actually has a translation for – a
   // language that would silently fall back to the base text still shows as
@@ -2974,6 +2986,18 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
 
   // The overlay is the only scroller while it is open – see the hook.
   useLockedPageScroll();
+
+  /* The page came with this article already on the screen (scripts/article-boot.mjs): that layer goes once the text and
+     the cover stand here, so the reader sees no change. */
+  useEffect(() => {
+    if (article.content === undefined || !bootArticle()) return;
+    const cover = scrollRef.current?.querySelector<HTMLImageElement>('.apollo-article-hero img');
+    const leave = () => dropBootArticle(scrollRef.current);
+    if (!cover || cover.complete) { leave(); return; }
+    const timer = window.setTimeout(leave, 1500);
+    cover.addEventListener('load', leave, { once: true });
+    return () => { window.clearTimeout(timer); cover.removeEventListener('load', leave); };
+  }, [article.content]);
 
   // Jumping to a related article swaps content inside the same overlay – snap
   // the scroll back to the top so the reader starts at the new article's hero.
@@ -3379,6 +3403,10 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                                 <div className={`${fullFit ? '' : 'aspect-square '}bg-[#E8DED5] overflow-hidden cursor-pointer`} onClick={() => onImageClick(gallerySource, altText)}>
                                   <img
                                     src={gallerySource}
+                                    srcSet={derivedSrcSet(gallerySource)}
+                                    sizes="(min-width: 768px) 240px, (min-width: 640px) 50vw, 100vw"
+                                    data-original-src={gallerySource}
+                                    onError={recoverOriginalImage}
                                     alt={altText}
                                     className={`w-full ${fullFit ? 'h-auto block' : 'h-full object-cover'} transition-all duration-500`}
                                     referrerPolicy="no-referrer"
@@ -3465,7 +3493,39 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
                   return null;
               }
             };
-              return <SafePart key={`block-${index}`} label={`блок ${block?.type ?? 'без типа'}`}>{renderBlock()}</SafePart>;
+              const part = <SafePart key={`block-${index}`} label={`блок ${block?.type ?? 'без типа'}`}>{renderBlock()}</SafePart>;
+              if (index !== inTextAt || inTextPicks.length === 0) return part;
+              return (
+                <Fragment key={`block-${index}`}>
+                  <aside className="article-picks not-prose" aria-label="More from EPRIS">
+                    {inTextPicks.map((pick) => (
+                      <a
+                        key={pick.id}
+                        href={`/article/${getSlugForArticle(pick)}/`}
+                        onClick={(event) => {
+                          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                          event.preventDefault();
+                          onArticleClick(pick);
+                        }}
+                      >
+                        <img
+                          src={resolveMediaSource(pick.imageUrl || pick.imageSeed, 480, 360)}
+                          srcSet={derivedSrcSet(pick.imageUrl)}
+                          sizes="104px"
+                          data-original-src={pick.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          style={pick.imageFocus ? { objectPosition: pick.imageFocus } : undefined}
+                          onError={recoverOriginalImage}
+                        />
+                        <span>{pick.title}</span>
+                      </a>
+                    ))}
+                  </aside>
+                  {part}
+                </Fragment>
+              );
             })}
           </div>
 
@@ -5742,6 +5802,12 @@ export default function App() {
   const articleAwaitingContent = !contentLoadAttempted
     && !selectedArticle
     && (selectedArticleId !== null || articleLanding);
+  /* The prerendered article stays while its address does: the app may still be loading, or the content server may not
+     answer. It goes when the reader leaves for another page. */
+  useEffect(() => {
+    const boot = bootArticle();
+    if (boot && !bootStillHere(boot)) dropBootArticle();
+  });
   const holdForHero = articleLanding && hasPreviewToken() && !!selectedArticle && !landingHeroReady;
   // Any other way out of the article (a tag, a tab) ends the landing as well.
   const landingArticleSeen = useRef(false);
@@ -6296,7 +6362,7 @@ export default function App() {
           Без этого экрана читатель видел список статей и решал, что ссылка
           сломана. */}
       <AnimatePresence>
-        {(articleAwaitingContent || holdForHero) && (
+        {(articleAwaitingContent || holdForHero) && !bootArticle() && (
           <motion.div
             key="article-waiting"
             initial={{ opacity: 1 }}
