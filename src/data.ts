@@ -819,10 +819,10 @@ async function fetchArticleBodies(ids: string[]): Promise<void> {
     for (let i = 0; i < todo.length; i += 20) {
       const chunk = todo.slice(i, i + 20);
       const token = previewToken ? `&token=${encodeURIComponent(previewToken)}` : '';
-      let res: Response;
-      try { res = await fetch(`${CONTENT_API}/bodies?section=articles&ids=${chunk.join(',')}${token}`, { cache: 'no-store' }); }
-      catch { continue; }
-      if (!res.ok) continue;
+      const ask = () => fetch(`${CONTENT_API}/bodies?section=articles&ids=${chunk.join(',')}${token}`, { cache: 'no-store' }).catch(() => null);
+      let res = await ask();
+      if (!res?.ok) { await new Promise((done) => { setTimeout(done, 1500); }); res = await ask(); }
+      if (!res?.ok) continue;
       const data = await res.json().catch(() => null) as { bodies?: Record<string, Article['content']> } | null;
       if (!data || !data.bodies || !liveContent) continue;
       let changed = false;

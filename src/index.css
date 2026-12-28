@@ -825,3 +825,6 @@ em, i, cite, dfn, var, address,
 .article-picks span { font-size: 17px; line-height: 1.3; }
 .article-picks a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (min-width: 1200px) { html.look-apollo .article-picks { display: none; } }
+
+/* The section under a prerendered article is out of sight: its covers must not take the line from the text. */
+body:has(#boot-article) .under-article { display: none; }

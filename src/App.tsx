@@ -5677,8 +5677,11 @@ export default function App() {
        сразу просим срез, а не весь журнал: 216 КБ вместо 700 (для английского
        109 КБ). Именно этот вес и стоял за таймаутами предпросмотра выше. */
     const startLang = currentLang;
-    loadLiveContent(previewMode ? 25000 : 4000, startLang)
-      .then((ok) => (ok || !previewMode ? ok : loadLiveContent(25000, startLang)))
+    /* Four seconds is how long the page waits before it shows the bundle, not how long the download may take: it used to be
+       cut off there, and a reader on a slow phone never got the text at all. A prerendered article on the screen can wait. */
+    const loaded = loadLiveContent(30000, startLang).then((ok) => ok || loadLiveContent(30000, startLang));
+    const patient = previewMode || bootArticle();
+    void Promise.race(patient ? [loaded] : [loaded, new Promise((done) => { window.setTimeout(done, 4000); })])
       .then(() => { applySiteTheme(getTheme()); setContentLoadAttempted(true); });
     return unsubscribe;
     // Стартовый язык читается один раз: переключение обрабатывает эффект ниже.
@@ -6229,7 +6232,7 @@ export default function App() {
       />
 
       <RouteTransition routeKey={routeKey} direction={routeDirection}>
-      <div>
+      <div className="under-article">
         {activeTab === 'issue' ? (
           <LazyTab>
             {isApolloLook() && (
