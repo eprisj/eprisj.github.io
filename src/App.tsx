@@ -4057,7 +4057,9 @@ function ApolloFront({ articles, reviews, onOpen, onOpenReview, onAllArticles, o
 
 /* Шапка страницы под строкой меню: на главной – крупное название журнала, в разделах – название раздела.
    Пока крупное название видно, маленькое в строке меню спрятано (html[data-mast="in"]). */
-function ApolloMasthead({ home, title, brandName, onHome }: { home: boolean; title?: string; brandName: string; onHome: () => void }) {
+function ApolloMasthead({ home, title, brandName, onHome, covered = false }: { home: boolean; title?: string; brandName: string; onHome: () => void; covered?: boolean }) {
+  // Under an open article the list stays in the page: the only first-level heading then is the article's own.
+  const Mark = covered ? 'div' : 'h1';
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
@@ -4074,8 +4076,8 @@ function ApolloMasthead({ home, title, brandName, onHome }: { home: boolean; tit
   return (
     <div className="apollo-mast" ref={ref}>
       {home
-        ? <h1 className="apollo-mast-mark"><a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`}><DailyMark className="apollo-mast-flower" />{brandName}</a></h1>
-        : <h1 className="apollo-mast-title apollo-display">{title}</h1>}
+        ? <Mark className="apollo-mast-mark"><a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} aria-label={`${brandName} – home`}><DailyMark className="apollo-mast-flower" />{brandName}</a></Mark>
+        : <Mark className="apollo-mast-title apollo-display">{title}</Mark>}
     </div>
   );
 }
@@ -5037,7 +5039,21 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
 /* What updateMetaTags needs to know about an open topic page: null when none is open, slug '' for the index. */
 type TopicMeta = { slug: string; name: string; count: number; articleUrls: string[] } | null;
 
-function updateMetaTags(article: Article | null, review: Review | null, activeTab: string, activeSearch: string, settings: SiteSettings, topicMeta: TopicMeta = null) {
+/* The head the page arrived with (scripts/generate-og-pages.mjs): its title and description are written for search
+   results. While the reader stays on that address they are kept, so a search engine that runs the scripts sees the
+   same head as one that does not. */
+const ARRIVED_HEAD = typeof document === 'undefined' ? null : {
+  canonical: document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || '',
+  title: document.title,
+  description: document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '',
+};
+
+function updateMetaTags(article: Article | null, review: Review | null, activeTab: string, activeSearch: string, settings: SiteSettings, topicMeta: TopicMeta = null, missing = false) {
+  const arrived = (canonical: string) => (ARRIVED_HEAD && ARRIVED_HEAD.canonical === canonical ? ARRIVED_HEAD : null);
+  /* The page of a piece that has not loaded yet (or could not: no connection to the content server) keeps the head it
+     came with. Without this it took the title and the canonical address of the home page. */
+  if (!article && !review && ARRIVED_HEAD && /^\/(?:article|review)\/[^/]+\/?$/.test(sitePath())
+    && ARRIVED_HEAD.canonical.replace(/^https:\/\/[^/]+/, '').replace(/\/$/, '') === sitePath().replace(/\/$/, '')) return;
   const setMeta = (property: string, content: string) => {
     let el = document.querySelector(`meta[property="${property}"]`) || document.querySelector(`meta[name="${property}"]`);
     if (!el) {
@@ -5101,7 +5117,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     // it should never be what search engines treat as canonical.
     const canonicalUrl = onMusicDesk
       ? `https://music.eprisjournal.com/article/${getSlugForArticle(article)}/`
-      : `${EDITION_ORIGIN[articleEdition(article)]}/article/${getSlugForArticle(article)}`;
+      : `${EDITION_ORIGIN[articleEdition(article)]}/article/${getSlugForArticle(article)}/`;
     const keywords = Array.from(new Set([...(article.tags || []), article.category, article.subcategory, publicationName, 'architecture', 'design', 'contemporary art'].filter(Boolean))).join(', ');
     // `date` is free-typed editorial copy ("Jul 30, 2026", "15 серпня 2026") -
     // schema.org wants ISO 8601 here. publishedAt is the machine-readable
@@ -5109,7 +5125,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     // is only a fallback for the handful of older records without it.
     const isoPublished = article.publishedAt || article.date;
     const isoModified = article.updatedAt || isoPublished;
-    document.title = `${article.title} | ${publicationName}`;
+    document.title = arrived(canonicalUrl)?.title || `${article.title} | ${publicationName}`;
     setMeta('og:title', article.title);
     setMeta('og:description', article.excerpt);
     setMeta('og:image', imageUrl);
@@ -5120,7 +5136,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     setMeta('twitter:title', article.title);
     setMeta('twitter:description', article.excerpt);
     setMeta('twitter:image', imageUrl);
-    setMeta('description', article.excerpt);
+    setMeta('description', arrived(canonicalUrl)?.description || article.excerpt);
     setMeta('keywords', keywords);
     setMeta('robots', 'index, follow, max-image-preview:large');
     setCanonical(canonicalUrl);
@@ -5147,7 +5163,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
             { '@type': 'ListItem', position: 1, name: publicationName, item: `${SITE}/` },
             onMusicDesk
               ? { '@type': 'ListItem', position: 2, name: 'Music', item: 'https://music.eprisjournal.com/' }
-              : { '@type': 'ListItem', position: 2, name: 'Articles', item: `${SITE}/articles` },
+              : { '@type': 'ListItem', position: 2, name: 'Articles', item: `${SITE}/articles/` },
             { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
           ],
         },
@@ -5160,9 +5176,9 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     const onMusicDesk = isMusicReview(review);
     const canonicalUrl = onMusicDesk
       ? `https://music.eprisjournal.com/review/${getSlugForReview(review)}/`
-      : `https://eprisjournal.com/review/${getSlugForReview(review)}`;
+      : `https://eprisjournal.com/review/${getSlugForReview(review)}/`;
     const summary = review.verdict || reviewPlainText(review.content).slice(0, 200);
-    document.title = `${review.title} | ${publicationName}`;
+    document.title = arrived(canonicalUrl)?.title || `${review.title} | ${publicationName}`;
     setMeta('og:title', review.title);
     setMeta('og:description', summary);
     setMeta('og:image', imageUrl);
@@ -5173,7 +5189,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     setMeta('twitter:title', review.title);
     setMeta('twitter:description', summary);
     setMeta('twitter:image', imageUrl);
-    setMeta('description', summary);
+    setMeta('description', arrived(canonicalUrl)?.description || summary);
     setMeta('robots', 'index, follow, max-image-preview:large');
     setCanonical(canonicalUrl);
     setJsonLd('runtime-seo', {
@@ -5196,7 +5212,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
             { '@type': 'ListItem', position: 1, name: publicationName, item: `${SITE}/` },
             onMusicDesk
               ? { '@type': 'ListItem', position: 2, name: 'Music', item: 'https://music.eprisjournal.com/' }
-              : { '@type': 'ListItem', position: 2, name: 'Reviews', item: 'https://eprisjournal.com/reviews' },
+              : { '@type': 'ListItem', position: 2, name: 'Reviews', item: 'https://eprisjournal.com/reviews/' },
             { '@type': 'ListItem', position: 3, name: review.title, item: canonicalUrl },
           ],
         },
@@ -5278,7 +5294,7 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
       : baseRouteMeta;
     const routeTitle = !daily && activeTab === 'gallery' && settings.seoTitle?.trim() ? settings.seoTitle.trim() : routeMeta.title;
     const routeDescription = !daily && activeTab === 'gallery' && defaultDescription ? defaultDescription : routeMeta.description;
-    const canonicalUrl = activeTab === 'gallery' ? `${SITE}/` : `${SITE}/${activeTab}`;
+    const canonicalUrl = activeTab === 'gallery' ? `${SITE}/` : `${SITE}/${activeTab}/`;
     document.title = routeTitle;
     setMeta('og:title', routeTitle);
     setMeta('og:description', routeDescription);
@@ -5292,7 +5308,8 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     setMeta('twitter:image', defaultOgImage);
     setMeta('description', routeDescription);
     setMeta('keywords', defaultKeywords);
-    setMeta('robots', 'index, follow, max-image-preview:large');
+    // The server answers 200 for any address; «Article not found» must not get into the index.
+    setMeta('robots', missing ? 'noindex, follow' : 'index, follow, max-image-preview:large');
     setCanonical(canonicalUrl);
     setJsonLd('runtime-seo', {
       '@context': 'https://schema.org',
@@ -5899,8 +5916,8 @@ export default function App() {
         ? (topic ? topic.articles.map((a) => `${siteOrigin()}/article/${getSlugForArticle(a)}/`) : [])
         : topicsBySize(topics).map((tp) => `${siteOrigin()}/topic/${tp.slug}/`),
     };
-    updateMetaTags(selectedArticle, selectedReview, activeTab, activeSearch, siteSettings, selectedArticle || selectedReview || activeSearch ? null : topicMeta);
-  }, [selectedArticle, selectedReview, activeTab, activeSearch, activeTopic, topics, contentVersion]);
+    updateMetaTags(selectedArticle, selectedReview, activeTab, activeSearch, siteSettings, selectedArticle || selectedReview || activeSearch ? null : topicMeta, articleIdNotFound || articleSlugNotFound);
+  }, [selectedArticle, selectedReview, activeTab, activeSearch, activeTopic, topics, contentVersion, articleIdNotFound, articleSlugNotFound]);
 
 
   const handleImageClick = useCallback((src: string, alt: string, description?: string, title?: string) => {
@@ -6184,6 +6201,7 @@ export default function App() {
           <main className="site-main max-w-[1600px] mx-auto px-4 sm:px-8 md:px-16 pb-8 sm:pb-12 md:pb-24">
             {isApolloLook() && !activeSearch && activeTopic === null && (activeTab === 'gallery' || activeTab === 'articles' || activeTab === 'reviews' || activeTab === 'about') && (
               <ApolloMasthead
+                covered={Boolean(selectedArticle || selectedReview)}
                 home={activeTab === 'gallery'}
                 title={activeTab === 'articles' ? t('nav.articles') : activeTab === 'reviews' ? t('nav.reviews') : activeTab === 'about' ? t('nav.about') : ''}
                 brandName={brandName}

@@ -53,7 +53,7 @@ test('a legal page gets the style before </head> and marks itself in the footer'
   assert.match(old, /rel="canonical" href="https:\/\/eprisjournal.com\/privacy\/"/, 'search engines keep the regular address');
 });
 
-test('a release holds both looks, and refuses to take the new look for the source', () => {
+test('a release holds both looks, and a second run keeps it as it is', () => {
   const dist = mkdtempSync(join(tmpdir(), 'looks-'));
   try {
     mkdirSync(join(dist, 'privacy'));
@@ -63,6 +63,10 @@ test('a release holds both looks, and refuses to take the new look for the sourc
     assert.match(read('privacy'), /look-apollo/);
     assert.doesNotMatch(read('old', 'privacy'), /look-apollo/);
     assert.match(read('new', 'privacy'), /location\.replace\('\/privacy\/'/);
-    assert.throws(() => writeStaticLooks(dist), /already in the magazine look/);
+    const before = [read('privacy'), read('old', 'privacy'), read('new', 'privacy')];
+    assert.equal(writeStaticLooks(dist).length, 3, 'the refresh of a live release reports the same pages, so none is removed');
+    assert.deepEqual([read('privacy'), read('old', 'privacy'), read('new', 'privacy')], before);
+    rmSync(join(dist, 'old'), { recursive: true });
+    assert.throws(() => writeStaticLooks(dist), /missing next to a page/);
   } finally { rmSync(dist, { recursive: true, force: true }); }
 });

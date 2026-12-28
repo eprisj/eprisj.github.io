@@ -15219,6 +15219,8 @@ async function flushModernEditor() {
       row('Категория', 'category', _model.category, 'Culture') +
       row('Подкатегория', 'subcategory', _model.subcategory, 'Feature') +
       `<div class="wys-meta-field" data-author-picker></div>` +
+      row('Заголовок для Google', 'seoTitle', _model.seoTitle, 'до 60 знаков: сначала имя или место') +
+      row('Описание для Google', 'seoDescription', _model.seoDescription, 'до 155 знаков') +
       row('Дата', 'date', _model.date, '2026') +
       row('imageSeed', 'imageSeed', _model.imageSeed, 'если URL пустой') +
       row('URL обложки', 'imageUrl', _model.imageUrl, 'https://…') +
@@ -15238,6 +15240,7 @@ async function flushModernEditor() {
         const f = inp.getAttribute('data-mfield');
         if (f === 'tags') _model.tags = inp.value.split(',').map((t) => t.trim()).filter(Boolean);
         else _model[f] = inp.value;
+        if (/^seo/.test(f) && !inp.value.trim()) delete _model[f];
         scheduleCommit();
         if (['category', 'imageUrl', 'imageSeed', 'author', 'role', 'date', 'tags'].includes(f)) { clearTimeout(_reloadTimer); _reloadTimer = setTimeout(render, 400); }
       });

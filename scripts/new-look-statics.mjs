@@ -90,8 +90,17 @@ export function writeStaticLooks(distDir) {
       const source = join(distDir, slug, 'index.html');
       if (!existsSync(source)) continue;
       const page = readFileSync(source, 'utf-8');
-      // A second run over the same dist would take the new look for the source.
-      if (/class="look-apollo/.test(page)) throw new Error(`${slug}: already in the magazine look, build dist again first`);
+      /* The refresh on the server runs the generator over the live release every 15 minutes: the page is in the new
+         look already and its source is not there. Both copies were written at the release and do not change until the
+         next one, so they are kept and reported as fresh. Throwing here stopped every refresh on 27-28.12.2026. */
+      if (/class="look-apollo/.test(page)) {
+        for (const parts of [['old', slug], ['new', slug], [slug]]) {
+          const target = join(distDir, ...parts, 'index.html');
+          if (!existsSync(target)) throw new Error(`${parts.join('/')}: missing next to a page in the magazine look, build dist again`);
+          written.push(target);
+        }
+        continue;
+      }
       write(toPreviousLook(page, slug, kind), 'old', slug);
       write(movedPage(slug), 'new', slug);
       write(toNewLook(page, slug, kind), slug);

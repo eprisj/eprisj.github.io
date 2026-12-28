@@ -132,6 +132,31 @@ function metaDescription(text, max = 155) {
   return `${cut.slice(0, cut.lastIndexOf(' '))}\u2026`;
 }
 
+/* What Google shows is not the headline on the page. Headlines here are written for a reader who is already on the
+   site («The Dog Barked First»); a result has some 60 characters and has to name the artist, the place or the subject
+   first. Order: the fields of the record (admin → Настройки), then search-heads.json, then the headline itself. */
+const SEARCH_HEADS = JSON.parse(readFileSync(join(__dirname, 'search-heads.json'), 'utf-8'));
+function resultHead(kind, slug, entry, publication, summary) {
+  const own = SEARCH_HEADS[`${kind}/${slug}`] || {};
+  const title = String(entry.seoTitle || own.title || entry.title || '').trim();
+  const full = `${title} | ${publication}`;
+  return {
+    title: escapeHtml(full.length <= 62 ? full : title),
+    description: escapeAttr(metaDescription(entry.seoDescription || own.description || summary)),
+  };
+}
+/* The cover is fetched early in the size the page will use, not as the full original (kept in step with derivedSrcSet
+   in src/App.tsx). */
+function coverSizes(url) {
+  const own = String(url || '').match(/^https:\/\/api\.eprisjournal\.com\/uploads\/([^/?#]+)\.(?:jpe?g|png|webp)$/i);
+  return own ? [480, 960, 1600].map((w) => `https://api.eprisjournal.com/uploads/sizes/${escapeAttr(own[1])}-${w}w.webp ${w}w`).join(', ') : '';
+}
+function coverPreload(url) {
+  if (!url) return '';
+  const set = coverSizes(url) ? ` imagesrcset="${coverSizes(url)}" imagesizes="100vw"` : '';
+  return `<link rel="preload" as="image" href="${escapeAttr(url)}"${set} referrerpolicy="no-referrer" fetchpriority="high" />`;
+}
+
 function safeJson(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
@@ -554,9 +579,10 @@ for (const article of [...mainArticles, ...dailyArticles]) {
     { name: article.title, url },
   ]);
 
-  const headBlock = `<title>${escapeHtml(article.title)} | ${PUB}</title>
-    ${imageUrl ? `<link rel="preload" as="image" href="${escapeAttr(imageUrl)}" fetchpriority="high" />` : ''}
-    <meta name="description" content="${excerpt}" />
+  const search = resultHead('article', slug, article, PUB, article.excerpt);
+  const headBlock = `<title>${search.title}</title>
+    ${coverPreload(imageUrl)}
+    <meta name="description" content="${search.description}" />
     <meta name="keywords" content="${escapeAttr(articleKeywords(article))}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${url}" />
@@ -582,7 +608,7 @@ for (const article of [...mainArticles, ...dailyArticles]) {
       ${article.excerpt ? `<p>${escapeHtml(article.excerpt)}</p>` : ''}
       <p><small>${escapeHtml(article.author || 'EPRIS Editorial')}${
         isoDay(article) ? ` · <time datetime="${isoDay(article)}">${isoDay(article)}</time>` : ''}</small></p>
-      ${imageUrl ? `<p><img src="${escapeAttr(imageUrl)}" alt="${title}" width="1200" height="800" /></p>` : ''}
+      ${imageUrl ? `<p><img src="${escapeAttr(imageUrl)}"${coverSizes(imageUrl) ? ` srcset="${coverSizes(imageUrl)}" sizes="100vw"` : ''} referrerpolicy="no-referrer" alt="${title}" width="1200" height="800" /></p>` : ''}
       ${articleParagraphs(article)}
       ${articleTopics(article).length ? `<p>Topics: ${articleTopics(article).map((topic) => `<a href="${SITE_ORIGIN}/topic/${topic.slug}/">${escapeHtml(topic.name)}</a>`).join(', ')}</p>` : ''}
       ${relatedLinks(article)}
@@ -681,8 +707,9 @@ for (const review of publicReviews) {
     { name: review.title, url },
   ]);
 
-  const headBlock = `<title>${escapeHtml(review.title || '')} | EPRIS Journal</title>
-    <meta name="description" content="${excerpt}" />
+  const search = resultHead('review', slug, review, 'EPRIS Journal', summary);
+  const headBlock = `<title>${search.title}</title>
+    <meta name="description" content="${search.description}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${url}" />
     <link rel="alternate" type="text/markdown" href="${markdownUrl(url)}" />
