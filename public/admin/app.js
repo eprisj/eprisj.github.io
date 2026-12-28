@@ -12687,7 +12687,10 @@ function __bindPlainPasteGuard(holder) {
 // Allow-list sanitizer for rich inline text saved from the editor (keeps
 // bold/italic/links/marker/underline; drops everything else). Mirrors the
 // public site's sanitizer so what you see is what renders.
-const __RICH_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'MARK', 'CODE', 'BR', 'A', 'SPAN']);
+// Списки тегов и классов – те же, что RICH_ALLOWED_* в src/App.tsx: чего нет здесь,
+// то пропадает из статьи при первой же правке блока.
+const __RICH_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'MARK', 'CODE', 'BR', 'A', 'SPAN', 'P', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'HR', 'BLOCKQUOTE']);
+const __RICH_CLASSES = new Set(['stats', 'stat-figure', 'stat-label', 'kicker', 'dek', 'sources']);
 function __sanitizeInline(html) {
   const input = String(html == null ? '' : html);
   try {
@@ -12701,9 +12704,15 @@ function __sanitizeInline(html) {
         else if (ch.nodeType === 1) {
           const el = ch, tag = el.tagName;
           if (tag === 'BR') { out += '<br>'; return; }
+          if (tag === 'HR') { out += '<hr>'; return; }
+          // <div> браузер ставит сам, когда переносит строку: перенос и оставляем.
+          if (tag === 'DIV') { const inner = walk(el); out += (out && inner && !/(<br>|<\/(p|ul|ol|h[2-4]|blockquote)>)$/.test(out) ? '<br>' : '') + inner; return; }
           if (__RICH_TAGS.has(tag)) {
             let attrs = '';
+            const kept = (el.getAttribute('class') || '').split(/\s+/).filter((c) => __RICH_CLASSES.has(c));
+            if (tag === 'SPAN' && !kept.length) { out += walk(el); return; }
             if (tag === 'A') { const href = el.getAttribute('href') || ''; if (/^(https?:|mailto:)/i.test(href)) attrs = ' href="' + href.replace(/"/g, '&quot;') + '"'; }
+            if (kept.length) attrs += ' class="' + kept.join(' ') + '"';
             const t = tag.toLowerCase();
             out += '<' + t + attrs + '>' + walk(el) + '</' + t + '>';
           } else { out += walk(el); }
@@ -13190,13 +13199,14 @@ async function flushModernEditor() {
     { t: 'image',     label: 'Фото',       icon: 'image',   keys: 'картинка снимок изображение photo image' },
     { t: 'gallery',   label: 'Галерея',    icon: 'library', keys: 'фото картинки gallery' },
     { t: 'text',      label: 'Текст',      icon: 'bText',   keys: 'абзац text' },
+    { t: 'list',      label: 'Список',     icon: 'bCheck',  keys: 'пункты маркированный list ul' },
     { t: 'header',    label: 'Заголовок',  icon: 'bHeader', keys: 'подзаголовок header h2' },
     { t: 'quote',     label: 'Цитата',     icon: 'bQuote',  keys: 'quote' },
     { t: 'note',      label: 'Заметка',    icon: 'bNote',   keys: 'note сноска' },
     { t: 'gif',       label: 'Гифка',      icon: 'bGif',    keys: 'gif анимация' },
     { t: 'video',     label: 'Видео',      icon: 'bVideo',  keys: 'video ролик youtube vimeo' },
     { t: 'link',      label: 'Ссылка',     icon: 'bLink',   keys: 'link url' },
-    { t: 'checklist', label: 'Чеклист',    icon: 'bCheck',  keys: 'список list' },
+    { t: 'checklist', label: 'Чеклист',    icon: 'bCheck',  keys: 'галочки checklist' },
     { t: 'audio',     label: 'Аудио',      icon: 'bAudio',  keys: 'audio звук' },
     { t: 'map',       label: 'Карта',      icon: 'bMap',    keys: 'map адрес место' },
   ];
@@ -13243,29 +13253,52 @@ async function flushModernEditor() {
     if (undoBtn) undoBtn.disabled = _historyIdx <= 0;
     if (redoBtn) redoBtn.disabled = _historyIdx >= _history.length - 1;
   }
+  // Набранное за последние полсекунды ещё не в истории: сначала записать его,
+  // иначе отмена перескакивает через шаг.
+  function settle() { if (_commitTimer) commit(); }
   function undo() {
+    settle();
     if (_historyIdx <= 0) return;
     _historyIdx -= 1;
     restoreHistoryStep();
   }
   function redo() {
+    settle();
     if (_historyIdx >= _history.length - 1) return;
     _historyIdx += 1;
     restoreHistoryStep();
   }
   function restoreHistoryStep() {
     _restoringHistory = true;
+    const was = (_model.content || []).map((b) => JSON.stringify(b));
+    const typing = canvas.contains(document.activeElement);
     _model = clone(_history[_historyIdx]);
     render();
+    showChange(was, typing);
     flushLocal();
+    _unsent = true;
     armPublish(900); // undo/redo is a deliberate act — publish it a bit sooner than idle typing
     setSave('saved');
     updateHistoryButtons();
     _restoringHistory = false;
   }
+  // После отмены показать место, где что-то поменялось.
+  function showChange(was, typing) {
+    const now = (_model.content || []).map((b) => JSON.stringify(b));
+    let i = 0;
+    while (i < now.length && now[i] === was[i]) i += 1;
+    if (i === now.length && i === was.length) return;
+    i = Math.min(i, now.length - 1);
+    const el = canvas.querySelector(`.wys-block[data-i="${i}"]`);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top > window.innerHeight - 120 || r.bottom < 130) el.scrollIntoView({ block: 'center' });
+    const rt = typing && el.querySelector('.wys-rt');
+    if (rt) focusBlockAt(i, rt.textContent.length);
+  }
   document.addEventListener('keydown', (e) => {
     if (!shell.classList.contains('on')) return;
-    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+    if (!(e.metaKey || e.ctrlKey) || (e.key.toLowerCase() !== 'z' && e.code !== 'KeyZ')) return;
     // Don't hijack undo inside an ordinary input/textarea outside the canvas.
     if (!canvas.contains(document.activeElement) && document.activeElement !== document.body) return;
     e.preventDefault();
@@ -13347,7 +13380,9 @@ async function flushModernEditor() {
   // Two tiers: a fast local commit into the editor textarea (so nothing is
   // ever lost even on refresh), then — once typing pauses — a silent publish
   // straight to the VPS content API. No "Сохранить" click needed.
+  let _unsent = false;
   function scheduleCommit() {
+    _unsent = true;
     setSave('editing');
     clearTimeout(_commitTimer); _commitTimer = setTimeout(commit, 450);
   }
@@ -13357,11 +13392,14 @@ async function flushModernEditor() {
   // only flushes to the local textarea; `armPublish()` is a distinct step so
   // publishSilently() can re-flush without re-arming itself into a loop.
   function commit() {
+    clearTimeout(_commitTimer); _commitTimer = null;
     if (!flushLocal()) return;
+    _unsent = true;
     _errorRetries = 0;
     armPublish(2600);
     setSave('saved');
     pushHistory();
+    canvas.dispatchEvent(new CustomEvent('wys:commit'));
   }
   /* Разбор всего документа сайта (около двух мегабайт) на каждое сохранение —
      самая дорогая операция в наборе текста, а сохранение происходит каждые
@@ -13481,12 +13519,14 @@ async function flushModernEditor() {
     try {
       // Never POST the full editor JSON from the live canvas. An old delayed
       // POST could overwrite a just-created draft with a previous document.
+      _unsent = false;
       await saveEntityToServer(context.section, context.lang, snapshot);
       lastSyncedTime = new Date();
       try { updateLastSyncedBadge(); } catch {}
       setSave('published');
       _errorRetries = 0;
     } catch (e) {
+      _unsent = true;
       _errorRetries += 1;
       if (_errorRetries <= 5) { setSave('error'); armPublish(4000); }
       else { setSave('error-final'); } // stop hammering the VPS; next edit resets the counter
@@ -13500,7 +13540,8 @@ async function flushModernEditor() {
     }
   }
   // Flush on tab close / hide so a fast edit-then-leave is never lost.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _model) publishSilently(); });
+  // Уходя со вкладки, отправляем только то, что ещё не ушло: открытая, но не тронутая запись не перезаписывается.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _model && _unsent) publishSilently(); });
 
   function setSave(s) {
     if (!saveState) return;
@@ -13515,6 +13556,7 @@ async function flushModernEditor() {
     };
     saveState.textContent = labels[s] || labels.saved;
     saveState.className = 'wys-save-state ' + s;
+    canvas.dispatchEvent(new CustomEvent('wys:save', { detail: s }));
   }
 
   // ── render the editable canvas ────────────────────────────────────────────
@@ -13557,7 +13599,7 @@ async function flushModernEditor() {
     (a.tags || []).forEach((tag, i) => {
       h += `<span class="wys-tag">${esc(tag)}<button class="wys-tag-x" data-wys-act="tag-del" data-i="${i}" title="Убрать">×</button></span>`;
     });
-    h += '<button class="wys-tag-add" data-wys-act="tag-add">+ тег</button></div>';
+    h += '<input class="wys-tag-new" data-wys-tag-new list="wysTagList" placeholder="+ тег" aria-label="Новый тег" enterkeyhint="done"><datalist id="wysTagList"></datalist></div>';
 
     // Body blocks
     h += '<div class="wys-body">';
@@ -13581,6 +13623,7 @@ async function flushModernEditor() {
     paintKeepingImages(canvas, h);
     applyEmptyStates();
     bindArticleAuthorFooter();
+    canvas.dispatchEvent(new CustomEvent('wys:render'));
   }
 
   function renderArticleAuthorFooter() {
@@ -13710,6 +13753,7 @@ async function flushModernEditor() {
   const ICON_BOTTOM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 13 6 6 6-6"/><path d="m6 7 6 6 6-6"/></svg>';
   const ICON_REPEAT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
   const ICON_TRASH  = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+  const ICON_MORE   = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
   const ICON_GRIP   = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 
   function blockControls(i) {
@@ -13719,10 +13763,11 @@ async function flushModernEditor() {
       <button class="wys-bc-btn" data-wys-act="up" data-i="${i}" title="Выше (Alt + ↑)" aria-label="Переместить блок выше" ${i === 0 ? 'disabled' : ''}>${ICON_UP}</button>
       <button class="wys-bc-btn" data-wys-act="down" data-i="${i}" title="Ниже (Alt + ↓)" aria-label="Переместить блок ниже" ${i === last ? 'disabled' : ''}>${ICON_DOWN}</button>
       <button class="wys-bc-btn" data-wys-act="bottom" data-i="${i}" title="В конец" aria-label="Переместить блок в конец" ${i === last ? 'disabled' : ''}>${ICON_BOTTOM}</button>
-      <button class="wys-bc-btn" data-wys-act="type" data-i="${i}" title="Сменить тип блока">${ICON_REPEAT}</button>
-      <button class="wys-bc-btn danger" data-wys-act="del" data-i="${i}" title="Удалить блок">${ICON_TRASH}</button>
+      <button class="wys-bc-btn" data-wys-act="type" data-i="${i}" title="Сменить тип блока" aria-label="Сменить тип блока">${ICON_REPEAT}</button>
+      <button class="wys-bc-btn" data-ed-menu data-i="${i}" title="Ещё" aria-label="Ещё действия с блоком" aria-haspopup="menu">${ICON_MORE}</button>
+      <button class="wys-bc-btn danger" data-wys-act="del" data-i="${i}" title="Удалить блок" aria-label="Удалить блок">${ICON_TRASH}</button>
     </div>
-    <span class="wys-bc-drag" draggable="true" data-drag-i="${i}" title="Перетащить, чтобы переставить">${ICON_GRIP}</span>`;
+    <span class="wys-bc-drag" draggable="true" role="button" tabindex="0" aria-haspopup="menu" aria-label="Действия с блоком" data-ed-menu data-i="${i}" data-drag-i="${i}" title="Нажать – действия, потянуть – переставить">${ICON_GRIP}</span>`;
   }
 
   function renderBlock(block, i) {
@@ -13776,13 +13821,12 @@ async function flushModernEditor() {
       items.forEach((it, gi) => {
         const s = imgUrl(it, 400, 400);
         const key = `${i}:${gi}`;
-        const hasAlt = !!(alts[gi] && alts[gi].trim());
         inner += `<div class="wys-gal-item${_galSelected.has(key) ? ' is-picked' : ''}" draggable="true" data-gal-i="${i}" data-gal-gi="${gi}">${s ? `<img loading="lazy" decoding="async" src="${esc(s)}" referrerpolicy="no-referrer" alt="">` : ''}
           <label class="wys-gal-pick" title="Выбрать"><input type="checkbox" data-wys-act="gal-select-toggle" data-i="${i}" data-gi="${gi}" ${_galSelected.has(key) ? 'checked' : ''}></label>
           <button class="wys-gal-x" data-wys-act="gal-del" data-i="${i}" data-gi="${gi}" title="Удалить">×</button>
-          <button class="wys-gal-alt${hasAlt ? ' has-alt' : ''}" data-wys-act="gal-alt" data-i="${i}" data-gi="${gi}" title="${hasAlt ? esc(alts[gi]) : 'Подпись к этому фото — показывается на сайте под снимком, в лайтбоксе, и как alt-текст (SEO/для незрячих)'}">ℹ</button>
           ${gi > 0 ? `<button class="wys-gal-move wys-gal-move-l" data-wys-act="gal-move" data-i="${i}" data-gi="${gi}" data-dir="-1" title="Переместить влево">‹</button>` : ''}
           ${gi < items.length - 1 ? `<button class="wys-gal-move wys-gal-move-r" data-wys-act="gal-move" data-i="${i}" data-gi="${gi}" data-dir="1" title="Переместить вправо">›</button>` : ''}
+          <div class="wys-ce wys-gal-cap" contenteditable="true" data-wys="gallery-alt" data-i="${i}" data-gi="${gi}" data-empty="Подпись" aria-label="Подпись к фото ${gi + 1}">${esc(alts[gi] || '')}</div>
         </div>`;
       });
       const galWhere = `data-for="gal" data-i="${i}"`;
@@ -13790,9 +13834,6 @@ async function flushModernEditor() {
       inner += '</div>';
       if (items.length) inner += `<div class="wys-gal-foot">${pictureSources(galWhere)}${selCount > 0 ? `<button type="button" class="wys-gal-bulk-del" data-wys-act="gal-del-selected" data-i="${i}">Удалить выбранные: ${selCount}</button>` : ''}</div>`;
       inner += `<input class="wys-inline-input" data-wys="caption" data-i="${i}" value="${esc(block.caption || '')}" placeholder="Подпись к галерее">`;
-      if (items.length) {
-        inner += `<div class="wys-gallery-captions"><div class="wys-gallery-captions-title">Подписи к отдельным фотографиям</div>${items.map((_, gi) => `<label><span>${gi + 1}</span><input class="wys-inline-input" data-wys="gallery-alt" data-i="${i}" data-gi="${gi}" value="${esc(alts[gi] || '')}" placeholder="ALT и подпись под фото"></label>`).join('')}</div>`;
-      }
     } else if (t === 'checklist') {
       const items = (c && Array.isArray(c.items)) ? c.items : [];
       inner = `<input class="wys-inline-input wys-check-title" data-wys="caption" data-i="${i}" value="${esc(block.caption || '')}" placeholder="Заголовок чеклиста">`;
@@ -13862,7 +13903,7 @@ async function flushModernEditor() {
 
   function applyEmptyStates() {
     canvas.querySelectorAll('[data-empty]').forEach((el) => {
-      const upd = () => el.classList.toggle('is-empty', !el.textContent.trim());
+      const upd = () => el.classList.toggle('is-empty', !el.textContent.trim() && !el.querySelector('li'));
       upd();
       el._wysEmpty || (el.addEventListener('input', upd), (el._wysEmpty = true));
     });
@@ -13931,6 +13972,9 @@ async function flushModernEditor() {
      inline formatting survives on both sides of the cut, and a non-empty
      selection is dropped by construction — the head ends where the selection
      starts and the tail begins where it ends. */
+  const LIST = '<ul><li><br></li></ul>';
+  // Списки и абзацы внутри блока → строки: заголовку и цитате они не нужны.
+  const flat = (html) => String(html || '').replace(/<\/(?:li|p|h[2-4])>/gi, '<br>').replace(/<hr>|<\/?(?:ul|ol|li|p|h[2-4]|blockquote)\b[^>]*>/gi, '').replace(/(?:<br>\s*)+$/i, '');
   const TEXTISH = new Set(['text', 'header', 'quote', 'note']);
   const emptyText = (b) => !!b && TEXTISH.has(b.type) && !String(b.content || '').replace(/<[^>]*>|&nbsp;/g, '').trim();
 
@@ -13945,6 +13989,15 @@ async function flushModernEditor() {
     if (mark) {
       block.type = mark[1] === '>' ? 'quote' : 'header';
       block.content = sanitizeInline(el.innerHTML).replace(/^\s*(?:#{1,3}|&gt;)(?:\s|&nbsp;)+/, '');
+      render(); commit(); focusBlockAt(i, 0);
+      return true;
+    }
+    // «- » и «1. » в начале абзаца – список.
+    const list = block.type === 'text' && e.inputType === 'insertText' && e.data === ' ' && !el.querySelector('li') && /^(?:[-–*•]|(1)[.)]) /.exec(text);
+    if (list) {
+      const tag = list[1] ? 'ol' : 'ul';
+      const rest = sanitizeInline(el.innerHTML).replace(/^\s*(?:[-–*•]|1[.)])(?:\s|&nbsp;)+/, '');
+      block.content = `<${tag}><li>${rest || '<br>'}</li></${tag}>`;
       render(); commit(); focusBlockAt(i, 0);
       return true;
     }
@@ -14099,7 +14152,7 @@ async function flushModernEditor() {
        in front of it. Invisible, but it is saved with the article and builds up
        over an editing session. Emptiness is measured exactly, not trimmed: a
        bolded space is still a space, and removing it would eat the word gap. */
-    d.querySelectorAll('b,strong,i,em,u,s,mark,code,a,span').forEach((n) => {
+    d.querySelectorAll('b,strong,i,em,u,s,mark,code,a,span,p,li,ul,ol').forEach((n) => {
       if (n.textContent === '' && !n.querySelector('br')) n.remove();
     });
     return sanitizeInline(d.innerHTML);
@@ -14182,6 +14235,11 @@ async function flushModernEditor() {
     }
     // Однострочные поля: Enter ведёт к следующему месту, а не рвёт строку.
     const line = e.key === 'Enter' && e.target.closest('.wys-ce');
+    // В галерее Enter ведёт к подписи следующего снимка.
+    if (line?.classList.contains('wys-gal-cap')) {
+      const next = line.closest('.wys-gal-item').nextElementSibling?.querySelector('.wys-gal-cap');
+      if (next) { e.preventDefault(); next.focus(); return; }
+    }
     if (line && !line.closest('.wys-rt')) {
       e.preventDefault();
       if (host) newParagraph(Number(host.dataset.i) + 1);
@@ -14206,6 +14264,18 @@ async function flushModernEditor() {
     if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const r = caretIn(el);
       if (!r) return;
+      // В списке Enter – новый пункт (это умеет сам браузер), на пустом пункте – выход из списка.
+      const li = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('li');
+      if (li && el.contains(li)) {
+        if (li.textContent.trim() || li.nextElementSibling) return;
+        e.preventDefault();
+        const box = li.parentElement;
+        li.remove();
+        if (!box.children.length) box.remove();
+        block.content = sanitizeInline(el.innerHTML);
+        if (emptyText(block)) { block.content = ''; render(); commit(); focusBlockAt(i, 0); } else newParagraph(i + 1);
+        return;
+      }
       e.preventDefault();
 
       /* Enter on an empty quote or note leaves it, the way pressing Enter on an
@@ -14239,6 +14309,9 @@ async function flushModernEditor() {
       before.selectNodeContents(el);
       before.setEnd(r.startContainer, r.startOffset);
       if (before.toString().length) return;         // not at the start of the block
+      if (el.querySelector('li') && !(r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('li')?.previousElementSibling) {
+        e.preventDefault(); block.content = flat(sanitizeInline(el.innerHTML)); render(); commit(); focusBlockAt(i, 0); return; // список снова становится абзацем
+      }
       const prev = _model.content[i - 1];
       if (!prev || !TEXTISH.has(prev.type)) { // never swallow an image or a gallery
         if (emptyText(block) && _model.content.length > 1) { e.preventDefault(); removeBlock(i, prev ? i - 1 : 0); }
@@ -14348,6 +14421,33 @@ async function flushModernEditor() {
     focusBlockAt(i + made.length, rest[rest.length - 1].length);
   });
 
+  // ── теги: печатаются прямо в строке, подсказки – из тегов журнала ──
+  function addTags(input) {
+    const fresh = input.value.split(',').map((t) => t.replace(/\s+/g, ' ').trim())
+      .filter((t, k, all) => t && all.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === k && !(_model.tags || []).some((x) => x.toLowerCase() === t.toLowerCase()));
+    input.value = '';
+    if (!fresh.length) return;
+    _model.tags = [...(_model.tags || []), ...fresh];
+    render(); commit();
+    canvas.querySelector('[data-wys-tag-new]')?.focus();
+  }
+  canvas.addEventListener('focusin', (e) => {
+    if (!e.target.matches('[data-wys-tag-new]')) return;
+    const count = new Map();
+    (readEditorJson()?.articles || []).forEach((a) => (a.tags || []).forEach((t) => count.set(t, (count.get(t) || 0) + 1)));
+    const have = new Set((_model?.tags || []).map((t) => t.toLowerCase()));
+    canvas.querySelector('#wysTagList').innerHTML = [...count].filter(([t]) => !have.has(t.toLowerCase())).sort((x, y) => y[1] - x[1]).slice(0, 200)
+      .map(([t]) => `<option value="${esc(t)}"></option>`).join('');
+  });
+  canvas.addEventListener('keydown', (e) => {
+    if (!e.target.matches('[data-wys-tag-new]')) return;
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTags(e.target); }
+    else if (e.key === 'Backspace' && !e.target.value && _model.tags?.length) {
+      _model.tags.pop(); render(); commit(); canvas.querySelector('[data-wys-tag-new]')?.focus();
+    }
+  });
+  canvas.addEventListener('change', (e) => { if (e.target.matches('[data-wys-tag-new]')) addTags(e.target); });
+
   // ── clicks: structural actions ────────────────────────────────────────────
   canvas.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-wys-act]');
@@ -14385,7 +14485,6 @@ async function flushModernEditor() {
     if (a === 'down') { moveArticleBlock(i, i + 1); return; }
     if (a === 'bottom') { moveArticleBlock(i, _model.content.length - 1); return; }
     if (a === 'del')  { removeBlock(i); return; }
-    if (a === 'tag-add') { const t = await showPromptModal('Новый тег'); if (t && t.trim()) { _model.tags = _model.tags || []; _model.tags.push(t.trim()); render(); commit(); } return; }
     if (a === 'tag-del') { _model.tags.splice(i, 1); render(); commit(); return; }
     /* Загрузка видео и гифки прямо из редактора статьи. До сих пор здесь были
        только поля для ссылки: файл с компьютера вставить было нечем, и это
@@ -14444,17 +14543,6 @@ async function flushModernEditor() {
           }
         });
       }
-      return;
-    }
-    if (a === 'gal-alt') {
-      const gi = Number(act.getAttribute('data-gi'));
-      const b = _model.content[i];
-      if (!b) return;
-      if (!Array.isArray(b.alts)) b.alts = [];
-      const v = await showPromptModal('Подпись к этому фото', b.alts[gi] || '', 'Покажется на сайте под снимком и в лайтбоксе, а также как alt-текст для поисковиков и незрячих.');
-      if (v === null) return; // cancelled
-      b.alts[gi] = v.trim();
-      render(); commit();
       return;
     }
     if (a === 'gal-select-toggle') {
@@ -14699,6 +14787,7 @@ async function flushModernEditor() {
        блока, а mediaKind говорит редактору, какой вид показать. */
     if (type === 'gif') return { type: 'video', mediaKind: 'gif', content: '', caption: '', loop: true, muted: true };
     if (type === 'map') return { type: 'map', content: '' };
+    if (type === 'list') return { type: 'text', content: LIST };
     if (type === 'header') return { type: 'header', content: '' };
     if (type === 'quote') return { type: 'quote', content: '' };
     if (type === 'note') return { type: 'note', content: '' };
@@ -14707,9 +14796,55 @@ async function flushModernEditor() {
   function changeBlockType(i, type) {
     const b = _model.content[i]; if (!b) return;
     const text = typeof b.content === 'string' ? b.content : (b.content && b.content.question) || '';
+    if (b.type === 'image' && type === 'gallery') { _model.content[i] = galleryFrom([b]); return; }
+    if (b.type === 'gallery' && type === 'image') { _model.content.splice(i, 1, ...photosFrom(b)); return; }
+    if (type === 'list') {
+      const lines = flat(b.type === 'checklist' ? (b.content.items || []).map(esc).join('<br>') : TEXTISH.has(b.type) ? b.content : '').split(/<br>/i).filter((x) => x.trim());
+      if (TEXTISH.has(b.type) || b.type === 'checklist') { _model.content[i] = { type: 'text', content: lines.length ? `<ul>${lines.map((x) => `<li>${x}</li>`).join('')}</ul>` : LIST }; return; }
+    }
     const nb = newBlock(type);
-    if (['text', 'header', 'quote', 'note'].includes(type)) nb.content = text;
+    const old = b.content && b.content.items ? b.content.items.map(esc).join('<br>') : TEXTISH.has(b.type) || b.type === 'link' || b.type === 'poll' ? text : esc(b.caption || '');
+    if (TEXTISH.has(type)) nb.content = b.type === 'text' && type === 'text' ? flat(old) : type === 'text' ? old : flat(old);
+    if (type === 'checklist' && TEXTISH.has(b.type)) nb.content.items = flat(text).split(/<br\s*\/?>/i).map((x) => x.replace(/<[^>]*>/g, '').trim()).filter(Boolean);
     _model.content[i] = nb;
+    // Снимок, видео или звук в текст не превращаются: дать вернуть.
+    const lost = !TEXTISH.has(b.type) && b.type !== 'checklist' && (Array.isArray(b.content) ? b.content.length : b.content);
+    if (lost) {
+      const id = _ctx.id;
+      showToastWithAction('info', 'Тип блока изменён', 'Вернуть', () => {
+        if (_ctx.id !== id) { showToast('error', 'Открыта уже другая запись.'); return; }
+        const at = _model.content.indexOf(nb);
+        if (at < 0) { showToast('error', 'Этого блока уже нет. Вернуть можно кнопкой «Отменить» сверху.'); return; }
+        _model.content[at] = b; render(); commit();
+      });
+    }
+  }
+  // Фото и галереи → одна галерея. Подпись фото становится подписью под кадром,
+  // автор дописывается к ней: своего поля для него у кадра нет.
+  function galleryFrom(blocks) {
+    const g = newBlock('gallery');
+    g.alts = [];
+    const origin = [];
+    blocks.forEach((b) => {
+      if (b.type === 'gallery') {
+        (b.content || []).forEach((u, k) => { g.content.push(u); g.alts.push(b.alts?.[k] || ''); });
+        if (b.caption && !g.caption) g.caption = b.caption;
+      } else if (b.content) {
+        const cap = String(b.caption || b.alt || '').trim(), credit = String(b.credit || '').trim();
+        g.content.push(b.content);
+        g.alts.push(credit && !cap.includes(credit) ? (cap ? cap.replace(/\.$/, '') + '. ' : '') + credit : cap);
+      }
+      origin.push(...[b.origin].flat().filter(Boolean));
+    });
+    if (origin.length) g.origin = origin;
+    return g;
+  }
+  function photosFrom(g) {
+    const list = (g.content || []).map((u, k) => ({ type: 'image', content: typeof u === 'string' ? u : (u?.url || u?.src || ''), caption: g.alts?.[k] || '' }));
+    // Какой источник к какому кадру – после перестановок уже не узнать: держим все вместе.
+    if (list.length && g.origin) list[0].origin = g.origin;
+    if (list.length && g.caption && !list[0].caption) list[0].caption = g.caption;
+    return list.length ? list : [newBlock('image')];
   }
 
   // ── image picker popover ──────────────────────────────────────────────────
@@ -14939,6 +15074,7 @@ async function flushModernEditor() {
     <span class="wys-seltool-sep"></span>
     <button type="button" data-cmd="header" title="Заголовок" aria-label="Заголовок">${adminIcon('bHeader')}</button>
     <button type="button" data-cmd="quote" title="Цитата" aria-label="Цитата">${adminIcon('bQuote')}</button>
+    <button type="button" data-cmd="list" title="Список" aria-label="Список">${adminIcon('bCheck')}</button>
     <span class="wys-seltool-sep"></span>
     <button type="button" data-cmd="link" title="Ссылка" aria-label="Ссылка">${adminIcon('bLink')}</button>
     ${'<button type="button" data-cmd="picture" title="Найти выделенное в Go" aria-label="Найти выделенное в Go">'}${adminIcon('search')}<span>Go</span></button>
@@ -15021,18 +15157,26 @@ async function flushModernEditor() {
         return;
       }
       if (cmd === 'link') { askLink(); return; }
-      if (cmd === 'header' || cmd === 'quote') {
+      const rtList = cmd === 'list' && document.activeElement?.closest('.wys-rt'), nList = Number(rtList?.dataset.i);
+      if (rtList && _model?.content[nList] && _model.content[nList].type !== 'text') {
+        _model.content[nList].content = sanitizeInline(rtList.innerHTML);
+        changeBlockType(nList, 'list'); sel.classList.remove('on'); render(); commit(); focusBlockAt(nList, 0);
+        return;
+      }
+      if (cmd === 'list') { document.execCommand('insertUnorderedList'); }
+      else if (cmd === 'header' || cmd === 'quote') {
         const rtNow = document.activeElement?.closest('.wys-rt');
         const n = Number(rtNow?.dataset.i), b2 = _model?.content[n];
         if (!b2) return;
         b2.content = sanitizeInline(rtNow.innerHTML);
         b2.type = b2.type === cmd ? 'text' : cmd;
+        if (b2.type !== 'text') b2.content = flat(b2.content);
         sel.classList.remove('on');
         render(); commit(); focusBlockAt(n, rtNow.textContent.length);
         return;
       }
       if (cmd === 'mark' || cmd === 'code') { toggleWrapTag(cmd); }
-      else document.execCommand(cmd, false, null);
+      else if (cmd !== 'list') document.execCommand(cmd, false, null);
       const rt = document.activeElement && document.activeElement.closest('.wys-rt');
       if (rt) { const i = Number(rt.getAttribute('data-i')); if (_model && _model.content[i]) { _model.content[i].content = sanitizeInline(rt.innerHTML); scheduleCommit(); } }
     });
@@ -15050,9 +15194,11 @@ async function flushModernEditor() {
     /* Панель не должна уезжать за край экрана: на телефоне выделение часто у
        левого края, а над первой строкой под шапкой места нет — тогда ниже. */
     const w = sel.offsetWidth || 270;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
+    const left = Math.min(Math.max(8, canvas.getBoundingClientRect().left, r.left + r.width / 2 - w / 2), Math.max(8, window.innerWidth - w - 8));
     const above = r.top - 44;
-    const top = above >= 8 ? above : r.bottom + 8;
+    const bar = shell.querySelector('.wys-bar').getBoundingClientRect();
+    const lid = bar.top < 130 && bar.bottom > 0 ? bar.bottom : 64;
+    const top = above >= lid ? above : r.bottom + 8;
     sel.style.top = (window.scrollY + top) + 'px';
     sel.style.left = (window.scrollX + left) + 'px';
   }
@@ -15361,6 +15507,14 @@ async function flushModernEditor() {
   };
   // Shared with initReviewCanvas below — same media library, same picker UX.
   window._wysOpenImagePicker = openImagePicker;
+  // Для editor.js: план статьи, выбор блоков, поиск, вставка из документов.
+  window._wysEdit = {
+    canvas, shell, model: () => _model, ctx: () => _ctx, isOn: () => shell.classList.contains('on') && !!_model,
+    render, commit, settle, focusBlockAt, newBlock, moveBlock: moveArticleBlock, changeBlockType, galleryFrom, photosFrom,
+    openTypeMenu, closePopovers, sanitizeInline, splitRanges, caretIn, fragToHtml, askLink, emptyText, TEXTISH, flat, esc, clone, stepTo, newParagraph,
+    publish: () => { clearTimeout(_publishTimer); return publishSilently(); },
+    toast: showToastWithAction, say: showToast, warn: (text) => showToast('error', text), imgUrl,
+  };
   // Картинки из Go: правка идёт через модель холста, поэтому её видит и Ctrl+Z.
   window._wysPictures = (id, change) => {
     if (!_model || Number(_ctx?.id) !== Number(id) || !shell.classList.contains('on')) return false;
