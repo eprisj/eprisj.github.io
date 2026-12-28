@@ -504,6 +504,13 @@ export interface Issue {
   letterSignature?: string;
   /** Position in the archive, set by the admin's issue list. Without it the archive goes by date. */
   order?: number;
+  /* Номер со своим изданием («Выпуски» в админке, см. lib/edition.ts). refs: 'a112' – статья, 'r14' – обзор. */
+  lede?: string;
+  url?: string;
+  pdfUrl?: string;
+  pages?: number;
+  reviewIds?: number[];
+  sections?: { title: string; page?: number; refs: string[] }[];
 }
 
 export interface SiteTheme {

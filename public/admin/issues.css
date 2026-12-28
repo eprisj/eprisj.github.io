@@ -1,0 +1,143 @@
+/* Выпуски (issues.js). Подключается последним. */
+html body #tab-issues.tab-panel { padding: 28px 40px 64px; }
+html body #issuesRoot { max-width: 1240px; font-family: var(--font-body); color: #111; }
+html body #issuesRoot :is(button, input, select) { font-family: var(--font-body); letter-spacing: 0; text-transform: none; }
+html body #issuesRoot ul { margin: 0; padding: 0; list-style: none; }
+html body #issuesRoot :is(button, select):focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+html body .isx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: #111; font: 500 14px/1 var(--font-body); white-space: nowrap; cursor: pointer; }
+html body .isx-btn:hover:not(:disabled) { border-color: #111; }
+html body .isx-btn.is-main { border-color: #111; background: #111; color: #fff; }
+html body .isx-btn.is-main:hover:not([aria-disabled="true"]) { background: #333; }
+html body .isx-btn:is(:disabled, [aria-disabled="true"]) { opacity: .35; cursor: default; }
+html body .isx-btn svg { width: 16px; height: 16px; }
+html body .isx-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(17,17,17,.62); cursor: pointer; }
+html body .isx-ico:hover:not(:disabled) { background: #f0f0ef; color: #111; }
+html body .isx-ico:disabled { opacity: .28; cursor: default; }
+html body .isx-ico svg { width: 17px; height: 17px; }
+html body .isx-star[aria-pressed="true"] { color: #111; }
+html body .isx-star[aria-pressed="true"] svg { fill: currentColor; }
+html body .isx-link { padding: 8px 0; border: 0; background: none; color: #111; font: 500 14px/1.3 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body .isx-link.is-danger { justify-self: start; color: #b42318; }
+html body .isx-sum { margin: 0; font: 400 14px/1.45 var(--font-body); color: rgba(17,17,17,.66); font-variant-numeric: tabular-nums; }
+html body .isx-stop { font-weight: 500; color: #b42318; }
+html body .isx-look { color: rgba(17,17,17,.66); }
+html body .isx-empty { margin: 0; padding: 14px 0; font: 400 14px/1.45 var(--font-body); color: rgba(17,17,17,.6); }
+
+/* ── Все номера ── */
+html body .isx-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+html body .isx-issues { border-top: 1px solid var(--line); }
+html body .isx-issues > li { border-bottom: 1px solid var(--line); }
+html body .isx-issue { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 18px; width: 100%; padding: 12px 0; border: 0; background: none; color: #111; text-align: left; cursor: pointer; }
+html body .isx-issue:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+html body :is(.isx-issue > img, .isx-nocover) { display: block; width: 54px; height: 70px; object-fit: cover; background: #ededeb; }
+html body .isx-issue-text { display: grid; gap: 3px; min-width: 0; }
+html body .isx-issue-text b { font: 400 18px/1.3 var(--font-display); }
+html body .isx-issue-text span { font: 400 13.5px/1.4 var(--font-body); color: rgba(17,17,17,.66); }
+html body .isx-state { font: 500 13px/1.3 var(--font-body); color: rgba(17,17,17,.62); }
+html body .isx-state.is-on { color: #111; }
+
+/* ── Шапка номера ── */
+html body .isx-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 18px; }
+html body .isx-top > .isx-ico { width: 40px; height: 40px; border: 1px solid var(--line-strong); color: #111; }
+html body .isx-name h2 { margin: 0; font: 400 24px/1.25 var(--font-display) !important; overflow-wrap: anywhere; }
+html body .isx-actions { display: flex; gap: 8px; }
+html body :is(.isx-tabs, .isx-status, .isx-panes) { display: inline-flex; padding: 2px; border: 1px solid var(--line-strong); border-radius: 999px; }
+html body .isx-tabs { margin-bottom: 22px; }
+html body :is(.isx-tabs, .isx-status, .isx-panes) button { min-height: 34px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: #111; font: 500 14px/1 var(--font-body); white-space: nowrap; cursor: pointer; }
+html body :is(.isx-tabs, .isx-panes) button[aria-pressed="true"], html body .isx-status button[aria-checked="true"] { background: #111; color: #fff; }
+html body .isx-panes { display: none; }
+
+/* ── Состав ── */
+html body .isx-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+html body .isx-body.is-done { grid-template-columns: minmax(0, 760px); }
+html body .isx-section { margin-bottom: 30px; }
+html body .isx-section-head { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid #111; }
+html body .isx-num { flex: none; min-width: 40px; font: 400 16px/1 var(--font-display); }
+html body .isx-section-head h3 { flex: 1; min-width: 0; margin: 0; font: 400 18px/1.4 var(--font-display) !important; }
+html body .isx-section-head input[type="text"] { flex: 1; min-width: 0; height: 40px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #111 !important; font: 400 18px/1.4 var(--font-display) !important; }
+html body .isx-section-head input[type="text"]:focus { outline: 0 !important; box-shadow: inset 0 -1px 0 #111 !important; }
+html body .isx-count { padding: 0 8px; font: 400 14px/1 var(--font-body); color: rgba(17,17,17,.62); font-variant-numeric: tabular-nums; }
+html body .isx-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+html body .isx-item[draggable="true"] { cursor: grab; }
+html body .isx-item.is-dragged { opacity: .4; }
+html body .isx-item.is-before::before, html body .isx-item.is-after::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: #111; }
+html body .isx-item.is-before::before { top: -1px; }
+html body .isx-item.is-after::after { bottom: -1px; }
+html body :is(.isx-section, .isx-out).is-over { background: #f5f5f4; }
+html body .isx-pic { flex: none; display: block; width: 52px; height: 52px; object-fit: cover; background: #ededeb; }
+html body .isx-text { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 0; border: 0; background: none; color: #111; text-align: left; cursor: pointer; }
+html body .isx-text b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 500 14.5px/1.35 var(--font-body); overflow-wrap: anywhere; }
+html body .isx-item.is-top .isx-text b { font-weight: 700; }
+html body .isx-text:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+html body .isx-text > span { font: 400 13px/1.4 var(--font-body); }
+html body .isx-text > span:not(.isx-stop) { color: rgba(17,17,17,.66); }
+html body .isx-text > .isx-stop { font-weight: 500; }
+html body .isx-tools { flex: none; display: flex; align-items: center; gap: 0; }
+html body .isx-tools .isx-btn { min-height: 34px; padding: 0 14px; font-size: 13.5px; }
+html body .isx-move { width: 124px; height: 34px; min-height: 34px; margin: 0 4px; padding: 0 22px 0 4px !important; color: #111 !important; font: 400 13px/1 var(--font-body) !important; cursor: pointer; }
+html body .isx-out { position: sticky; top: 16px; }
+html body .isx-out-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding-bottom: 6px; border-bottom: 1px solid #111; }
+html body .isx-out h3 { margin: 0; font: 600 14px/1.3 var(--font-body) !important; }
+html body .isx-out .isx-group { margin-top: 26px; padding-bottom: 8px; border-bottom: 1px solid #111; }
+html body .isx-later { margin-top: 18px; }
+
+/* ── Данные ── */
+html body .isx-facts { display: grid; gap: 28px; max-width: 760px; }
+html body .isx-status { justify-self: start; }
+html body .isx-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 28px; align-items: end; }
+html body .isx-fields .is-wide { grid-column: 1 / -1; }
+html body .isx-fields .isx-btn { justify-self: start; }
+html body .isx-field { display: grid; gap: 4px; }
+html body .isx-field > span, html body .isx-pages legend { font: 500 13px/1.3 var(--font-body); color: #111; }
+html body #issuesRoot :is(.isx-field, .isx-pages) input { width: 100%; height: 42px; padding: 0 !important; border: 0 !important; border-bottom: 1px solid rgba(17,17,17,.42) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #111 !important; font: 400 16px/1.3 var(--font-body) !important; }
+html body #issuesRoot :is(.isx-field, .isx-pages) input:focus { outline: 0 !important; border-bottom-color: #111 !important; box-shadow: inset 0 -1px 0 #111 !important; }
+html body #issuesRoot .isx-field input::placeholder { color: rgba(17,17,17,.42); }
+html body .isx-pages { display: grid; margin: 0; padding: 0; border: 0; }
+html body .isx-pages legend { margin-bottom: 6px; padding: 0; }
+html body .isx-pages label { display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; gap: 16px; border-top: 1px solid var(--line); font: 400 15px/1.4 var(--font-body); }
+html body #issuesRoot .isx-pages input { border-bottom: 0 !important; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1180px) {
+  html body .isx-body { gap: 32px; }
+}
+@media (max-width: 600px), (min-width: 861px) and (max-width: 1180px) {
+  html body .isx-in .isx-item { flex-wrap: wrap; }
+  html body .isx-in .isx-text { flex-basis: calc(100% - 64px); }
+  html body .isx-in .isx-tools { margin-left: 56px; }
+}
+@media (max-width: 860px) {
+  html body #tab-issues.tab-panel { padding: 16px 16px 96px; }
+  html body .isx-issue { grid-template-columns: 54px minmax(0, 1fr); gap: 4px 14px; }
+  html body :is(.isx-issue > img, .isx-nocover) { grid-row: 1 / 3; }
+  html body .isx-issue-text { align-self: end; }
+  html body .isx-state { grid-column: 2; align-self: start; }
+  html body .isx-top { grid-template-columns: auto minmax(0, 1fr); }
+  html body .isx-top > .isx-ico { width: 44px; height: 44px; align-self: start; }
+  html body .isx-actions { grid-column: 1 / -1; }
+  html body .isx-actions .isx-btn { flex: 1; }
+  html body .isx-btn { min-height: 44px; }
+  html body :is(.isx-tabs, .isx-status, .isx-panes) { display: flex; }
+  html body :is(.isx-tabs, .isx-status, .isx-panes) button { flex: 1; min-height: 40px; padding: 0 8px; }
+  html body .isx-tabs { margin-bottom: 12px; }
+  html body .isx-panes { margin-bottom: 18px; }
+  html body .isx-status { justify-self: stretch; }
+  html body .isx-body, html body .isx-body.is-done { grid-template-columns: minmax(0, 1fr); }
+  html body .isx-body[data-pane="in"] .isx-out, html body .isx-body[data-pane="out"] .isx-in { display: none; }
+  html body .isx-out { position: static; }
+  html body .isx-out-head h3 { display: none; }
+  html body .isx-out-head { justify-content: flex-end; }
+  html body .isx-ico { width: 44px; height: 44px; }
+  html body .isx-move { height: 44px; font-size: 16px !important; }
+  html body .isx-tools .isx-btn { min-height: 44px; }
+  html body .isx-link { min-height: 44px; }
+  html body .isx-fields { grid-template-columns: minmax(0, 1fr); }
+  html body .isx-fields .isx-btn { justify-self: stretch; }
+}
+@media (max-width: 600px) {
+  html body .isx-section-head { flex-wrap: wrap; justify-content: flex-end; }
+  html body #issuesRoot .isx-section-head input[type="text"] { flex: 1 0 calc(100% - 90px); }
+  html body .is-done .isx-section-head { flex-wrap: nowrap; }
+  html body .isx-in .isx-tools { margin-left: 0; width: 100%; }
+  html body .isx-move { flex: 1; }
+}

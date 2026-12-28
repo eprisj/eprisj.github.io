@@ -53,8 +53,8 @@ const DEFAULT_IMAGE = `${SITE_ORIGIN}/og/default.jpg${OG_V}`;
    рисуются ~/epris-tools/og_cards.py. Раньше у всех разделов было одно и то
    же featured.png – рендер стола из снятого 3D-музея, который в ленте
    мессенджера ничего не говорил ни о журнале, ни о разделе. */
-const routeImage = (route) => (route && existsSync(join(rootDir, 'public', 'og', `${route}.jpg`)))
-  ? `${SITE_ORIGIN}/og/${route}.jpg${OG_V}` : (route ? DEFAULT_IMAGE : `${SITE_ORIGIN}/og/home.jpg${OG_V}`);
+const routeImage = (route) => (route === 'issue' && issueIsNew) ? new URL('og.jpg', liveIssue.url).href
+  : (route && existsSync(join(rootDir, 'public', 'og', `${route}.jpg`))) ? `${SITE_ORIGIN}/og/${route}.jpg${OG_V}` : (route ? DEFAULT_IMAGE : `${SITE_ORIGIN}/og/home.jpg${OG_V}`);
 const SITE_NAME = 'EPRIS Journal';
 const SITE_DESCRIPTION = 'Independent international journal and cultural platform exploring contemporary art, architecture, interior design, artists, designers and cities in context.';
 const SITE_KEYWORDS = [
@@ -844,6 +844,15 @@ const ROUTE_DESCRIPTIONS = {
   expertise: 'Курс Вячеслава Мунистера для тех, кто подписывает экспертные заключения. Девять модулей: провенанс и его разрывы, границы стилистической атрибуции, тиражная скульптура и посмертные отливки, датировка по материалу и документам, чтение лабораторных отчётов, признаки сконструированной истории бытования, структура заключения и ответственность. С заданиями на собственном материале.',
 };
 
+/* Текущий номер ведёт админка («Выпуски»). Пока в контенте нет номера со своим изданием, остаются
+   строки «Inside» выше. Картинка для ссылок лежит рядом с номером: <адрес номера>og.jpg. */
+const liveIssue = (content.issues || []).filter((i) => i.status === 'published' && i.url && i.name).sort((a, b) => b.id - a.id)[0];
+const issueIsNew = Boolean(liveIssue) && liveIssue.name !== 'Inside';
+if (issueIsNew) {
+  ROUTES.issue = [liveIssue.name, liveIssue.season].filter(Boolean).join(' · ');
+  ROUTE_DESCRIPTIONS.issue = `${liveIssue.name} – EPRIS Journal, ${liveIssue.season}. ${liveIssue.lede || ''} Read it online or download the PDF.`.replace(/\s+/g, ' ');
+}
+
 // Aliases that must not compete with their canonical route in search results.
 const ALIAS_ROUTES = { collaboation: 'collaboration', collab: 'collaboration', futuroshock: 'museum', vitrine: 'museum', sunsetofthemidnightsun: 'book' };
 
@@ -869,12 +878,12 @@ function routeHead(route, label) {
     { name: SITE_NAME, url: `${SITE_ORIGIN}/` },
     { name: label, url },
   ]) : null;
-  return `<title>${label} | EPRIS Journal</title>
+  return `<title>${escapeHtml(label)} | EPRIS Journal</title>
     <meta name="description" content="${escapeAttr(description)}" />
     <meta name="keywords" content="${escapeAttr(SITE_KEYWORDS.join(', '))}" />
     <meta name="robots" content="${ALIAS_ROUTES[route] || HIDDEN_PUBLIC_ROUTES.has(route) ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />
     <link rel="canonical" href="${url}" />
-        <meta property="og:title" content="${label} | EPRIS Journal" />
+        <meta property="og:title" content="${escapeAttr(label)} | EPRIS Journal" />
     <meta property="og:description" content="${escapeAttr(description)}" />
     <meta property="og:image" content="${routeImage(canonicalRoute)}" />
     <meta property="og:image:width" content="1200" />
@@ -883,7 +892,7 @@ function routeHead(route, label) {
     <meta property="og:url" content="${url}" />
     <meta property="og:site_name" content="EPRIS Journal" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${label} | EPRIS Journal" />
+    <meta name="twitter:title" content="${escapeAttr(label)} | EPRIS Journal" />
     <meta name="twitter:description" content="${escapeAttr(description)}" />
     <meta name="twitter:image" content="${routeImage(canonicalRoute)}" />
     <script type="application/ld+json">${safeJson(schema)}</script>

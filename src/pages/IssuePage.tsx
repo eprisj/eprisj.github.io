@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { Download, BookOpen, ArrowRight } from 'lucide-react';
+import { getAllIssues } from '../data';
 import type { Article, Issue } from '../data';
+import { currentEdition, editionKicker, editionMeta, editionPage, pastEditions } from '../lib/edition';
 import { SupportJournal } from '../components/SupportJournal';
 import { EDITIONS, EditionReader, editionWords, pageFromHash, pageSrc, useEditionManifest } from './EditionReader';
 import type { EditionManifest } from './EditionReader';
@@ -346,7 +349,7 @@ export function IssuePage({
 
   return (
     <div className="apollo-ip pt-16 min-h-screen bg-[var(--c-bg)]">
-      <WinterIssue lang={lang} />
+      <CurrentIssue lang={lang} />
       <PastEdition manifest={manifest} base={edition.base} lang={lang} onRead={setReaderPage} />
 
       {/* Вместо архива прежних выпусков – поддержка журнала: полное издание
@@ -420,59 +423,50 @@ function DownloadButton({
   );
 }
 
-/* Зимний выпуск «Inside» – главный на /issue: живёт отдельной страницей /winter/ (статика на сервере,
-   вне этого репозитория; листалка открывается на странице по #page=N). Осеннее полное издание ниже,
-   маленькой карточкой со своей читалкой. */
-const WINTER_BASE = 'https://eprisjournal.com/winter/';
-const WINTER_PDF = `${WINTER_BASE}epris-journal-winter-2026-inside.pdf`;
-const WINTER_SECTIONS: { num: string; page: number; title: string }[] = [
-  { num: 'I', page: 6, title: 'Conversations' },
-  { num: 'II', page: 280, title: 'Painting, Sculpture, Matter' },
-  { num: 'III', page: 516, title: 'Looking Back, Looking Twice' },
-  { num: 'IV', page: 630, title: 'Architecture and the City' },
-  { num: 'V', page: 760, title: 'Design and the Table' },
-];
-const wPage = (n: number, size: 'l' | 's') => `${WINTER_BASE}pages/w-${String(n).padStart(3, '0')}-${size}.webp?v=7`;
-const WINTER: Record<string, { kicker: string; lede: string; open: string; pdf: string; meta: string; inside: string; earlier: string }> = {
-  EN: { kicker: 'Winter 2026 · Issue No. 02', lede: 'Forty stories and two reviews from October to December, laid out as a printed magazine. Read it page by page, or take the PDF with you.', open: 'Leaf through', pdf: 'Download PDF', meta: '830 pages · 40 stories · 2 reviews · 5 sections', inside: 'Inside the issue', earlier: 'Earlier issue' },
-  RU: { kicker: 'Зима 2026 · Выпуск № 02', lede: 'Сорок материалов и две рецензии с октября по декабрь, свёрстанные как печатный журнал. Листайте здесь или возьмите PDF с собой.', open: 'Листать', pdf: 'Скачать PDF', meta: '830 страниц · 40 материалов · 2 рецензии · 5 разделов', inside: 'Внутри выпуска', earlier: 'Прошлый выпуск' },
-  UA: { kicker: 'Зима 2026 · Випуск № 02', lede: 'Сорок матеріалів і дві рецензії з жовтня по грудень, зверстані як друкований журнал. Гортайте тут або візьміть PDF із собою.', open: 'Гортати', pdf: 'Завантажити PDF', meta: '830 сторінок · 40 матеріалів · 2 рецензії · 5 розділів', inside: 'Усередині випуску', earlier: 'Попередній випуск' },
-  DE: { kicker: 'Winter 2026 · Ausgabe Nr. 02', lede: 'Vierzig Beiträge und zwei Kritiken von Oktober bis Dezember, gesetzt wie ein gedrucktes Magazin.', open: 'Durchblättern', pdf: 'PDF herunterladen', meta: '830 Seiten · 40 Beiträge · 2 Kritiken · 5 Rubriken', inside: 'In dieser Ausgabe', earlier: 'Frühere Ausgabe' },
-  IT: { kicker: 'Inverno 2026 · Numero 02', lede: 'Quaranta articoli e due recensioni da ottobre a dicembre, impaginati come una rivista stampata.', open: 'Sfoglia', pdf: 'Scarica il PDF', meta: '830 pagine · 40 articoli · 2 recensioni · 5 sezioni', inside: 'In questo numero', earlier: 'Numero precedente' },
-  ES: { kicker: 'Invierno 2026 · Número 02', lede: 'Cuarenta artículos y dos reseñas de octubre a diciembre, maquetados como una revista impresa.', open: 'Hojear', pdf: 'Descargar PDF', meta: '830 páginas · 40 artículos · 2 reseñas · 5 secciones', inside: 'En este número', earlier: 'Número anterior' },
-  FR: { kicker: 'Hiver 2026 · Numéro 02', lede: 'Quarante articles et deux critiques d’octobre à décembre, mis en page comme un magazine imprimé.', open: 'Feuilleter', pdf: 'Télécharger le PDF', meta: '830 pages · 40 articles · 2 critiques · 5 rubriques', inside: 'Dans ce numéro', earlier: 'Numéro précédent' },
+/* Текущий номер – главный на /issue: живёт отдельной страницей (статика на сервере, вне этого
+   репозитория; листалка открывается на странице по #page=N). Данные ведёт админка, см. lib/edition.ts.
+   Прошлые издания ниже маленькими карточками, осеннее – со своей читалкой. */
+const ISSUE_WORDS: Record<string, { open: string; pdf: string; inside: string; earlier: string }> = {
+  EN: { open: 'Leaf through', pdf: 'Download PDF', inside: 'Inside the issue', earlier: 'Earlier issue' },
+  RU: { open: 'Листать', pdf: 'Скачать PDF', inside: 'Внутри выпуска', earlier: 'Прошлый выпуск' },
+  UA: { open: 'Гортати', pdf: 'Завантажити PDF', inside: 'Усередині випуску', earlier: 'Попередній випуск' },
+  DE: { open: 'Durchblättern', pdf: 'PDF herunterladen', inside: 'In dieser Ausgabe', earlier: 'Frühere Ausgabe' },
+  IT: { open: 'Sfoglia', pdf: 'Scarica il PDF', inside: 'In questo numero', earlier: 'Numero precedente' },
+  ES: { open: 'Hojear', pdf: 'Descargar PDF', inside: 'En este número', earlier: 'Número anterior' },
+  FR: { open: 'Feuilleter', pdf: 'Télécharger le PDF', inside: 'Dans ce numéro', earlier: 'Numéro précédent' },
 };
 const pill = 'inline-flex items-center gap-2 border border-[var(--c-accent)] rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors';
 const pillLoud = `${pill} bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-transparent hover:text-[var(--c-accent)]`;
 const pillQuiet = `${pill} text-[var(--c-accent)] hover:bg-[var(--c-accent)] hover:text-[var(--c-bg)]`;
 const kick = 'font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--c-accent-rgb)_/_0.58)]';
 
-function WinterIssue({ lang = 'EN' }: { lang?: string }) {
-  const w = WINTER[lang] || WINTER.EN;
+function CurrentIssue({ lang = 'EN' }: { lang?: string }) {
+  const w = ISSUE_WORDS[lang] || ISSUE_WORDS.EN;
+  const e = currentEdition(getAllIssues());
   return (
     <div className="max-w-4xl mx-auto px-5 sm:px-0 pt-8 sm:pt-10 pb-4">
       <article className="apollo-ip-hero border border-[var(--c-accent)] grid grid-cols-1 sm:grid-cols-[40%_1fr] items-stretch overflow-hidden">
-        <a href={WINTER_BASE} className="block bg-[#3d78b4] group" aria-label={w.open}>
-          <img src={wPage(1, 'l')} alt="Inside – EPRIS Journal, Winter 2026" width={1400} height={1826} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
+        <a href={e.url} className="block bg-[#ededeb] group" aria-label={w.open}>
+          <img src={e.cover} alt={`${e.name} – EPRIS Journal, ${e.season}`} width={1400} height={1826} className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
         </a>
         <div className="flex flex-col p-5 sm:p-8">
-          <span className={`${kick} mb-2`}>{w.kicker}</span>
-          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4">Inside</h1>
-          <p className="font-serif text-[15px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-6">{w.lede}</p>
-          <div className={`mt-auto border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-3 mb-5 ${kick}`}>{w.meta}</div>
+          <span className={`${kick} mb-2`}>{editionKicker(e)}</span>
+          <h1 className="font-crimson text-3xl sm:text-[42px] leading-[1.05] text-[var(--c-accent)] mb-4" style={{ '--word': Math.max(...e.name.split(/\s+/).map((x) => x.length)) } as CSSProperties}>{e.name}</h1>
+          <p className="font-serif text-[15px] sm:text-base text-[rgb(var(--c-accent-rgb)_/_0.75)] leading-relaxed mb-6">{e.lede}</p>
+          <div className={`mt-auto border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] pt-3 mb-5 ${kick}`}>{editionMeta(e)}</div>
           <div className="flex flex-wrap gap-2.5">
-            <a href={WINTER_BASE} className={pillLoud}><BookOpen size={13} aria-hidden="true" /> {w.open}</a>
-            <a href={WINTER_PDF} download className={`${pillQuiet} apollo-quiet`}><Download size={13} aria-hidden="true" /> {w.pdf}</a>
+            <a href={e.url} className={pillLoud}><BookOpen size={13} aria-hidden="true" /> {w.open}</a>
+            <a href={e.pdf} download className={`${pillQuiet} apollo-quiet`}><Download size={13} aria-hidden="true" /> {w.pdf}</a>
           </div>
         </div>
       </article>
       <section className="apollo-ip-sections mt-12 sm:mt-16">
         <p className={`${kick} mb-5`}>{w.inside}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
-          {WINTER_SECTIONS.map((sec) => (
-            <a key={sec.num} href={`${WINTER_BASE}#page=${sec.page}`} className="self-start group">
+          {e.sections.map((sec) => (
+            <a key={sec.num} href={`${e.url}#page=${sec.page}`} className="self-start group">
               <div className="aspect-[230/300] overflow-hidden border border-[rgb(var(--c-accent-rgb)_/_0.24)] group-hover:border-[var(--c-accent)] transition-colors">
-                <img src={wPage(sec.page, 's')} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                <img src={editionPage(e, sec.page)} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
               </div>
               <p className="font-mono text-[9px] uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.45)] mt-2">{sec.num}</p>
               <p className="font-crimson text-[15px] sm:text-base leading-tight text-[var(--c-accent)] group-hover:text-[var(--c-gold)] transition-colors">{sec.title}</p>
@@ -485,11 +479,27 @@ function WinterIssue({ lang = 'EN' }: { lang?: string }) {
 }
 
 function PastEdition({ manifest, base, lang = 'EN', onRead }: { manifest: EditionManifest; base: string; lang?: string; onRead: (page: number) => void }) {
-  const w = WINTER[lang] || WINTER.EN;
+  const w = ISSUE_WORDS[lang] || ISSUE_WORDS.EN;
   const e = editionWords(lang);
+  const past = pastEditions(getAllIssues());
   return (
     <div className="apollo-ip-past max-w-4xl mx-auto px-5 sm:px-0 pt-10 sm:pt-14">
       <p className={`${kick} mb-4`}>{w.earlier}</p>
+      {past.map((p) => (
+        <div key={p.url} className="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr] gap-4 sm:gap-6 items-center border-t border-[rgb(var(--c-accent-rgb)_/_0.14)] py-4">
+          <a href={p.url} aria-label={`${w.open}: ${p.name}`} className="block">
+            <img src={p.cover} alt={`${p.name} – ${p.season}`} loading="lazy" className="w-full aspect-[230/300] object-cover" />
+          </a>
+          <div>
+            <p className={`${kick} mb-1`}>{editionKicker(p)}</p>
+            <p className="font-crimson text-xl sm:text-2xl leading-tight text-[var(--c-accent)] mb-3">{p.name}</p>
+            <div className="flex flex-wrap gap-2">
+              <a href={p.url} className={`${pillQuiet} apollo-quiet`}><BookOpen size={12} aria-hidden="true" /> {w.open}</a>
+              <a href={p.pdf} download className={`${pillQuiet} apollo-quiet`}><Download size={12} aria-hidden="true" /> PDF</a>
+            </div>
+          </div>
+        </div>
+      ))}
       <div className="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr] gap-4 sm:gap-6 items-center border-t border-b border-[rgb(var(--c-accent-rgb)_/_0.14)] py-4">
         <button type="button" onClick={() => onRead(1)} aria-label={e.read} className="block">
           <img src={pageSrc(base, 1)} alt={`${manifest.title} – ${manifest.season}`} className="w-full aspect-[230/300] object-cover" />

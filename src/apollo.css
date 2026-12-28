@@ -479,6 +479,9 @@ html.look-apollo .apollo-ip-hero > a { background: none !important; }
 html.look-apollo .apollo-ip-hero > a img { box-shadow: 0 1px 0 var(--ap-hair); }
 html.look-apollo .apollo-ip-hero > div { padding: 0 !important; justify-content: flex-start !important; }
 html.look-apollo .apollo-ip-hero h1 { margin: 8px 0 24px !important; font-size: clamp(64px, 9vw, 150px) !important; line-height: .9 !important; }
+/* Название номера не шире колонки: буква моноширинного шрифта – 0.6 кегля, --word – длина самого длинного слова. */
+html.look-apollo .apollo-ip-hero > div { container-type: inline-size; }
+html.look-apollo .apollo-ip-hero h1 { font-size: min(clamp(64px, 9vw, 150px), 100cqi / (var(--word, 6) * .61)) !important; }
 html.look-apollo .apollo-ip-hero .font-serif { font-family: var(--ap-head) !important; font-size: clamp(20px, 1.8vw, 26px) !important; line-height: 1.35 !important; color: var(--ap-ink) !important; max-width: 36ch; }
 html.look-apollo .apollo-ip-hero .mt-auto { margin-top: 32px !important; border-top-color: var(--ap-ink) !important; }
 html.look-apollo .apollo-ip-sections { margin-top: 72px !important; padding-top: 20px; border-top: 1px solid var(--ap-ink); }
@@ -500,6 +503,7 @@ html.look-apollo .apollo-ip section > div > h2 { padding-top: 20px; border-top: 
   html.look-apollo .apollo-ip .max-w-4xl { padding-left: 16px !important; padding-right: 16px !important; }
   html.look-apollo .apollo-ip-hero { grid-template-columns: 1fr !important; row-gap: 24px; padding-top: 16px; }
   html.look-apollo .apollo-ip-hero h1 { font-size: 64px !important; }
+  html.look-apollo .apollo-ip-hero h1 { font-size: min(64px, 100cqi / (var(--word, 6) * .61)) !important; }
   html.look-apollo .apollo-ip-sections .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 28px 16px !important; }
 }
 

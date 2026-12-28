@@ -1,4 +1,5 @@
 import { motion, AnimatePresence, LayoutGroup, MotionConfig } from 'framer-motion';
+import { currentEdition, editionKicker } from './lib/edition';
 import { isNewLook, lookPath, sitePath } from './lib/look';
 import { bootArticle, bootStillHere, dropBootArticle } from './lib/boot';
 import { Fragment, ReactNode, useState, useEffect, useCallback, useMemo, FormEvent, MouseEvent, PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent, CSSProperties, useRef, Suspense, lazy, Component } from 'react';
@@ -32,6 +33,7 @@ import {
   orderArticles,
   articleTimestamp,
   getHomepageArchive,
+  getAllIssues,
   getIssueArchive,
   getStudio,
   getHomepageSettings,
@@ -3926,26 +3928,6 @@ type ApolloSlot = { size: 'large' | 'medium'; ratio: string };
 const APOLLO_MOSAIC_A: ApolloSlot[] = [{ size: 'large', ratio: '4 / 3' }, { size: 'medium', ratio: '4 / 3' }, { size: 'medium', ratio: '3 / 4' }];
 const APOLLO_MOSAIC_B: ApolloSlot[] = [{ size: 'medium', ratio: '2 / 3' }, { size: 'medium', ratio: '4 / 3' }, { size: 'large', ratio: '3 / 4' }];
 
-/* Текущий выпуск. Данные те же, что на /issue (pages/IssuePage.tsx, WINTER*): страница выпуска
-   грузится лениво, поэтому несколько строк повторены здесь, а не импортированы. */
-const APOLLO_ISSUE = {
-  base: 'https://eprisjournal.com/winter/',
-  pdf: 'https://eprisjournal.com/winter/epris-journal-winter-2026-inside.pdf',
-  cover: 'https://eprisjournal.com/winter/pages/w-001-l.webp?v=7',
-  season: 'Winter 2026 · Issue No. 02',
-  title: 'Inside',
-  // разделы открываются в листалке сразу на своей странице (как на /issue)
-  sections: [
-    { num: 'I', page: 6, title: 'Conversations' },
-    { num: 'II', page: 280, title: 'Painting, Sculpture, Matter' },
-    { num: 'III', page: 516, title: 'Looking Back, Looking Twice' },
-    { num: 'IV', page: 630, title: 'Architecture and the City' },
-    { num: 'V', page: 760, title: 'Design and the Table' },
-  ],
-  lede: 'Forty stories and two reviews from October to December.',
-  meta: '830 pages',
-};
-
 /* Nearly every piece is Art, so the word says nothing over a card; Interview, Design and the rest stay. */
 const cardRubric = (category?: string) => (/^\s*art\s*$/i.test(category || '') ? '' : category || '');
 
@@ -3991,20 +3973,20 @@ function ApolloMosaic({ articles, variant, onOpen }: { articles: Article[]; vari
 /* Текущий выпуск: слева обложка, справа заголовок, оглавление ссылками на страницы разделов и две кнопки.
    На телефоне всё в одну колонку, кнопки во всю ширину. */
 function ApolloIssueBlock() {
-  const issue = APOLLO_ISSUE;
+  const issue = currentEdition(getAllIssues());
   return (
     <section className="apollo-issue" aria-labelledby="apollo-issue-title">
       <div className="apollo-issue-inner">
-        <a href={issue.base} className="apollo-issue-cover" aria-label={`${issue.title}: leaf through`}>
-          <img src={issue.cover} alt={`${issue.title} – EPRIS Journal, Winter 2026`} width={1400} height={1826} loading="lazy" decoding="async" />
+        <a href={issue.url} className="apollo-issue-cover" aria-label={`${issue.name}: leaf through`}>
+          <img src={issue.cover} alt={`${issue.name} – EPRIS Journal, ${issue.season}`} width={1400} height={1826} loading="lazy" decoding="async" />
         </a>
         <div className="apollo-issue-text">
           <h2 id="apollo-issue-title" className="apollo-display">Current Issue</h2>
-          <p className="apollo-issue-season">{issue.season}<span aria-hidden="true"> · </span>{issue.meta}</p>
+          <p className="apollo-issue-season">{editionKicker(issue)}<span aria-hidden="true"> · </span>{issue.pages} pages</p>
           <ol className="apollo-issue-contents" aria-label="Sections">
             {issue.sections.map((sec) => (
               <li key={sec.num}>
-                <a href={`${issue.base}#page=${sec.page}`}>
+                <a href={`${issue.url}#page=${sec.page}`}>
                   <span className="apollo-issue-num" aria-hidden="true">{sec.num}</span>
                   <span className="apollo-issue-name">{sec.title}</span>
                   <span className="apollo-issue-page"><span className="sr-only">, page </span>{sec.page}</span>
@@ -4012,9 +3994,9 @@ function ApolloIssueBlock() {
               </li>
             ))}
           </ol>
-          <p className="apollo-issue-lede">{issue.lede}</p>
+          {issue.lede && <p className="apollo-issue-lede">{issue.lede}</p>}
           <div className="apollo-issue-actions">
-            <a href={issue.base} className="apollo-btn apollo-btn--light">Leaf through</a>
+            <a href={issue.url} className="apollo-btn apollo-btn--light">Leaf through</a>
             <a href={issue.pdf} download className="apollo-btn apollo-btn--ghost">Download PDF</a>
           </div>
         </div>
