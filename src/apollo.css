@@ -470,7 +470,10 @@ html.look-apollo .apollo-share { justify-content: flex-start !important; margin-
 html.look-apollo .apollo-share button { padding: 8px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; color: var(--ap-ink) !important; font-family: var(--ap-sans) !important; font-size: 13px !important; font-weight: 700; letter-spacing: .06em !important; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 html.look-apollo .apollo-share button:hover { text-decoration-thickness: 2px; }
 html.look-apollo .apollo-credit { padding: 20px 0 !important; border-radius: 0 !important; background: none !important; border-top: 1px solid var(--ap-hair); }
-html.look-apollo .apollo-credit img, html.look-apollo .apollo-credit > div:first-child { border: 0 !important; border-radius: 0 !important; }
+html.look-apollo .apollo-credit .apollo-avatar.apollo-avatar { position: relative; border: 0 !important; border-radius: 50% !important; }
+html.look-apollo .apollo-credit .apollo-avatar.apollo-avatar::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(13, 12, 9, .1); }
+html.look-apollo .apollo-credit .apollo-avatar.apollo-avatar.is-logo { background: #fff !important; padding: 2px !important; }
+html.look-apollo .apollo-credit .apollo-avatar.apollo-avatar:not(.is-logo) img { object-position: 50% 22%; }
 html.look-apollo .apollo-credit p.font-serif:first-child { font-family: var(--ap-head) !important; font-weight: 400 !important; }
 
 /* ── issue: cover and text side by side, no frame; sections as plain pages ── */

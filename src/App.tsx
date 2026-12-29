@@ -2826,32 +2826,37 @@ function contributorLabel(lang: string, coauthor = false): string {
   return table[(lang || 'EN').toUpperCase()] || table.EN;
 }
 
+/* Круглая аватарка под статьёй и обзором. Кадр лица берётся из той же таблицы,
+   что и на About us (PORTRAIT_FRAMES), поэтому круг показывает лицо одинаково.
+   Логотип вписан с полями: круглая маска иначе съедает вордмарк. */
+function CreditAvatar({ name, photoUrl, isLogo = false, small = false }: { name: string; photoUrl?: string; isLogo?: boolean; small?: boolean }) {
+  const size = small ? 'h-12 w-12 sm:h-16 sm:w-16' : 'h-14 w-14 sm:h-[72px] sm:w-[72px]';
+  if (!photoUrl) {
+    return (
+      <div aria-hidden="true" className={`apollo-avatar ${size} flex shrink-0 items-center justify-center rounded-full bg-[var(--c-accent)] font-serif text-xl text-[var(--c-bg)] sm:text-2xl`}>
+        {(name || '').charAt(0)}
+      </div>
+    );
+  }
+  return (
+    <div className={`apollo-avatar${isLogo ? ' is-logo' : ''} ${size} shrink-0 overflow-hidden border-2 border-[rgb(var(--c-accent-rgb)_/_0.24)] ${isLogo ? 'rounded-xl bg-white p-1.5' : 'rounded-full'}`}>
+      <img
+        src={photoUrl}
+        alt={name}
+        loading="lazy"
+        style={isApolloLook() && !isLogo ? PORTRAIT_FRAMES[photoUrl.split('/').pop() || ''] : undefined}
+        className={`h-full w-full ${isLogo ? 'object-contain' : 'object-cover'}`}
+      />
+    </div>
+  );
+}
+
 /* Карточка второго и следующих кредитов под подписью статьи: соавторы из
    редакции (coAuthorIds) и институция или герой материала (contributorId). */
 function CreditCard({ person, currentLang }: { person: Author; currentLang: string }) {
   return (
     <div className="apollo-credit flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">
-      {person.photoUrl ? (
-        /* Та же развилка, что и в AuthorBlock: портрет режется в
-           круг, логотип остаётся квадратом с полями, иначе круглая
-           маска съедает вордмарк. Здесь она раньше отсутствовала,
-           и портрет соавтора выводился как логотип: вписанный в
-           белый квадрат с рамкой, не заполняя кадр. */
-        <img
-          src={person.photoUrl}
-          alt={person.name}
-          loading="lazy"
-          className={`w-14 h-14 sm:w-[72px] sm:h-[72px] shrink-0 border-2 border-[rgb(var(--c-accent-rgb)_/_0.24)] ${
-            person.photoIsLogo === true
-              ? 'rounded-xl object-contain bg-white p-1.5'
-              : 'rounded-full object-cover'
-          }`}
-        />
-      ) : (
-        <div className="w-14 h-14 sm:w-[72px] sm:h-[72px] rounded-full bg-[var(--c-accent)] flex items-center justify-center text-[var(--c-bg)] font-serif text-xl sm:text-2xl shrink-0">
-          {(person.name || '').charAt(0)}
-        </div>
-      )}
+      <CreditAvatar name={person.name} photoUrl={person.photoUrl} isLogo={person.photoIsLogo === true} />
       <div>
         <p className="font-serif text-xl sm:text-2xl font-semibold mb-1">{person.name}</p>
         {person.role && (
@@ -3544,18 +3549,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
               </div>
             )}
             <div className="apollo-credit flex items-start gap-5 sm:gap-7 rounded-2xl bg-[rgb(var(--c-accent-rgb)_/_0.035)] p-5 sm:p-7">
-              {authorPhoto ? (
-                <img
-                  src={authorPhoto}
-                  alt={authorName}
-                  loading="lazy"
-                  className="w-14 h-14 sm:w-[72px] sm:h-[72px] rounded-full object-cover shrink-0 border-2 border-[rgb(var(--c-accent-rgb)_/_0.24)]"
-                />
-              ) : (
-                <div className="w-14 h-14 sm:w-[72px] sm:h-[72px] rounded-full bg-[var(--c-accent)] flex items-center justify-center text-[var(--c-bg)] font-serif text-xl sm:text-2xl shrink-0">
-                  {(authorName || '').charAt(0)}
-                </div>
-              )}
+              <CreditAvatar name={authorName} photoUrl={authorPhoto} isLogo={isMatchingProfile && resolvedAuthor?.photoIsLogo === true} />
               <div>
                 <p className="font-serif text-xl sm:text-2xl font-semibold mb-1">{footerAuthorName}</p>
                 {authorRole && (
@@ -4247,6 +4241,8 @@ function LinkCard({ block }: { block: ContentBlock }) {
   const name = typeof block.content === 'string' ? block.content : '';
   let host = '';
   try { host = new URL(block.url || '').hostname.replace(/^www\./, ''); } catch { /* not a URL */ }
+  // Портрет гостя – кругом, как его аватарка; логотип или снимок мастерской остаётся как есть.
+  const isPortrait = getAuthors().some((author) => author.photoUrl === block.src && author.photoIsLogo !== true);
   return (
     <div className="my-10 w-full sm:my-14">
     <a
@@ -4256,7 +4252,7 @@ function LinkCard({ block }: { block: ContentBlock }) {
       className="group flex w-full flex-col border border-[rgb(var(--c-accent-rgb)_/_0.2)] transition-colors hover:border-[var(--c-accent)] sm:flex-row"
     >
       <div className="flex shrink-0 items-center justify-center bg-[rgb(var(--c-accent-rgb)_/_0.04)] px-8 py-7 sm:w-56 sm:py-8">
-        <img src={block.src} alt={name} loading="lazy" className="h-24 w-auto max-w-full object-contain sm:h-28" />
+        <img src={block.src} alt={name} loading="lazy" className={isPortrait ? 'h-24 w-24 rounded-full object-cover sm:h-28 sm:w-28' : 'h-24 w-auto max-w-full object-contain sm:h-28'} />
       </div>
       <div className="flex flex-1 flex-col justify-center gap-2 p-5 sm:p-7">
         {block.credit && <p className="font-mono text-[10px] uppercase tracking-[.22em] text-[rgb(var(--c-accent-rgb)_/_0.55)]">{block.credit}</p>}
@@ -4403,18 +4399,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
         <ProsCons pros={review.pros} cons={review.cons} t={t} />
         <footer className="apollo-review-foot mt-10 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)] pt-8 sm:mt-16 sm:pt-12">
           <div className="apollo-credit flex items-start gap-4 sm:gap-6">
-            {authorPhoto ? (
-              <img
-                src={authorPhoto}
-                alt={authorName}
-                loading="lazy"
-                className="h-12 w-12 shrink-0 rounded-full border border-[rgb(var(--c-accent-rgb)_/_0.24)] object-cover sm:h-16 sm:w-16"
-              />
-            ) : (
-              <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--c-accent)] font-serif text-lg text-[var(--c-bg)] sm:h-16 sm:w-16 sm:text-xl">
-                {authorName.charAt(0)}
-              </div>
-            )}
+            <CreditAvatar small name={authorName} photoUrl={authorPhoto} isLogo={authorProfile?.photoIsLogo === true} />
             <div className="min-w-0">
               <p className="mb-1 font-serif text-xl">{authorName}</p>
               {authorRole && <p className="mb-3 font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.6)]">{authorRole}</p>}
