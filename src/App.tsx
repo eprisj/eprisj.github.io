@@ -5517,7 +5517,7 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
           </div>
         </div>
         <div className="apollo-foot-base">
-          <p>© 2026 {publicationName}</p>
+          <p>© {new Date().getFullYear()} {publicationName}</p>
           <nav aria-label="Legal">
             <ul>{legal.map(([slug, label]) => <li key={slug}><a href={`/${slug}/`}>{label}</a></li>)}</ul>
           </nav>
