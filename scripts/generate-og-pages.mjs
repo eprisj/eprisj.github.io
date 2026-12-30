@@ -11,6 +11,7 @@ import {
 import { writeAiFiles } from './ai-files.mjs';
 import { articleBoot } from './article-boot.mjs';
 import { nearest } from './related.mjs';
+import { onView } from './on-view.mjs';
 import { writeStaticLooks } from './new-look-statics.mjs';
 // Every page written in this run is remembered: the other look gets the same pages under its prefix (see the end).
 const writtenPages = new Set();
@@ -319,12 +320,13 @@ function escapeHtml(value) {
 /* "Read next" stays inside the edition the reader is in; under it, the pieces of the other edition on the same
    subject. The nearest first (scripts/related.mjs): shared rare tags weigh more than a shared section. */
 const linkItem = (a) => `<li><a href="${originOf(a)}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a></li>`;
+const onViewLinks = (tags) => onView(tags).map((l) => `<p><a href="${l.u}">${escapeHtml(l.t)}</a></p>`).join('');
 function relatedLinks(current) {
   const daily = isDaily(current);
   const near = nearest(current, daily ? dailyArticles : mainArticles, 6);
   const across = nearest(current, daily ? mainArticles : dailyArticles, 3);
   return `${near.length ? `<h2>Read next</h2><ul>${near.map(linkItem).join('')}</ul>` : ''}${
-    across.length ? `<h2>From ${daily ? SITE_NAME : DAILY_NAME}</h2><ul>${across.map(linkItem).join('')}</ul>` : ''}`;
+    across.length ? `<h2>From ${daily ? SITE_NAME : DAILY_NAME}</h2><ul>${across.map(linkItem).join('')}</ul>` : ''}${onViewLinks(current.tags)}`;
 }
 
 /* A scheduled piece is last edited before the day it comes out: its date of change is never earlier than that of
@@ -1032,6 +1034,7 @@ for (const f of FORM_PAGES) {
       ${dailyArticles.length ? `<h2>${DAILY_NAME}</h2><ul>${dailyArticles.slice(0, 8).map(linkItem).join('')}</ul>` : ''}
       <h2>Sections</h2><ul>${sectionLinks}
       <li><a href="https://museum.eprisjournal.com/">EPRIS Museum</a></li>
+      <li><a href="https://cassiopeia.eprisjournal.com/cities/">Exhibitions by city</a></li>
       <li><a href="${DAILY_ORIGIN}/">Daily</a></li></ul>
     </main>`);
   const homeIdentity = `<script type="application/ld+json">${safeJson({ '@context': 'https://schema.org', ...ORGANIZATION })}</script>`;
@@ -1104,6 +1107,7 @@ if (topicList.length) {
         <p><small>${escapeHtml([a.category, a.author || 'EPRIS Editorial'].filter(Boolean).join(' · '))}${isoDay(a) ? ` · <time datetime="${isoDay(a)}">${isoDay(a)}</time>` : ''}</small></p>
       </article>`).join('\n')}
       ${dailyOn(topic).length ? `<h2>From ${DAILY_NAME}</h2><ul>${dailyOn(topic).map(linkItem).join('')}</ul>` : ''}
+      ${onViewLinks([topic.name])}
       ${others.length ? `<h2>More topics</h2><ul>${others.map((t) => `<li><a href="${SITE_ORIGIN}/topic/${t.slug}/">${escapeHtml(t.name)}</a></li>`).join('')}</ul>` : ''}
       <nav><a href="${SITE_ORIGIN}/topic/">All topics</a> · <a href="${SITE_ORIGIN}/articles/">All articles</a> · <a href="${SITE_ORIGIN}/">EPRIS Journal</a></nav>
     </main>`);
@@ -1355,11 +1359,13 @@ ${feedItemsFor(dailyArticles)}
   const neighbours = (own, other) => ({
     near: Object.fromEntries(own.map((a) => [a.id, nearest(a, own, 6).map((b) => b.id)])),
     across: Object.fromEntries(own.map((a) => [a.id, nearest(a, other, 3).map((b) => b.id)])),
+    now: Object.fromEntries(own.map((a) => [a.id, onView(a.tags)]).filter(([, l]) => l.length)),
     pieces: Object.fromEntries(other.filter((b) => own.some((a) => nearest(a, other, 3).includes(b))).map((b) => [b.id, card(b)])),
   });
   const journal = neighbours(mainArticles, dailyArticles);
   for (const topic of topicList) for (const piece of dailyOn(topic)) journal.pieces[piece.id] ||= card(piece);
   journal.topics = Object.fromEntries(topicList.map((t) => [t.slug, dailyOn(t).map((a) => a.id)]).filter(([, ids]) => ids.length));
+  journal.topicsNow = Object.fromEntries(topicList.map((t) => [t.slug, onView([t.name])]).filter(([, l]) => l.length));
   journal.reviews = Object.fromEntries(publicReviews.map((r) => [r.id, nearest(r, mainArticles, 3).map((a) => a.id)]));
   writeFileSync(join(distDir, 'links.json'), JSON.stringify(journal));
   writeFileSync(join(distDir, 'daily', 'links.json'), JSON.stringify(neighbours(dailyArticles, mainArticles)));

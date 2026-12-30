@@ -12,11 +12,15 @@ export interface Neighbour {
   /** cover */ i: string;
   /** focus of the cover */ f?: string;
 }
+/** What is on now in the city a piece is about: a page of Cassiopeia (scripts/on-view.mjs). */
+export interface OnView { t: string; u: string }
 export interface Links {
   near: Record<string, number[]>;
   across: Record<string, number[]>;
   pieces: Record<string, Neighbour>;
   topics?: Record<string, number[]>;
+  now?: Record<string, OnView[]>;
+  topicsNow?: Record<string, OnView[]>;
   reviews?: Record<string, number[]>;
 }
 

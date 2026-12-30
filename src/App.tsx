@@ -18,7 +18,7 @@ const CodexPage = lazy(() => import('./codex/CodexPage').then((m) => ({ default:
 const ExpertisePage = lazy(() => import('./expertise/ExpertisePage').then((m) => ({ default: m.ExpertisePage })));
 const SunsetPage = lazy(() => import('./book/SunsetPage').then((m) => ({ default: m.SunsetPage })));
 import { ratioOf, rememberRatio } from './lib/mediaRatio';
-import { useLinks, piecesOf, type Neighbour } from './lib/links';
+import { useLinks, piecesOf, type Neighbour, type OnView } from './lib/links';
 import { buildTopics, topicSlug, topicsBySize, topicTitle, topicDescription, TOPICS_INDEX_TITLE, TOPICS_INDEX_DESCRIPTION, type Topic } from './lib/topics';
 const FormPage = lazy(() => import('./pages/FormPage').then((m) => ({ default: m.FormPage })));
 import {
@@ -2895,7 +2895,7 @@ function CreditCard({ person, currentLang }: { person: Author; currentLang: stri
   );
 }
 
-function ArticleView({ article, instant = false, onHeroReady, related, across = [], more = [], onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; across?: Neighbour[]; more?: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
+function ArticleView({ article, instant = false, onHeroReady, related, across = [], now = [], more = [], onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; across?: Neighbour[]; now?: OnView[]; more?: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
   const [isArticleLangOpen, setIsArticleLangOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const moreList = more.filter((m) => !related.some((r) => r.id === m.id)).slice(0, 5);
@@ -3650,7 +3650,7 @@ function ArticleView({ article, instant = false, onHeroReady, related, across = 
           </footer>
 
           <ReadAlso articles={related} onArticleClick={onArticleClick} t={t} />
-          <OtherEdition pieces={across} />
+          <OtherEdition pieces={across} now={now} />
         </article>
       </div>
     </motion.div>
@@ -3695,8 +3695,19 @@ function ReadAlso({ articles, onArticleClick, t }: { articles: Article[]; onArti
   );
 }
 
+function OnViewNow({ links }: { links: OnView[] }) {
+  if (!links.length) return null;
+  return (
+    <p className="mt-10 flex flex-wrap gap-3">
+      {links.map((link) => (
+        <a key={link.u} href={link.u} className="apollo-btn apollo-btn--line inline-flex items-center min-h-11 px-5 border border-[var(--c-accent)] text-[var(--c-accent)]">{link.t}</a>
+      ))}
+    </p>
+  );
+}
+
 /* Pieces of the other edition under a piece: the journal shows Daily's, Daily the journal's. */
-function OtherEdition({ pieces }: { pieces: Neighbour[] }) {
+function OtherEdition({ pieces, now = [] }: { pieces: Neighbour[]; now?: OnView[] }) {
   if (!pieces.length) return null;
   return (
     <section className="apollo-related apollo-across mt-12 sm:mt-16 pt-10 sm:pt-14 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
@@ -3721,6 +3732,7 @@ function OtherEdition({ pieces }: { pieces: Neighbour[] }) {
           </a>
         ))}
       </div>
+      <OnViewNow links={now} />
     </section>
   );
 }
@@ -4856,6 +4868,7 @@ function TopicPage({
   slug,
   topics,
   across,
+  now,
   onArticleClick,
   onOpenTopic,
   onAllArticles,
@@ -4863,6 +4876,7 @@ function TopicPage({
   slug: string;
   topics: Map<string, Topic<Article>>;
   across: Neighbour[];
+  now: OnView[];
   onArticleClick: (article: Article) => void;
   onOpenTopic: (slug: string) => void;
   onAllArticles: () => void;
@@ -4951,6 +4965,7 @@ function TopicPage({
           </ul>
         </section>
       )}
+      <OnViewNow links={now} />
       <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2 font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.6)]">
         <a href="/topic/" onClick={(event) => plainClick(event, () => onOpenTopic(''))} className={linkClass}>All topics</a>
         <a href="/articles/" onClick={(event) => plainClick(event, onAllArticles)} className={linkClass}>All articles</a>
@@ -5486,6 +5501,7 @@ function ApolloFooter({ lang, title, description, publicationName, rights, insta
               <ul className="apollo-foot-links">
                 {links.map(([tab, label]) => <li key={tab}><a href={`/${tab}`} onClick={nav(tab)}>{label}</a></li>)}
                 {daily ? <li><a href="https://eprisjournal.com/">Journal</a></li> : <li><a href="https://daily.eprisjournal.com/">Daily</a></li>}
+                <li><a href="https://cassiopeia.eprisjournal.com/">Exhibitions</a></li>
                 <li><a href="https://publishing.eprisjournal.com/">Publishing</a></li>
                 <li><a href="https://studio.eprisjournal.com/">Studio</a></li>
               </ul>
@@ -6347,6 +6363,7 @@ export default function App() {
                 slug={activeTopic}
                 topics={topics}
                 across={piecesOf(links, links?.topics?.[activeTopic || ''])}
+                now={links?.topicsNow?.[activeTopic || ''] || []}
                 onArticleClick={(article) => handleSelectArticle(article.id, article)}
                 onOpenTopic={handleOpenTopic}
                 onAllArticles={() => handleSetTab('articles')}
@@ -6405,7 +6422,7 @@ export default function App() {
 
       <AnimatePresence>
         {selectedArticle && (
-          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} across={piecesOf(links, links?.across[selectedArticle.id])} more={moreArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
+          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} across={piecesOf(links, links?.across[selectedArticle.id])} now={links?.now?.[selectedArticle.id]} more={moreArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
         )}
       </AnimatePresence>
       <AnimatePresence>{selectedReview && <ReviewView review={selectedReview} related={reviewArticles} onArticleClick={(a) => { setSelectedReviewId(null); handleSelectArticle(a.id, a); }} t={t} onClose={handleCloseReview} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />}</AnimatePresence>

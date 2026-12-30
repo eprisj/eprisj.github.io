@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nearest } from '../scripts/related.mjs';
+import { onView } from '../scripts/on-view.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const ago = (hours) => new Date(Date.now() - hours * 36e5).toISOString();
@@ -104,4 +105,17 @@ test('list cards in the app are links', () => {
   const card = app.slice(app.indexOf('function EditorialListCard('), app.indexOf('function EditorialList('));
   assert.match(card, /<motion\.a\s+href=\{href\}/);
   assert.ok(!card.includes('motion.button'));
+});
+
+test('a piece about a city leads to what is on there now', () => {
+  const link = 'https://cassiopeia.eprisjournal.com/city/paris-france/';
+  assert.ok(read('article/glass-houses/index.html').includes(`<a href="${link}">On view now in Paris</a>`));
+  assert.ok(read('topic/paris/index.html').includes(link));
+  assert.ok(!read('article/bridges/index.html').includes('cassiopeia'));
+  const links = JSON.parse(read('links.json'));
+  assert.deepEqual(links.now['2'], [{ t: 'On view now in Paris', u: link }]);
+  assert.deepEqual(links.topicsNow.paris, links.now['2']);
+  assert.deepEqual(onView(['Italy', 'Milan', 'New York', 'Rome']).map((l) => l.t), ['On view now in Milan', 'On view now in New York']);
+  assert.deepEqual(onView(['italy']).map((l) => l.u), ['https://cassiopeia.eprisjournal.com/country/italy/']);
+  assert.deepEqual(onView(['constructor', 'toString']), []);
 });
