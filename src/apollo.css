@@ -206,6 +206,7 @@ html.look-apollo .apollo-related .font-mono:not(h2) { font-family: var(--ap-sans
   html.look-apollo .apollo-article-body { grid-column: 2; grid-row: 3; max-width: none !important; margin: 56px 0 0 !important; padding: 0; }
   html.look-apollo .apollo-article-foot { grid-column: 2; grid-row: 4; max-width: none; margin: 40px 0 0 !important; padding-left: 0; padding-right: 0; }
   html.look-apollo .apollo-related { grid-column: 2 / -1; grid-row: 5; max-width: none; margin-left: 0; padding-left: 0; padding-right: 0; }
+  html.look-apollo .apollo-across { grid-row: 6; }
 }
 html.look-apollo .apollo-article-aside h2 { margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--ap-ink); font-family: var(--ap-sans); font-size: 18px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; color: var(--ap-ink); }
 html.look-apollo .apollo-article-aside ol { list-style: none; margin: 0; padding: 0; }
@@ -571,8 +572,8 @@ html.look-apollo .apollo-article-body figure[style*="width: 8"],
 html.look-apollo .apollo-article-body figure[style*="width: 9"] { width: 100% !important; }
 html.look-apollo .apollo-article-body > aside.border-y { margin: 56px 0 0; padding: 20px 0 0; border-top: 1px solid var(--ap-hair); border-bottom: 0; }
 html.look-apollo .apollo-article-body > aside.border-y p { max-width: none; margin: 0 !important; font-family: var(--ap-sans); font-size: 15px !important; line-height: 1.55 !important; color: var(--ap-grey) !important; }
-html.look-apollo .apollo-related button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
-html.look-apollo .apollo-related button:hover h3 { opacity: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+html.look-apollo .apollo-related .grid > a { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+html.look-apollo .apollo-related .grid > a:hover h3 { opacity: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 @media (min-width: 1024px) {
   html.look-apollo .apollo-article-aside { position: static; align-self: stretch; }
   html.look-apollo .apollo-article-aside-in { position: sticky; top: 96px; }

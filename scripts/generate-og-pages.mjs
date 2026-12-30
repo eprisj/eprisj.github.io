@@ -10,6 +10,7 @@ import {
 } from './reader-text.mjs';
 import { writeAiFiles } from './ai-files.mjs';
 import { articleBoot } from './article-boot.mjs';
+import { nearest } from './related.mjs';
 import { writeStaticLooks } from './new-look-statics.mjs';
 // Every page written in this run is remembered: the other look gets the same pages under its prefix (see the end).
 const writtenPages = new Set();
@@ -33,8 +34,10 @@ const SITE_ORIGIN = 'https://eprisjournal.com';
 const DAILY_ORIGIN = 'https://daily.eprisjournal.com';
 const DAILY_NAME = 'Daily';
 const DAILY_META = {
-  title: 'Daily | Art, Architecture & Design, Every Day',
+  title: 'Daily by EPRIS | Art, Architecture & Design, Every Day',
   description: 'Short articles and interviews with artists, architects and designers.',
+  // For search results; on the page itself stands the short line above.
+  search: 'Exhibitions, buildings and objects in short articles: what opens now, who made it and why it matters. New pieces by EPRIS Journal on art, architecture and design.',
 };
 /* Daily keeps its own document (the Daily content API writes it); its records
    have their own ids, so their pages go under dist/daily/article/ and nginx on
@@ -313,19 +316,24 @@ function escapeHtml(value) {
 }
 
 
+/* "Read next" stays inside the edition the reader is in; under it, the pieces of the other edition on the same
+   subject. The nearest first (scripts/related.mjs): shared rare tags weigh more than a shared section. */
+const linkItem = (a) => `<li><a href="${originOf(a)}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a></li>`;
 function relatedLinks(current) {
-  // "Read next" stays inside the edition the reader is in.
-  const pool = isDaily(current) ? dailyArticles : mainArticles;
-  const same = pool.filter((a) =>
-    a.id !== current.id && a.category && a.category === current.category);
-  const rest = pool.filter((a) =>
-    a.id !== current.id && !same.includes(a));
-  const picked = [...same, ...rest].slice(0, 6);
-  if (!picked.length) return '';
-  return `<h2>Read next</h2><ul>${picked.map((a) =>
-    `<li><a href="${originOf(a)}/article/${slugOf(a)}/">${escapeHtml(a.title)}</a></li>`
-  ).join('')}</ul>`;
+  const daily = isDaily(current);
+  const near = nearest(current, daily ? dailyArticles : mainArticles, 6);
+  const across = nearest(current, daily ? mainArticles : dailyArticles, 3);
+  return `${near.length ? `<h2>Read next</h2><ul>${near.map(linkItem).join('')}</ul>` : ''}${
+    across.length ? `<h2>From ${daily ? SITE_NAME : DAILY_NAME}</h2><ul>${across.map(linkItem).join('')}</ul>` : ''}`;
 }
+
+/* A scheduled piece is last edited before the day it comes out: its date of change is never earlier than that of
+   publication, in the page's data and in the sitemap. */
+function lastModified(entry) {
+  const stamps = [Date.parse(formatDate(entry.updatedAt) || ''), publishedStamp(entry)].filter((t) => Number.isFinite(t) && t > 0);
+  return stamps.length ? new Date(Math.max(...stamps)).toISOString() : '';
+}
+const newestChange = (list) => list.map(lastModified).filter(Boolean).sort().pop() || '';
 
 function articleKeywords(article) {
   return Array.from(new Set([
@@ -454,6 +462,12 @@ const TOPIC_TITLES = { interview: 'Interviews with Artists, Architects and Desig
 const topicTitle = (name, slug = '') => TOPIC_TITLES[slug] || `${name}: Articles & Interviews`;
 const topicDescription = (name, count) =>
   `${count} stories about ${name} from EPRIS Journal: features, interviews and reviews on contemporary art, architecture and design.`;
+/* For search results: the names of the newest pieces say more than the same sentence on thirty-six pages. */
+const subjectOf = (a) => String(a.seoTitle || SEARCH_HEADS[`article/${slugOf(a)}`]?.title || a.title || '').split(':')[0].trim();
+const topicMeta = (topic) => metaDescription(`${topic.articles.length} articles and interviews: ${
+  topic.articles.slice(0, 5).map(subjectOf).join('; ')}.`, 158);
+/* Daily's pieces that carry the tag of a topic. */
+const dailyOn = (topic) => dailyArticles.filter((a) => (Array.isArray(a.tags) ? a.tags : []).some((tag) => topicSlug(tag) === topic.slug));
 const TOPICS_INDEX_TITLE = 'Topics';
 const TOPICS_INDEX_DESCRIPTION = 'Every subject EPRIS Journal keeps returning to, from architecture and sculpture to single architects, artists and cities, with all the articles on each.';
 /* The topics an article belongs to, as links: under its text on the prerendered page. */
@@ -559,7 +573,7 @@ for (const article of [...mainArticles, ...dailyArticles]) {
     // with a URL; the free-text `date` is display only.
     image: imagesOf(article).slice(0, 8),
     datePublished: formatDate(article.publishedAt || article.publishAt) || formatDate(article.date),
-    dateModified: formatDate(article.updatedAt) || formatDate(article.publishedAt) || formatDate(article.date),
+    dateModified: lastModified(article) || undefined,
     // Co-authors from the editorial team (coAuthorIds) are authors too: one
     // Person per name, the byline's author first.
     author: coAuthorIdsOf(article).length
@@ -710,6 +724,7 @@ for (const review of publicReviews) {
     itemReviewed: { '@type': itemReviewedType(review), name: review.subject || review.title },
     author: personSchema(review.authorId, review.author, SITE_ORIGIN),
     datePublished: publishedStamp(review) ? new Date(publishedStamp(review)).toISOString() : undefined,
+    dateModified: lastModified(review) || undefined,
     image: imagesOf(review).slice(0, 8),
     inLanguage: 'en',
     mainEntityOfPage: url,
@@ -750,6 +765,9 @@ for (const review of publicReviews) {
       ${articleParagraphs(review)}
       ${[['For', review.pros], ['Against', review.cons]].map(([label, items]) => (Array.isArray(items) && items.length
         ? `<h2>${label}</h2><ul>${items.map((item) => `<li>${escapeHtml(plainText(item))}</li>`).join('')}</ul>` : '')).join('')}
+      <h2>Read next</h2><ul>${nearest(review, publicReviews, 3).map((r) =>
+        `<li><a href="${SITE_ORIGIN}/review/${slugOf(r)}/">${escapeHtml(r.title || '')}</a></li>`).join('')}${
+        nearest(review, mainArticles, 3).map(linkItem).join('')}</ul>
       <nav><a href="${SITE_ORIGIN}/reviews/">All reviews</a> · <a href="${SITE_ORIGIN}/">EPRIS Journal</a></nav>
     </article>`);
   const pageHtml = template
@@ -1011,6 +1029,7 @@ for (const f of FORM_PAGES) {
       <h2>Latest articles</h2><ul>${articleLinks}</ul>
       <h2>Reviews</h2><ul>${reviewLinks}</ul>
       ${topicLinks ? `<h2>Topics</h2><ul>${topicLinks}</ul>` : ''}
+      ${dailyArticles.length ? `<h2>${DAILY_NAME}</h2><ul>${dailyArticles.slice(0, 8).map(linkItem).join('')}</ul>` : ''}
       <h2>Sections</h2><ul>${sectionLinks}
       <li><a href="https://museum.eprisjournal.com/">EPRIS Museum</a></li>
       <li><a href="${DAILY_ORIGIN}/">Daily</a></li></ul>
@@ -1022,7 +1041,7 @@ for (const f of FORM_PAGES) {
 }
 
 /* ── Topic pages ─────────────────────────────────────────────────────── */
-function topicHead({ title, description, url, isIndex, name, itemUrls }) {
+function topicHead({ title, description, url, isIndex, name, itemUrls, image = '' }) {
   const fullTitle = `${title} | EPRIS Journal`;
   const graph = {
     '@context': 'https://schema.org',
@@ -1044,23 +1063,23 @@ function topicHead({ title, description, url, isIndex, name, itemUrls }) {
     { name: TOPICS_INDEX_TITLE, url: `${SITE_ORIGIN}/topic/` },
     ...(isIndex ? [] : [{ name, url }]),
   ]);
-  return `<title>${escapeHtml(fullTitle)}</title>
+  return `<title>${escapeHtml(fullTitle.length <= 62 ? fullTitle : title)}</title>
     <meta name="description" content="${escapeAttr(description)}" />
     <meta name="keywords" content="${escapeAttr([name, ...SITE_KEYWORDS].filter(Boolean).join(', '))}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${url}" />
     <meta property="og:title" content="${escapeAttr(fullTitle)}" />
     <meta property="og:description" content="${escapeAttr(description)}" />
-    <meta property="og:image" content="${DEFAULT_IMAGE}" />
+    <meta property="og:image" content="${escapeAttr(image || DEFAULT_IMAGE)}" />${image ? '' : `
     <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:height" content="630" />`}
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${url}" />
     <meta property="og:site_name" content="EPRIS Journal" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeAttr(fullTitle)}" />
     <meta name="twitter:description" content="${escapeAttr(description)}" />
-    <meta name="twitter:image" content="${DEFAULT_IMAGE}" />
+    <meta name="twitter:image" content="${escapeAttr(image || DEFAULT_IMAGE)}" />
     <script type="application/ld+json">${safeJson(graph)}</script>
     <script type="application/ld+json">${safeJson(breadcrumbs)}</script>`;
 }
@@ -1070,7 +1089,8 @@ if (topicList.length) {
     const url = `${SITE_ORIGIN}/topic/${topic.slug}/`;
     const description = topicDescription(topic.name, topic.articles.length);
     const head = topicHead({
-      title: topicTitle(topic.name, topic.slug), description, url, isIndex: false, name: topic.name,
+      title: topicTitle(topic.name, topic.slug), description: topicMeta(topic), url, isIndex: false, name: topic.name,
+      image: resolveImage(topic.articles[0]),
       itemUrls: topic.articles.map((a) => `${SITE_ORIGIN}/article/${slugOf(a)}/`),
     });
     const others = topicList.filter((t) => t !== topic).slice(0, 12);
@@ -1083,6 +1103,7 @@ if (topicList.length) {
         ${a.excerpt ? `<p>${escapeHtml(metaDescription(a.excerpt, 260))}</p>` : ''}
         <p><small>${escapeHtml([a.category, a.author || 'EPRIS Editorial'].filter(Boolean).join(' · '))}${isoDay(a) ? ` · <time datetime="${isoDay(a)}">${isoDay(a)}</time>` : ''}</small></p>
       </article>`).join('\n')}
+      ${dailyOn(topic).length ? `<h2>From ${DAILY_NAME}</h2><ul>${dailyOn(topic).map(linkItem).join('')}</ul>` : ''}
       ${others.length ? `<h2>More topics</h2><ul>${others.map((t) => `<li><a href="${SITE_ORIGIN}/topic/${t.slug}/">${escapeHtml(t.name)}</a></li>`).join('')}</ul>` : ''}
       <nav><a href="${SITE_ORIGIN}/topic/">All topics</a> · <a href="${SITE_ORIGIN}/articles/">All articles</a> · <a href="${SITE_ORIGIN}/">EPRIS Journal</a></nav>
     </main>`);
@@ -1119,26 +1140,31 @@ console.log('Generated: /search');
 // sees them, so ROUTES can't list them. /support/ and /privacy/ are the
 // App Store listing's support and privacy URLs.
 const STATIC_PAGES = ['app', 'support', 'privacy', 'terms', 'passport-terms', 'cookies', 'copyright', 'editorial-policy', 'submissions', 'accessibility', 'legal-notice'];
-const lastModified = (entry) => formatDate(entry.updatedAt) || (publishedStamp(entry) ? new Date(publishedStamp(entry)).toISOString() : '');
+/* Google News reads the pieces of the last two days from the sitemap itself; older ones must not carry the tag. The
+   file is made anew every quarter of an hour on the server, so the tag comes and goes by itself. */
+const NEWS_AGE = 48 * 36e5;
+const isNews = (entry) => { const age = Date.now() - publishedStamp(entry); return age >= 0 && age < NEWS_AGE; };
+const newsTag = (entry) => `\n    <news:news>\n      <news:publication>\n        <news:name>${escapeXml(nameOf(entry))}</news:name>\n        <news:language>en</news:language>\n      </news:publication>\n      <news:publication_date>${new Date(publishedStamp(entry)).toISOString()}</news:publication_date>\n      <news:title>${escapeXml(entry.title)}</news:title>\n    </news:news>`;
 function sitemapDocument(entries) {
   const urls = entries.map((entry) => {
     const images = (entry.images || (entry.image ? [entry.image] : [])).slice(0, 100)
       .map((src) => `\n    <image:image><image:loc>${escapeXml(src)}</image:loc></image:image>`).join('');
-    return `  <url>\n    <loc>${entry.loc}</loc>${entry.lastmod ? `\n    <lastmod>${String(entry.lastmod).slice(0, 10)}</lastmod>` : ''}${images}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`;
+    return `  <url>\n    <loc>${entry.loc}</loc>${entry.lastmod ? `\n    <lastmod>${String(entry.lastmod).slice(0, 10)}</lastmod>` : ''}${entry.news ? newsTag(entry.news) : ''}${images}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`;
   }).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${urls}\n</urlset>\n`;
 }
 const sitemapRoutes = ['', ...Object.keys(ROUTES).filter((route) => !ALIAS_ROUTES[route] && !HIDDEN_PUBLIC_ROUTES.has(route))];
 const sitemapEntries = [
   // Слеш у кінці обов'язковий: сервер віддає сторінку саме так, а адреса
   // без нього відповідає 301. Карта з редиректами марно витрачає обхід
   // і світиться помилкою в Search Console.
-  ...sitemapRoutes.map((route) => ({ loc: route ? `${SITE_ORIGIN}/${route}/` : `${SITE_ORIGIN}/`, priority: route ? '0.7' : '1.0', changefreq: route === 'articles' ? 'daily' : 'weekly', image: route ? '' : DEFAULT_IMAGE })),
-  ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
+  ...sitemapRoutes.map((route) => ({ loc: route ? `${SITE_ORIGIN}/${route}/` : `${SITE_ORIGIN}/`, priority: route ? '0.7' : '1.0', changefreq: route === 'articles' ? 'daily' : 'weekly', image: route ? '' : DEFAULT_IMAGE,
+    lastmod: route === '' || route === 'articles' ? newestChange(mainArticles) : route === 'reviews' ? newestChange(publicReviews) : '' })),
+  ...mainArticles.map((article) => ({ loc: `${SITE_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article), news: isNews(article) ? article : null })),
   ...publicReviews.map((review) => ({ loc: `${SITE_ORIGIN}/review/${slugOf(review)}/`, priority: '0.7', changefreq: 'monthly', lastmod: lastModified(review), images: imagesOf(review) })),
   ...STATIC_PAGES.map((page) => ({ loc: `${SITE_ORIGIN}/${page}/`, priority: page === 'app' ? '0.6' : '0.3', changefreq: 'yearly' })),
-  ...(topicList.length ? [{ loc: `${SITE_ORIGIN}/topic/`, priority: '0.6', changefreq: 'weekly', lastmod: lastModified(mainArticles[0] || {}) }] : []),
-  ...topicList.map((topic) => ({ loc: `${SITE_ORIGIN}/topic/${topic.slug}/`, priority: '0.6', changefreq: 'weekly', lastmod: lastModified(topic.articles[0]) })),
+  ...(topicList.length ? [{ loc: `${SITE_ORIGIN}/topic/`, priority: '0.6', changefreq: 'weekly', lastmod: newestChange(mainArticles) }] : []),
+  ...topicList.map((topic) => ({ loc: `${SITE_ORIGIN}/topic/${topic.slug}/`, priority: '0.6', changefreq: 'weekly', lastmod: newestChange(topic.articles) })),
 ];
 const sitemapXml = sitemapDocument(sitemapEntries);
 writeFileSync(join(distDir, 'sitemap.xml'), sitemapXml);
@@ -1210,17 +1236,18 @@ console.log('Generated: IndexNow key + url list');
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: DAILY_NAME,
+    alternateName: ['EPRIS Daily', 'Daily by EPRIS Journal'],
     url: `${DAILY_ORIGIN}/`,
-    description: DAILY_META.description,
+    description: DAILY_META.search,
     publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN, logo: DEFAULT_IMAGE },
   };
   const dailyHead = `<title>${DAILY_META.title}</title>
-    <meta name="description" content="${escapeAttr(DAILY_META.description)}" />
+    <meta name="description" content="${escapeAttr(DAILY_META.search)}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${DAILY_ORIGIN}/" />
     <link rel="alternate" type="application/rss+xml" title="${DAILY_NAME}" href="${DAILY_ORIGIN}/rss.xml" />
     <meta property="og:title" content="${escapeAttr(DAILY_META.title)}" />
-    <meta property="og:description" content="${escapeAttr(DAILY_META.description)}" />
+    <meta property="og:description" content="${escapeAttr(DAILY_META.search)}" />
     <meta property="og:image" content="${DAILY_IMAGE}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -1229,13 +1256,14 @@ console.log('Generated: IndexNow key + url list');
     <meta property="og:site_name" content="${DAILY_NAME}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeAttr(DAILY_META.title)}" />
-    <meta name="twitter:description" content="${escapeAttr(DAILY_META.description)}" />
+    <meta name="twitter:description" content="${escapeAttr(DAILY_META.search)}" />
     <meta name="twitter:image" content="${DAILY_IMAGE}" />
     <script type="application/ld+json">${safeJson(dailySchema)}</script>`;
   const dailyBody = prerenderBody(`<main>
       <h1>${escapeHtml(DAILY_NAME)}</h1>
       <p>${escapeHtml(DAILY_META.description)}</p>
       <h2>Latest</h2><ul>${dailyLinks}</ul>
+      <h2>From ${SITE_NAME}</h2><ul>${mainArticles.slice(0, 8).map(linkItem).join('')}</ul>
       <p><a href="${SITE_ORIGIN}/">EPRIS Journal</a> · <a href="https://museum.eprisjournal.com/">EPRIS Museum</a></p>
     </main>`);
   writeFileSync(join(dailyDir, 'index.html'),
@@ -1244,9 +1272,9 @@ console.log('Generated: IndexNow key + url list');
   /* Section pages of Daily get their own title, description and canonical,
      so /articles/ is not indexed as a copy of the home page. */
   const DAILY_SECTIONS = {
-    articles: ['Articles', 'Short articles and interviews with artists, architects and designers, newest first.', dailyLinks],
-    about: ['About', 'Daily publishes short articles and interviews on art, architecture and design.', ''],
-    manifest: ['Manifesto', 'The editorial principles Daily shares with EPRIS Journal.', ''],
+    articles: ['Articles', 'All short articles and interviews of Daily, newest first: exhibitions, museums, buildings and design objects, with dates and places.', dailyLinks],
+    about: ['About', 'Daily publishes short articles and interviews on art, architecture and design. It is edited by EPRIS Journal, an independent international journal.', ''],
+    manifest: ['Manifesto', 'The editorial principles Daily shares with EPRIS Journal: meaningful modernity, culture open to everyone and independent editing.', ''],
   };
   for (const [route, [label, description, list]] of Object.entries(DAILY_SECTIONS)) {
     const url = `${DAILY_ORIGIN}/${route}/`;
@@ -1280,11 +1308,11 @@ console.log('Generated: IndexNow key + url list');
   }
 
   const dailyEntries = [
-    { loc: `${DAILY_ORIGIN}/`, priority: '1.0', changefreq: 'daily' },
-    { loc: `${DAILY_ORIGIN}/articles/`, priority: '0.7', changefreq: 'daily' },
+    { loc: `${DAILY_ORIGIN}/`, priority: '1.0', changefreq: 'daily', lastmod: newestChange(dailyArticles) },
+    { loc: `${DAILY_ORIGIN}/articles/`, priority: '0.7', changefreq: 'daily', lastmod: newestChange(dailyArticles) },
     { loc: `${DAILY_ORIGIN}/about/`, priority: '0.4', changefreq: 'monthly' },
     { loc: `${DAILY_ORIGIN}/manifest/`, priority: '0.3', changefreq: 'yearly' },
-    ...dailyArticles.map((article) => ({ loc: `${DAILY_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article) })),
+    ...dailyArticles.map((article) => ({ loc: `${DAILY_ORIGIN}/article/${slugOf(article)}/`, priority: '0.8', changefreq: 'monthly', lastmod: lastModified(article), images: imagesOf(article), news: isNews(article) ? article : null })),
   ];
   writeFileSync(join(dailyDir, 'sitemap.xml'), sitemapDocument(dailyEntries));
 
@@ -1313,6 +1341,29 @@ ${feedItemsFor(dailyArticles)}
     .replace(/https:\/\/eprisjournal\.com\/llms\.txt/g, `${DAILY_ORIGIN}/daily/llms.txt`).trimEnd();
   writeFileSync(join(dailyDir, 'robots.txt'), `${rules}\n\nSitemap: ${DAILY_ORIGIN}/sitemap.xml\n`);
   console.log(`Generated: /daily/ (home, sitemap, rss) – ${dailyArticles.length} Daily pieces`);
+}
+
+/* ── links.json: the neighbours of every piece for the app ──
+   The app holds one edition at a time, so the pieces of the other one come from here, with their covers. The journal
+   reads /links.json, Daily reads /daily/links.json; the lists are the ones the prerendered pages carry. */
+{
+  const card = (a) => {
+    const image = resolveImage(a);
+    return { t: a.title, u: `${originOf(a)}/article/${slugOf(a)}/`, c: a.category || undefined,
+      i: coverSizes(image) ? image.replace(/\/uploads\/([^/?#]+)\.[a-z]+$/i, '/uploads/sizes/$1-480w.webp') : image, f: a.imageFocus || undefined };
+  };
+  const neighbours = (own, other) => ({
+    near: Object.fromEntries(own.map((a) => [a.id, nearest(a, own, 6).map((b) => b.id)])),
+    across: Object.fromEntries(own.map((a) => [a.id, nearest(a, other, 3).map((b) => b.id)])),
+    pieces: Object.fromEntries(other.filter((b) => own.some((a) => nearest(a, other, 3).includes(b))).map((b) => [b.id, card(b)])),
+  });
+  const journal = neighbours(mainArticles, dailyArticles);
+  for (const topic of topicList) for (const piece of dailyOn(topic)) journal.pieces[piece.id] ||= card(piece);
+  journal.topics = Object.fromEntries(topicList.map((t) => [t.slug, dailyOn(t).map((a) => a.id)]).filter(([, ids]) => ids.length));
+  journal.reviews = Object.fromEntries(publicReviews.map((r) => [r.id, nearest(r, mainArticles, 3).map((a) => a.id)]));
+  writeFileSync(join(distDir, 'links.json'), JSON.stringify(journal));
+  writeFileSync(join(distDir, 'daily', 'links.json'), JSON.stringify(neighbours(dailyArticles, mainArticles)));
+  console.log(`Generated: /links.json (${Object.keys(journal.near).length} pieces) and /daily/links.json`);
 }
 
 /* ── llms.txt: what a language model reads first, and llms-full.txt: the

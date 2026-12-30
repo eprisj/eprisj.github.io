@@ -18,6 +18,7 @@ const CodexPage = lazy(() => import('./codex/CodexPage').then((m) => ({ default:
 const ExpertisePage = lazy(() => import('./expertise/ExpertisePage').then((m) => ({ default: m.ExpertisePage })));
 const SunsetPage = lazy(() => import('./book/SunsetPage').then((m) => ({ default: m.SunsetPage })));
 import { ratioOf, rememberRatio } from './lib/mediaRatio';
+import { useLinks, piecesOf, type Neighbour } from './lib/links';
 import { buildTopics, topicSlug, topicsBySize, topicTitle, topicDescription, TOPICS_INDEX_TITLE, TOPICS_INDEX_DESCRIPTION, type Topic } from './lib/topics';
 const FormPage = lazy(() => import('./pages/FormPage').then((m) => ({ default: m.FormPage })));
 import {
@@ -2894,7 +2895,7 @@ function CreditCard({ person, currentLang }: { person: Author; currentLang: stri
   );
 }
 
-function ArticleView({ article, instant = false, onHeroReady, related, more = [], onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; more?: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
+function ArticleView({ article, instant = false, onHeroReady, related, across = [], more = [], onArticleClick, onTagClick, tagHref, onClose, onImageClick, t, currentLang, setCurrentLang, languages }: { instant?: boolean; onHeroReady?: () => void; article: Article; related: Article[]; across?: Neighbour[]; more?: Article[]; onArticleClick: (article: Article) => void; onTagClick: (tag: string) => void; tagHref?: (tag: string) => string | undefined; onClose: () => void; onImageClick: (src: string, alt: string) => void; t: (key: string) => string; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
   const [isArticleLangOpen, setIsArticleLangOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const moreList = more.filter((m) => !related.some((r) => r.id === m.id)).slice(0, 5);
@@ -3648,39 +3649,79 @@ function ArticleView({ article, instant = false, onHeroReady, related, more = []
             </div>
           </footer>
 
-          {related.length > 0 && (
-            <section className="apollo-related mt-12 sm:mt-20 pt-10 sm:pt-14 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
-              <h2 className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-8">
-                {t('article.related')}
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
-                {related.map((rel) => (
-                  <button
-                    type="button"
-                    key={rel.id}
-                    onClick={() => onArticleClick(rel)}
-                    className="text-left group"
-                  >
-                    <div className="aspect-[4/3] overflow-hidden bg-[#E8DED5] mb-4">
-                      <img
-                        src={resolveMediaSource(rel.imageUrl || rel.imageSeed, 600, 450)}
-                        alt={rel.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
-                      style={rel.imageFocus ? { objectPosition: rel.imageFocus } : undefined}
-                      />
-                    </div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--c-gold)] mb-2">{rel.category}</p>
-                    <h3 className="font-display text-lg sm:text-xl leading-snug text-[var(--c-accent)] group-hover:opacity-70 transition-opacity">{rel.title}</h3>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          <ReadAlso articles={related} onArticleClick={onArticleClick} t={t} />
+          <OtherEdition pieces={across} />
         </article>
       </div>
     </motion.div>
+  );
+}
+
+function ReadAlso({ articles, onArticleClick, t }: { articles: Article[]; onArticleClick: (article: Article) => void; t: (key: string) => string }) {
+  if (!articles.length) return null;
+  return (
+    <section className="apollo-related mt-12 sm:mt-20 pt-10 sm:pt-14 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+      <h2 className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-8">
+        {t('article.related')}
+      </h2>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
+        {articles.map((rel) => (
+          <a
+            key={rel.id}
+            href={`/article/${getSlugForArticle(rel)}/`}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onArticleClick(rel);
+            }}
+            className="text-left group"
+          >
+            <div className="aspect-[4/3] overflow-hidden bg-[#E8DED5] mb-4">
+              <img
+                src={resolveMediaSource(rel.imageUrl || rel.imageSeed, 600, 450)}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                style={rel.imageFocus ? { objectPosition: rel.imageFocus } : undefined}
+              />
+            </div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--c-gold)] mb-2">{rel.category}</p>
+            <h3 className="font-display text-lg sm:text-xl leading-snug text-[var(--c-accent)] group-hover:opacity-70 transition-opacity">{rel.title}</h3>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* Pieces of the other edition under a piece: the journal shows Daily's, Daily the journal's. */
+function OtherEdition({ pieces }: { pieces: Neighbour[] }) {
+  if (!pieces.length) return null;
+  return (
+    <section className="apollo-related apollo-across mt-12 sm:mt-16 pt-10 sm:pt-14 border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+      <h2 className="font-mono text-xs uppercase tracking-widest text-[rgb(var(--c-accent-rgb)_/_0.5)] mb-8">
+        From {isDailySite() ? 'EPRIS Journal' : 'Daily'}
+      </h2>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
+        {pieces.map((piece) => (
+          <a key={piece.u} href={piece.u} className="text-left group">
+            <div className="aspect-[4/3] overflow-hidden bg-[#E8DED5] mb-4">
+              <img
+                src={piece.i}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                style={piece.f ? { objectPosition: piece.f } : undefined}
+              />
+            </div>
+            {piece.c && <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--c-gold)] mb-2">{piece.c}</p>}
+            <h3 className="font-display text-lg sm:text-xl leading-snug text-[var(--c-accent)] group-hover:opacity-70 transition-opacity">{piece.t}</h3>
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -3785,8 +3826,10 @@ type EditorialCardData = {
   imageFocus?: string;
 };
 
+/* The whole card is a link: search engines go from the list to every piece, and it opens in a new tab like any link. */
 function EditorialListCard({
   card,
+  href,
   onOpen,
   ctaLabel,
   ariaLabel,
@@ -3795,6 +3838,7 @@ function EditorialListCard({
   showCta = true,
 }: {
   card: EditorialCardData;
+  href: string;
   onOpen: () => void;
   ctaLabel: string;
   ariaLabel: string;
@@ -3810,10 +3854,10 @@ function EditorialListCard({
   const phoneRatio = natural && natural > 1 ? Math.min(natural, 2.4) : 1;
 
   return (
-    <motion.button
-      type="button"
+    <motion.a
+      href={href}
       className="apollo-card w-full bg-transparent p-0 text-left group cursor-pointer grid grid-cols-1 sm:grid-cols-[45%_1fr] items-stretch overflow-hidden"
-      onClick={onOpen}
+      onClick={apolloOpen(card, () => onOpen())}
       aria-label={ariaLabel}
       whileHover={{ x: 4 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -3885,7 +3929,7 @@ function EditorialListCard({
           </span>
         )}
       </div>
-    </motion.button>
+    </motion.a>
   );
 }
 
@@ -4154,6 +4198,7 @@ function ArticlesSection({
               imageSrc: resolveMediaSource(article.previewImageUrl || article.imageUrl || article.imageSeed, 480, 480),
               imageFocus: article.previewFocus || (article.previewImageUrl ? undefined : article.imageFocus),
             }}
+            href={`/article/${getSlugForArticle(article)}/`}
             onOpen={() => openArticle(article)}
             ctaLabel={showPreview ? t('articles.readPreview') : t('articles.readFull')}
             ariaLabel={`${t('articles.readPreview')}: ${article.title}`}
@@ -4290,7 +4335,7 @@ function ReviewBody({ content, t }: { content: Review['content']; t: (key: strin
   })}</div>;
 }
 
-function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages }: { review: Review; t: (key: string) => string; onClose: () => void; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
+function ReviewView({ review, related, onArticleClick, t, onClose, currentLang, setCurrentLang, languages }: { review: Review; related: Article[]; onArticleClick: (article: Article) => void; t: (key: string) => string; onClose: () => void; currentLang: string; setCurrentLang: (lang: string) => void; languages: string[] }) {
   const [isReviewLangOpen, setIsReviewLangOpen] = useState(false);
   // Same rule as ArticleView: only offer languages this review actually has a
   // translation for, so switching never silently falls back to the base text.
@@ -4424,6 +4469,7 @@ function ReviewView({ review, t, onClose, currentLang, setCurrentLang, languages
             </button>
           </div>
         </footer>
+        <ReadAlso articles={related} onArticleClick={onArticleClick} t={t} />
         <SupportJournal lang={currentLang} className="mt-10 sm:mt-16 apollo-support" />
       </div>
     </div>
@@ -4489,6 +4535,7 @@ function ReviewsSection({ reviews, t, onReviewClick }: { reviews: Review[]; t: (
                    изображения – устойчивая заглушка по ключу записи. */
                 imageSrc: resolveMediaSource(review.imageUrl || `review-${review.id}`, 480, 480),
               }}
+              href={`/review/${getSlugForReview(review)}/`}
               onOpen={() => onReviewClick(review)}
               ctaLabel={t('reviews.read')}
               ariaLabel={`${t('reviews.read')}: ${review.title}`}
@@ -4808,12 +4855,14 @@ function SearchResults({
 function TopicPage({
   slug,
   topics,
+  across,
   onArticleClick,
   onOpenTopic,
   onAllArticles,
 }: {
   slug: string;
   topics: Map<string, Topic<Article>>;
+  across: Neighbour[];
   onArticleClick: (article: Article) => void;
   onOpenTopic: (slug: string) => void;
   onAllArticles: () => void;
@@ -4890,6 +4939,18 @@ function TopicPage({
           </li>
         ))}
       </ul>
+      {across.length > 0 && (
+        <section className="mt-12">
+          <h2 className="font-display text-2xl text-[var(--c-accent)] mb-4">From Daily</h2>
+          <ul className="border-t border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+            {across.map((piece) => (
+              <li key={piece.u} className="border-b border-[rgb(var(--c-accent-rgb)_/_0.24)]">
+                <a href={piece.u} className={`min-h-14 flex items-center py-4 font-serif text-lg text-[var(--c-accent)] ${linkClass}`}>{piece.t}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2 font-sans text-sm text-[rgb(var(--c-accent-rgb)_/_0.6)]">
         <a href="/topic/" onClick={(event) => plainClick(event, () => onOpenTopic(''))} className={linkClass}>All topics</a>
         <a href="/articles/" onClick={(event) => plainClick(event, onAllArticles)} className={linkClass}>All articles</a>
@@ -5045,7 +5106,7 @@ function parsePath(pathname: string, search = ''): { tab?: string; articleId?: n
 /* Home of daily.eprisjournal.com. Kept in step with DAILY_META in
    scripts/generate-og-pages.mjs, which prerenders the same page. */
 const DAILY_HOME_META = {
-  title: 'Daily | Art, Architecture & Design, Every Day',
+  title: 'Daily by EPRIS | Art, Architecture & Design, Every Day',
   description: 'Short articles and interviews with artists, architects and designers.',
 };
 
@@ -5073,6 +5134,7 @@ const ARRIVED_HEAD = typeof document === 'undefined' ? null : {
   canonical: document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || '',
   title: document.title,
   description: document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '',
+  image: document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content || '',
 };
 
 function updateMetaTags(article: Article | null, review: Review | null, activeTab: string, activeSearch: string, settings: SiteSettings, topicMeta: TopicMeta = null, missing = false) {
@@ -5249,19 +5311,21 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     /* Same title, description, canonical and data as the prerendered /topic/ pages in generate-og-pages.mjs. */
     const isIndex = !topicMeta.slug;
     const found = isIndex || topicMeta.count > 0;
-    const title = `${isIndex ? TOPICS_INDEX_TITLE : found ? topicTitle(topicMeta.name, topicMeta.slug) : 'Topic not found'} | ${publicationName}`;
-    const description = isIndex ? TOPICS_INDEX_DESCRIPTION : found ? topicDescription(topicMeta.name, topicMeta.count) : `No topic at this address on ${publicationName}.`;
+    const kept = found ? arrived(isIndex ? `${SITE}/topic/` : `${SITE}/topic/${topicMeta.slug}/`) : null;
+    const title = kept?.title || `${isIndex ? TOPICS_INDEX_TITLE : found ? topicTitle(topicMeta.name, topicMeta.slug) : 'Topic not found'} | ${publicationName}`;
+    const description = kept?.description || (isIndex ? TOPICS_INDEX_DESCRIPTION : found ? topicDescription(topicMeta.name, topicMeta.count) : `No topic at this address on ${publicationName}.`);
+    const ogImage = kept?.image || defaultOgImage;
     const canonicalUrl = isIndex ? `${SITE}/topic/` : `${SITE}/topic/${topicMeta.slug}/`;
     document.title = title;
     setMeta('og:title', title);
     setMeta('og:description', description);
-    setMeta('og:image', defaultOgImage);
+    setMeta('og:image', ogImage);
     setMeta('og:type', 'website');
     setMeta('og:url', canonicalUrl);
     setMeta('twitter:card', 'summary_large_image');
     setMeta('twitter:title', title);
     setMeta('twitter:description', description);
-    setMeta('twitter:image', defaultOgImage);
+    setMeta('twitter:image', ogImage);
     setMeta('description', description);
     setMeta('keywords', [topicMeta.name, publicationName, 'contemporary art', 'architecture', 'design'].filter(Boolean).join(', '));
     setMeta('robots', found ? 'index, follow, max-image-preview:large' : 'noindex, follow');
@@ -5319,20 +5383,21 @@ function updateMetaTags(article: Article | null, review: Review | null, activeTa
     const routeMeta = daily
       ? (activeTab === 'gallery' ? DAILY_HOME_META : { ...baseRouteMeta, title: baseRouteMeta.title.replace('EPRIS Journal', 'Daily') })
       : baseRouteMeta;
-    const routeTitle = !daily && activeTab === 'gallery' && settings.seoTitle?.trim() ? settings.seoTitle.trim() : routeMeta.title;
-    const routeDescription = !daily && activeTab === 'gallery' && defaultDescription ? defaultDescription : routeMeta.description;
     const canonicalUrl = activeTab === 'gallery' ? `${SITE}/` : `${SITE}/${activeTab}/`;
+    const kept = missing ? null : arrived(canonicalUrl);
+    const routeTitle = kept?.title ? kept.title : !daily && activeTab === 'gallery' && settings.seoTitle?.trim() ? settings.seoTitle.trim() : routeMeta.title;
+    const routeDescription = kept?.description ? kept.description : !daily && activeTab === 'gallery' && defaultDescription ? defaultDescription : routeMeta.description;
     document.title = routeTitle;
     setMeta('og:title', routeTitle);
     setMeta('og:description', routeDescription);
-    setMeta('og:image', defaultOgImage);
+    setMeta('og:image', kept?.image || defaultOgImage);
     setMeta('og:type', 'website');
     setMeta('og:url', canonicalUrl);
     setMeta('og:site_name', publicationName);
     setMeta('twitter:card', 'summary_large_image');
     setMeta('twitter:title', routeTitle);
     setMeta('twitter:description', routeDescription);
-    setMeta('twitter:image', defaultOgImage);
+    setMeta('twitter:image', kept?.image || defaultOgImage);
     setMeta('description', routeDescription);
     setMeta('keywords', defaultKeywords);
     // The server answers 200 for any address; «Article not found» must not get into the index.
@@ -5741,6 +5806,7 @@ export default function App() {
         ? defaultContent.articles.find((article) => article.id === previewArticleId) || null
         : null)
     : null;
+  const links = useLinks(selectedArticleId !== null || selectedReviewId !== null || activeTopic !== null);
   const selectedReview = selectedReviewId !== null
     ? reviews.find((review) => review.id === selectedReviewId) || defaultContent.reviews.find((review) => review.id === selectedReviewId) || null
     : null;
@@ -5758,6 +5824,18 @@ export default function App() {
       setActiveTab('articles');
     }
   }, [defaultContent.articles, selectedArticleId]);
+  // The same for /review/<slug>: a review published after the last release opened the list instead of itself.
+  useEffect(() => {
+    if (selectedReviewId !== null) return;
+    const m = sitePath().match(/^\/review\/([^/]+)\/?$/);
+    if (!m || /^\d+$/.test(m[1])) return;
+    const slug = decodeURIComponent(m[1]);
+    const match = defaultContent.reviews.find((r) => getSlugForReview(r) === slug);
+    if (match) {
+      setSelectedReviewId(match.id);
+      setActiveTab('reviews');
+    }
+  }, [defaultContent.reviews, selectedReviewId]);
   // Only a genuine 404 once the live fetch has had its chance – otherwise a
   // fresh load would flash "not found" before the retry effect above can run.
   const articleSlugNotFound = contentLoadAttempted
@@ -5793,13 +5871,15 @@ export default function App() {
   const articleIdNotFound = contentLoadAttempted
     && selectedArticleId !== null
     && !selectedArticle;
-  // "Read also": same-category articles first, then the rest (newest ids first
-  // as a recency proxy), excluding the one being read. Three cards max.
+  // "Read also": the nearest by subject from links.json; until it is here, same-category articles first, then the
+  // rest (newest ids first), excluding the one being read. Three cards max.
   /* Правая колонка статьи («More from EPRIS»): пять свежих материалов, кроме открытого и тех, что уже в «Related». */
   const moreArticles = selectedArticle
     ? orderArticles(generalArticles(articles)).filter((a) => a.id !== selectedArticle.id && !a.hideInList).slice(0, 8)
     : [];
-  const relatedArticles = selectedArticle
+  const byIds = (ids?: number[]) => (ids || []).map((id) => articles.find((a) => a.id === id)).filter((a): a is Article => Boolean(a)).slice(0, 3);
+  const nearArticles = selectedArticle ? byIds(links?.near[selectedArticle.id]) : [];
+  const relatedArticles = nearArticles.length === 3 ? nearArticles : selectedArticle
     ? [...articles]
         .filter((a) => a.id !== selectedArticle.id)
         .sort((a, b) => {
@@ -5809,6 +5889,7 @@ export default function App() {
         })
         .slice(0, 3)
     : [];
+  const reviewArticles = selectedReview ? byIds(links?.reviews?.[selectedReview.id]) : [];
   const t = (key: string) => getTranslation(currentLang, key);
   const siteSettings = getSiteSettings();
   const daily = isDailySite();
@@ -6265,6 +6346,7 @@ export default function App() {
               <TopicPage
                 slug={activeTopic}
                 topics={topics}
+                across={piecesOf(links, links?.topics?.[activeTopic || ''])}
                 onArticleClick={(article) => handleSelectArticle(article.id, article)}
                 onOpenTopic={handleOpenTopic}
                 onAllArticles={() => handleSetTab('articles')}
@@ -6323,10 +6405,10 @@ export default function App() {
 
       <AnimatePresence>
         {selectedArticle && (
-          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} more={moreArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
+          <ArticleView article={selectedArticle} instant={articleLanding} onHeroReady={() => setLandingHeroReady(true)} related={relatedArticles} across={piecesOf(links, links?.across[selectedArticle.id])} more={moreArticles} onArticleClick={(a) => handleSelectArticle(a.id, a)} onTagClick={handleTagClick} tagHref={tagHref} onClose={handleCloseArticle} onImageClick={handleImageClick} t={t} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />
         )}
       </AnimatePresence>
-      <AnimatePresence>{selectedReview && <ReviewView review={selectedReview} t={t} onClose={handleCloseReview} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />}</AnimatePresence>
+      <AnimatePresence>{selectedReview && <ReviewView review={selectedReview} related={reviewArticles} onArticleClick={(a) => { setSelectedReviewId(null); handleSelectArticle(a.id, a); }} t={t} onClose={handleCloseReview} currentLang={currentLang} setCurrentLang={setCurrentLang} languages={languageOptions} />}</AnimatePresence>
 
       {/* Материал ещё едет: адрес указывает на статью, живой контент не ответил.
           Без этого экрана читатель видел список статей и решал, что ссылка
