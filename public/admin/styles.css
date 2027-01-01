@@ -1181,25 +1181,6 @@ body {
 }
 .entry-wizard-actions { display: flex; gap: 8px; }
 
-/* Вставка блоков относится к открытой записи, поэтому живёт рядом с редактором. */
-.entry-inserts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-.entry-inserts[hidden] { display: none; }
-.entry-inserts-label {
-  font-family: var(--font-mono);
-  font-size: .58rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-right: 4px;
-}
-
 @media (max-width: 720px) {
   .entry-wizard { padding: 12px; }
   .entry-wizard-grid { grid-template-columns: 1fr; }
@@ -4493,98 +4474,15 @@ body.busy::after {
   margin-inline: auto;
 }
 
-.review-block-toolbar {
-  position: sticky;
-  top: 58px;
-  z-index: 8;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 10px 14px;
-  width: min(100%, 760px);
-  margin: 0 auto 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--bg-card) 94%, transparent);
-  box-shadow: var(--shadow-xs);
-  backdrop-filter: blur(10px);
-}
 
-.review-block-toolbar-label {
-  display: grid;
-  flex: 0 0 auto;
-  gap: 1px;
-  padding-right: 12px;
-  border-right: 1px solid var(--line);
-  white-space: nowrap;
-}
 
-.review-block-toolbar-kicker {
-  font-family: var(--font-mono);
-  font-size: .5rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
 
-.review-block-toolbar-label strong {
-  font-family: var(--font-serif);
-  font-size: .94rem;
-  font-weight: 600;
-  color: var(--text);
-}
 
-.review-block-toolbar-group {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  gap: 5px;
-}
 
-.review-block-toolbar-group + .review-block-toolbar-group {
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
-}
 
-.review-block-toolbar button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: .59rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  cursor: pointer;
-  transition: transform .15s ease, border-color .15s ease, background .15s ease, color .15s ease;
-}
 
-.review-block-toolbar button b {
-  font-size: .86rem;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--accent);
-}
 
-.review-block-toolbar button:hover,
-.review-block-toolbar button:focus-visible {
-  transform: translateY(-1px);
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #ffffff;
-  outline: none;
-}
 
-.review-block-toolbar button:hover b,
-.review-block-toolbar button:focus-visible b { color: inherit; }
 .wys-review-block {
   position: relative;
   margin: 14px 0;
@@ -4672,22 +4570,6 @@ body.busy::after {
 .wys-star.filled { color: var(--gold); }
 .wys-review-featured { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: .64rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); cursor: pointer; margin-left: auto; }
 .wys-review-featured input { accent-color: var(--accent); cursor: pointer; }
-.wys-review-top::before {
-  content: "qualitative review · no public star rating";
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0 10px;
-  font-family: var(--font-mono);
-  font-size: .58rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  background: var(--bg);
-}
 .wys-review-verdict {
   display: block; font-family: var(--font-serif); font-style: italic; font-size: 1.3rem; line-height: 1.4;
   border-left: 3px solid var(--gold); padding: 4px 4px 4px 18px; margin: 14px 0; color: var(--text);
@@ -5771,24 +5653,6 @@ body.busy::after {
   /* Reviews keep the add-block controls in the writing flow. On a phone they
      stay as one calm, horizontally scrollable strip rather than wrapping into
      multiple rows above the document. */
-  .review-block-toolbar {
-    top: 122px;
-    gap: 8px;
-    width: 100%;
-    margin-bottom: 10px;
-    padding: 8px 10px;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .review-block-toolbar::-webkit-scrollbar { display: none; }
-  .review-block-toolbar-label,
-  .review-block-toolbar-group,
-  .review-block-toolbar-group + .review-block-toolbar-group { flex: 0 0 auto; }
-  .review-block-toolbar-label { padding-right: 9px; }
-  .review-block-toolbar-group + .review-block-toolbar-group { padding-left: 9px; }
-  .review-block-toolbar button { min-height: 40px; padding-inline: 11px; }
 
   .wys-canvas, .wys-canvas.mobile { width: 100%; max-width: 100%; border-radius: 0; padding-bottom: 26px; }
   .wys-hero { aspect-ratio: 4 / 3; }
@@ -5947,52 +5811,6 @@ body.busy::after {
    folded away until needed instead of taking over the entire top of the page. */
 #revWysShell .wys-scroll { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 #revWysShell .wys-canvas { width: min(100%, 820px); margin: 0; }
-.review-block-toolbar {
-  position: static;
-  display: block;
-  width: min(100%, 820px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-.review-block-toolbar > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 40px;
-  padding: 0 13px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: var(--bg-card);
-  color: var(--text);
-  cursor: pointer;
-  list-style: none;
-}
-.review-block-toolbar > summary::-webkit-details-marker { display: none; }
-.review-block-toolbar > summary::before { content: '+'; color: var(--accent); font-size: 1rem; }
-.review-block-toolbar[open] > summary { border-color: var(--accent); background: var(--accent-soft); }
-.review-block-toolbar-kicker { margin: 0; font-size: .54rem; }
-.review-block-toolbar > summary strong { font-family: var(--font-mono); font-size: .63rem; text-transform: uppercase; letter-spacing: .06em; }
-.review-block-toolbar-group {
-  display: inline-flex;
-  margin-top: 8px;
-  padding: 7px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: var(--bg-card);
-}
-.review-block-toolbar-group + .review-block-toolbar-group { margin-left: 6px; padding-left: 7px; border-left: 1px solid var(--line); }
-.review-block-toolbar button { min-height: 38px; }
-.review-structure-btn {
-  display: block;
-  width: max-content;
-  margin-top: 8px;
-  padding: 0 12px;
-}
 .wys-review-block {
   margin: 18px 0;
   padding: 0;
@@ -6043,11 +5861,6 @@ body.busy::after {
   .wys-article > *:not(.wys-hero), .wys-canvas.mobile .wys-article > *:not(.wys-hero) { padding-left: 22px; padding-right: 22px; }
   .wys-hero { aspect-ratio: 4 / 3; }
   #revWysShell .wys-scroll { align-items: stretch; }
-  .review-block-toolbar { width: 100%; }
-  .review-block-toolbar-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 6px; }
-  .review-block-toolbar-group + .review-block-toolbar-group { margin-left: 0; border-left: 1px solid var(--line); }
-  .review-block-toolbar button { justify-content: center; min-height: 42px; padding-inline: 8px; }
-  .review-structure-btn { width: 100%; }
   .wys-review-block-controls { opacity: 1; }
 }
 
@@ -6130,42 +5943,8 @@ body.busy::after {
 }
 
 /* ── Обзоры: панель инструментов над визуальным редактором ──────────────── */
-.rev-tools {
-  border-top: 1px solid var(--line);
-  padding: 14px 18px 16px;
-  background: var(--bg-soft);
-}
-.rev-tools-row {
-  display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start;
-}
-.rev-tools-block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.rev-tools-actions { margin-left: auto; }
-.rev-tools-label {
-  font-family: var(--font-code); font-size: 10px; letter-spacing: .16em;
-  text-transform: uppercase; color: var(--text-muted);
-}
-.rev-tools-hint { font-size: 12px; color: var(--text-muted); }
-.rev-tools-note { flex-basis: 100%; margin-top: 10px; }
-.rev-tools-empty { font-size: 13px; color: var(--text-muted); margin: 0; }
-.rev-badge {
-  font-size: 12px; padding: 3px 10px; border-radius: 0;
-  background: var(--bg-card); border: 1px solid var(--line); color: var(--text-muted);
-}
-.rev-badge-on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.rev-rating {
-  width: 72px; padding: 5px 8px; border: 1px solid var(--line);
-  border-radius: 0; background: var(--bg-card); color: var(--text);
-}
-.rev-checks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
-.rev-check { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
-.rev-check span { flex-shrink: 0; font-weight: 700; }
-.rev-check-warn { color: var(--warn); }
-.rev-check-bad { color: var(--danger); }
-.rev-checks-ok { font-size: 13px; color: var(--ok); margin: 12px 0 0; }
 
 @media (max-width: 720px) {
-  .rev-tools-row { gap: 14px; }
-  .rev-tools-actions { margin-left: 0; }
 }
 
 /* ── EPRIS admin chrome refresh ──────────────────────────────────────────

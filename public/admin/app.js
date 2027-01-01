@@ -498,8 +498,6 @@ const creatorCategoryInput = byId('creatorCategory');
 const creatorSeedInput = byId('creatorSeed');
 const creatorImageUrlInput = byId('creatorImageUrl');
 const creatorImagePreview = byId('creatorImagePreview');
-const insertStructureBtn = byId('insertStructureBtn');
-const insertChecklistTemplateBtn = byId('insertChecklistTemplateBtn');
 const contentAuditMetricsEl = byId('contentAuditMetrics');
 const entryPreviewEl = byId('entryPreview');
 const findMissingLangBtn = byId('findMissingLangBtn');
@@ -546,8 +544,6 @@ const interactiveButtons = [
   downloadAllOriginalsBtn,
   applyEntryBtn,
   saveEntryBtn,
-  insertStructureBtn,
-  insertChecklistTemplateBtn,
   findMissingLangBtn,
   findNoPhotoBtn,
   findThinTextBtn,
@@ -1316,8 +1312,6 @@ function bindEvents() {
   visualPublishBtn.addEventListener('click', () => updateSelectedPublicationState('live'));
   visualDraftBtn.addEventListener('click', () => updateSelectedPublicationState('draft'));
   visualHideBtn.addEventListener('click', () => updateSelectedPublicationState('hidden'));
-  insertStructureBtn.addEventListener('click', () => appendArticlePreset('structure'));
-  insertChecklistTemplateBtn.addEventListener('click', () => appendArticlePreset('checklist'));
 
   // Creator Image Upload & Preview
   if (creatorImageUrlInput) {
@@ -1461,16 +1455,6 @@ function bindEvents() {
     event.returnValue = '';
   });
 
-  updateCreatorStudioForSection();
-}
-
-/* Выбор типа записи переехал в мастер создания: он сам знает, что делать в
-   «Статьях», а что в «Обзорах». Прежние группы кнопок под редактором, которые
-   приходилось прятать и показывать под текущий раздел, удалены — вместе с
-   классом ошибок, когда нажатие в разделе «Обзоры» молча создавало статью. */
-function updateCreatorStudioForSection() {
-  const insertGroup = document.getElementById('articleInsertGroup');
-  if (insertGroup) insertGroup.hidden = visualSectionSelect.value !== 'articles';
 }
 
 function scheduleVisualRefresh() {
@@ -4414,8 +4398,8 @@ function updateAdminToolbarContext() {
   // “Add” was easy to miss and, worse, made it unclear whether it added a
   // block, a translation, a photo, or an entirely new article.
   const createAction = {
-    articles: { label: '+ Создать статью', title: 'Создать новый материал как черновик; переводы запускаются отдельно' },
-    reviews: { label: '+ Создать обзор', title: 'Создать новый обзор как черновик; переводы запускаются отдельно' },
+    articles: { label: 'Новая статья', title: 'Создать черновик статьи' },
+    reviews: { label: 'Новый обзор', title: 'Создать черновик обзора' },
     items: { label: '+ Добавить фото', title: 'Создать карточку как черновик; переводы запускаются отдельно' },
     libraryItems: { label: '+ Добавить файл', title: 'Создать запись сразу; перевод запускается при сохранении' }
   }[section] || { label: '+ Создать запись', title: 'Создать новую запись как черновик' };
@@ -4428,11 +4412,6 @@ function updateAdminToolbarContext() {
   if (languageSyncScope) {
     languageSyncScope.textContent = `${sourceLang} → ${targetLangs.length} языков · отдельно`;
     languageSyncScope.title = `Кнопка «Сохранить запись» сохраняет только ${sourceLang}. Для переводов нажмите «Синхронизировать».`;
-  }
-
-  if (saveEntryBtnText) {
-    saveEntryBtnText.textContent = 'Сохранить запись';
-    saveEntryBtn.title = `Сохранить только текущий язык (${sourceLang}) на VPS`;
   }
 
   const articles = Array.isArray(data.articles) ? data.articles : [];
@@ -4449,12 +4428,13 @@ function updateAdminToolbarContext() {
      перевести запись в черновик и обратно. */
   const selectedReach = selectedEntry ? describeEntryReach(data, section, selectedEntry) : null;
   const selectedHasBlockers = Boolean(selectedReach && selectedReach.blockers.length);
+  // Лишнее прячется через hidden: disabled на время сохранения ставит setBusy, и строка не должна прыгать.
   if (visualPublishBtn) {
-    visualPublishBtn.disabled = !selectedEntry || (selectedState === 'live' && !selectedHasBlockers);
+    visualPublishBtn.hidden = !selectedEntry || (selectedState === 'live' && !selectedHasBlockers);
+    visualPublishBtn.textContent = selectedState === 'hidden' ? 'Вернуть на сайт' : 'Опубликовать';
   }
-  if (visualDraftBtn) visualDraftBtn.disabled = !selectedEntry || selectedState === 'draft';
-  if (visualHideBtn) visualHideBtn.disabled = !selectedEntry || selectedState === 'hidden';
-  if (visualPublishBtn) visualPublishBtn.textContent = selectedState === 'hidden' ? 'Показать и опубликовать' : 'Опубликовать';
+  if (visualDraftBtn) visualDraftBtn.hidden = !selectedEntry || selectedState === 'draft';
+  if (visualHideBtn) visualHideBtn.hidden = !selectedEntry || selectedState === 'hidden' || selectedState === 'draft';
   renderEntryReach(selectedReach);
   const selectedCount = countArticleOriginals(selectedArticle);
   const totalCount = articles.reduce((sum, article) => sum + countArticleOriginals(article), 0);
@@ -5435,6 +5415,48 @@ function publicationStateLabel(state) {
   }[state] || 'Черновик';
 }
 
+// Состояние открытой записи словами, одинаково у статьи и обзора.
+function paintEntryState(el, section, model) {
+  if (!el || !model) return;
+  const state = getPublicationState(readEditorJson(), section, model);
+  const when = state === 'scheduled'
+    ? new Date(model.publishAt).toLocaleString('ru-RU', { timeZone: RELEASE_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  el.textContent = when ? `Выйдет ${when}` : publicationStateLabel(state);
+  el.dataset.state = state;
+}
+
+// Настройки записи: открываются кнопкой или нажатием на состояние, закрываются Esc и нажатием мимо.
+function bindEntrySettings({ drawer, metaBtn, stateBtn, close, fill }) {
+  if (!drawer || !metaBtn) return;
+  const shut = (back) => {
+    if (drawer.hidden) return;
+    drawer.hidden = true;
+    metaBtn.setAttribute('aria-expanded', 'false');
+    if (back) metaBtn.focus({ preventScroll: true });
+  };
+  const show = () => {
+    fill();
+    drawer.hidden = false;
+    metaBtn.setAttribute('aria-expanded', 'true');
+    close?.focus({ preventScroll: true });
+  };
+  [metaBtn, stateBtn].forEach((button) => button?.addEventListener('click', () => (drawer.hidden ? show() : shut(true))));
+  close?.addEventListener('click', () => shut(true));
+  drawer.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(true); } });
+  document.addEventListener('mousedown', (e) => {
+    if (drawer.hidden || drawer.contains(e.target) || e.target.closest('.entry-state, [aria-expanded="true"], dialog, .modal-overlay, .prompt-modal')) return;
+    shut(false);
+  });
+}
+
+// Автосохранение видно на самой кнопке, отдельной строки для него нет.
+const SAVE_WORDS = { saved: 'Сохраняю…', publishing: 'Сохраняю…', published: 'Сохранено', error: 'Повторяю…' };
+function paintSaveButton(state) {
+  if (!saveEntryBtnText) return;
+  saveEntryBtnText.textContent = SAVE_WORDS[state] || 'Сохранить';
+  saveEntryBtn.dataset.save = state || '';
+}
+
 function publicationStateIcon(state) {
   return { live: '●', draft: '✎', scheduled: '◷', hidden: '⊘' }[state] || '✎';
 }
@@ -5544,10 +5566,43 @@ function ensurePreviewToken(entry) {
 
 async function copyEntryPreviewLink() {
   try {
+    const link = await entryPreviewLink();
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToastWithAction('success', 'Ссылка для чтения скопирована', 'Открыть', () => window.open(link, '_blank', 'noopener'));
+    } catch {
+      /* Буфер недоступен (нет разрешения): показываем ссылку, чтобы её можно
+         было скопировать вручную, а не оставляем редактора ни с чем. */
+      setStatus('info', `Сохранено. Ссылка для чтения: ${link}`);
+    }
+  } catch (error) {
+    setStatus('error', getErrorMessage(error));
+  }
+}
+
+// «На сайте»: вышедшее открывается своим адресом, остальное – ссылкой для чтения.
+async function openEntryOnSite(section, model) {
+  const live = getPublicationState(readEditorJson(), section, model) === 'live';
+  if (live) { window.open(`/${section === 'reviews' ? 'review' : 'article'}/${model.id}/`, '_blank', 'noopener,noreferrer'); return; }
+  // Окно открываем сразу, по нажатию: после сохранения браузер его уже не пустит.
+  const page = window.open('', '_blank');
+  try {
+    const link = await entryPreviewLink();
+    if (!link) throw new Error('Не удалось получить ссылку для чтения.');
+    if (page) { page.opener = null; page.location.replace(link); } else showToast('warn', 'Браузер не дал открыть окно. Ссылка есть в меню «⋯».');
+  } catch (error) {
+    page?.close();
+    setStatus('error', getErrorMessage(error));
+  }
+}
+
+async function entryPreviewLink() {
+  try {
     const section = visualSectionSelect.value;
     if (section !== 'articles' && section !== 'reviews') {
       setStatus('info', 'Ссылка для чтения есть у статей и обзоров.');
-      return;
+      return '';
     }
     setBusy(true);
 
@@ -5563,7 +5618,7 @@ async function copyEntryPreviewLink() {
     const selectedId = Number(visualEntrySelect.value);
     const entries = getSectionArray(data, section, DEFAULT_LANGUAGE, false);
     const entryIndex = entries.findIndex((item) => Number(item.id) === selectedId);
-    if (entryIndex === -1) { setStatus('error', 'Сначала выберите запись.'); return; }
+    if (entryIndex === -1) { setStatus('error', 'Сначала выберите запись.'); return ''; }
 
     const current = entries[entryIndex];
     const next = usesLiveEditorialCanvas(section) ? deepClone(current) : buildEntryFromVisualForm(section, current);
@@ -5582,20 +5637,10 @@ async function copyEntryPreviewLink() {
        «материал не найден» — то есть для черновиков, ради которых всё и
        делалось, не работала почти никогда. Числовой адрес разбирается всегда. */
     const path = section === 'reviews' ? 'review' : 'article';
-    const link = `${IS_DAILY_ADMIN ? 'https://daily.eprisjournal.com' : 'https://eprisjournal.com'}/${path}/${next.id}/?preview=${next.previewToken}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setStatus('success', `Сохранено и скопировано. Ссылка для чтения: ${link}`);
-    } catch {
-      /* Буфер недоступен (нет разрешения) — показываем ссылку, чтобы её можно
-         было скопировать вручную, а не оставляем редактора ни с чем. */
-      setStatus('info', `Сохранено. Ссылка для чтения: ${link}`);
-    }
-    showToast?.('success', 'Запись сохранена, ссылка открывает её без публикации.');
+    return `${IS_DAILY_ADMIN ? 'https://daily.eprisjournal.com' : 'https://eprisjournal.com'}/${path}/${next.id}/?preview=${next.previewToken}`;
   } catch (error) {
-    /* Ссылку не выдаём: она вела бы на версию, которой на сервере нет. */
-    setStatus('error', `Ссылка не создана — запись не сохранилась: ${getErrorMessage(error)}`);
-    showToast?.('error', 'Ссылка не создана: сначала должна сохраниться запись.');
+    // Ссылку не выдаём: она вела бы на версию, которой на сервере нет.
+    throw new Error(`Ссылка не создана, запись не сохранилась: ${getErrorMessage(error)}`);
   } finally {
     setBusy(false);
   }
@@ -5716,73 +5761,13 @@ async function updateSelectedPublicationState(nextState) {
   }
 }
 
+/* Черновик начинается с пустых полей: прежние английские фразы и случайные
+   картинки приходилось стирать, а в обзоре Le Dauphine заготовка вышла на сайт. */
 const ARTICLE_BLUEPRINTS = {
-  story: {
-    title: 'New editorial story',
-    category: 'Culture',
-    subcategory: 'Feature',
-    tags: ['story', 'culture', 'editorial'],
-    excerpt: 'A focused opening paragraph for a new editorial story.',
-    blocks: [
-      { type: 'text', content: 'Start with the strongest scene, fact, or observation. Keep this first block tight and specific.' },
-      { type: 'image', content: '', caption: 'Lead image' },
-      { type: 'quote', content: 'Add a line worth remembering here.' },
-      { type: 'note', content: 'Editorial note, source context, or a short aside.' },
-      { type: 'checklist', caption: 'What to cover', content: { items: ['Context', 'Key detail', 'Human angle', 'What changes next'] } },
-    ]
-  },
-  guide: {
-    title: 'New practical guide',
-    category: 'Guide',
-    subcategory: 'How to',
-    tags: ['guide', 'how-to', 'editorial'],
-    excerpt: 'A practical guide with a clear promise and usable steps.',
-    blocks: [
-      { type: 'text', content: 'Define the problem and the outcome the reader will get by the end.' },
-      { type: 'checklist', caption: 'Steps', content: { items: ['Prepare the basics', 'Do the main action', 'Check the result', 'Save the useful links'] } },
-      { type: 'note', content: 'Add timing, limits, or caveats here.' },
-      { type: 'image', content: '', caption: 'Process visual' },
-    ]
-  },
-  photoEssay: {
-    title: 'New photo essay',
-    category: 'Photo Essay',
-    subcategory: 'Visual story',
-    tags: ['photo', 'essay', 'visual'],
-    excerpt: 'A visual story built around images, captions, and a concise narrative line.',
-    blocks: [
-      { type: 'text', content: 'Set the visual premise in one short paragraph.' },
-      { type: 'image', content: '', caption: 'Opening frame' },
-      { type: 'gallery', content: [], caption: 'Sequence' },
-      { type: 'quote', content: 'A small quote or caption line that gives the sequence texture.' },
-      { type: 'text', content: 'Close with what the images reveal, not just what they show.' }
-    ]
-  },
-  review: {
-    title: 'New review',
-    category: 'Review',
-    subcategory: 'Critique',
-    tags: ['review', 'critique', 'editorial'],
-    excerpt: 'A review with a clear verdict, criteria, and context.',
-    blocks: [
-      { type: 'text', content: 'Open with the verdict and the reason it matters.' },
-      { type: 'quote', content: 'The line that captures the whole review.' },
-      { type: 'checklist', caption: 'Criteria', content: { items: ['Idea', 'Execution', 'Usefulness', 'Originality'] } },
-      { type: 'image', content: '', caption: 'Reference image' },
-    ]
-  }
-};
-
-const ARTICLE_BLOCK_PRESETS = {
-  structure: [
-    { type: 'text', content: 'Lead: one strong paragraph that explains what is new, important, or beautiful here.' },
-    { type: 'quote', content: 'A quote, thesis, or memorable line.' },
-    { type: 'image', content: '', caption: 'Supporting visual' },
-    { type: 'note', content: 'Context, source, or editor note.' }
-  ],
-  checklist: [
-    { type: 'checklist', caption: 'Checklist', content: { items: ['Main point', 'Useful detail', 'Source or example', 'Next step'] } }
-  ]
+  story: { title: 'New editorial story', category: 'Culture', subcategory: 'Feature', blocks: ['text'] },
+  guide: { title: 'New practical guide', category: 'Guide', subcategory: 'How to', blocks: ['text', 'header', 'text', 'header', 'text'] },
+  photoEssay: { title: 'New photo essay', category: 'Photo Essay', subcategory: 'Visual story', blocks: ['text', 'image', 'gallery', 'text'] },
+  review: { title: 'New review', category: 'Review', subcategory: 'Critique', blocks: ['text', 'quote', 'text', 'image'] },
 };
 
 function getAdminDateLabel() {
@@ -5836,23 +5821,15 @@ function buildArticleBlueprint(kind, nextId) {
   const seedFallback = `${kind || 'article'}-${nextId}`;
   const imageSeed = getCreatorInputValue(creatorSeedInput) || slugifySeed(title, seedFallback);
   const imageUrl = getOptionalString(getCreatorInputValue(creatorImageUrlInput));
-  const content = deepClone(blueprint.blocks).map((block, index) => {
-    if (block.type === 'image' && !block.content) {
-      return { ...block, content: `${imageSeed}-${index + 1}` };
-    }
-
-    if (block.type === 'gallery' && Array.isArray(block.content) && !block.content.length) {
-      return {
-        ...block,
-        content: [`${imageSeed}-gallery-1`, `${imageSeed}-gallery-2`, `${imageSeed}-gallery-3`]
-      };
-    }
-
-    return block;
-  });
+  const content = blueprint.blocks.map((type) => ({
+    type,
+    content: type === 'gallery' ? [] : '',
+    ...(type === 'header' ? { level: 2 } : {}),
+    ...(type === 'image' || type === 'gallery' ? { caption: '' } : {}),
+  }));
 
   const author = getCreatorInputValue(document.getElementById('creatorAuthor')) || 'EPRIS Journal';
-  const excerpt = getCreatorInputValue(document.getElementById('creatorExcerpt')) || blueprint.excerpt;
+  const excerpt = getCreatorInputValue(document.getElementById('creatorExcerpt'));
   return {
     id: nextId,
     // Every newly created editorial piece begins as a draft. Visibility is a
@@ -5865,38 +5842,18 @@ function buildArticleBlueprint(kind, nextId) {
     excerpt,
     category,
     subcategory: blueprint.subcategory,
-    tags: deepClone(blueprint.tags),
+    tags: [],
     imageSeed,
     imageUrl,
     content
   };
 }
 
+// Обзор тоже начинается пустым: подсказки живут в самих полях холста, а не в тексте.
 const REVIEW_BLUEPRINTS = {
-  place: {
-    category: 'Food & Stay',
-    verdict: 'Одна чёткая строка — стоит ли идти.',
-    content: 'Начните с первого впечатления — атмосфера, сервис, для кого это место. Затем конкретные детали, подтверждающие вывод.',
-    pros: ['Локация', 'Атмосфера', 'Соотношение цены и качества'],
-    cons: ['Один честный минус'],
-    meta: 'Локация · Ценовой диапазон · Посещено ММ.ГГГГ'
-  },
-  product: {
-    category: 'Design',
-    verdict: 'Одна чёткая строка — стоит ли покупать.',
-    content: 'Начните с того, что этот предмет делает хорошо и где его место в категории. Затем материалы, использование и слабые стороны.',
-    pros: ['Качество сборки', 'Дизайн', 'Полезность в быту'],
-    cons: ['Цена', 'Один недостаток'],
-    meta: 'Бренд · Цена · Где купить'
-  },
-  media: {
-    category: 'Books & Media',
-    verdict: 'Одна чёткая строка — стоит ли тратить время.',
-    content: 'Начните с сути и того, почему это актуально сейчас. Затем мастерство, темп повествования и кому стоит это прочитать/посмотреть/послушать.',
-    pros: ['Идеи', 'Мастерство', 'Темп'],
-    cons: ['Один честный минус'],
-    meta: 'Автор/создатель · Год · Формат'
-  }
+  place: { category: 'Food & Stay' },
+  product: { category: 'Design' },
+  media: { category: 'Books & Media' }
 };
 
 // Builds a new Review entity from a REVIEW_BLUEPRINTS template. Mirrors
@@ -5913,14 +5870,14 @@ function buildReviewBlueprint(kind, nextId) {
     title,
     subject: title,
     rating: 0,
-    content: blueprint.content,
+    content: '',
     author: 'EPRIS Journal',
     category,
     imageUrl,
-    verdict: blueprint.verdict,
-    pros: deepClone(blueprint.pros),
-    cons: deepClone(blueprint.cons),
-    meta: blueprint.meta,
+    verdict: '',
+    pros: [],
+    cons: [],
+    meta: '',
     date: getAdminDateLabel()
   };
 }
@@ -6097,7 +6054,7 @@ const EXCERPT_PREVIEW_LIMIT = 220; // matches truncateText(excerpt, 220) in rend
 function excerptCountHtml(text) {
   const len = String(text || '').length;
   const over = len > EXCERPT_PREVIEW_LIMIT;
-  return `<span class="${over ? 'is-over' : ''}">${len} / ${EXCERPT_PREVIEW_LIMIT}</span>${over ? ' — обрежется на карточках сайта' : ''}`;
+  return `<span class="${over ? 'is-over' : ''}">${len} из ${EXCERPT_PREVIEW_LIMIT}${over ? ', на карточках обрежется' : ''}</span>`;
 }
 
 function renderEntryPreview(data, section, lang, entry) {
@@ -6467,6 +6424,8 @@ async function createFromWizard() {
     if (section === 'reviews') await createReviewFromBlueprint(wizardKind);
     else await createArticleFromBlueprint(wizardKind);
     closeEntryWizard();
+    const scroller = document.querySelector('.main-content');
+    if (scroller) scroller.scrollTop = 0;
   } finally {
     if (button) { button.disabled = false; button.textContent = 'Создать черновик'; }
   }
@@ -6555,49 +6514,6 @@ async function createReviewFromBlueprint(kind) {
     setStatus('error', getErrorMessage(error));
   } finally {
     setBusy(false);
-  }
-}
-
-function appendArticlePreset(kind) {
-  try {
-    if (visualSectionSelect.value !== 'articles') {
-      throw new Error('Быстрые блоки доступны в разделе «Статьи».');
-    }
-
-    const editorEl = document.getElementById('vf-block-editor');
-    if (!editorEl) {
-      throw new Error('Сначала выберите статью.');
-    }
-
-    const preset = ARTICLE_BLOCK_PRESETS[kind];
-    if (!preset) {
-      throw new Error('Неизвестный шаблон блока.');
-    }
-
-    const blocks = collectBlockEditorContent();
-    const seed = getFieldValue('vf-imageSeed').trim() || getCreatorInputValue(creatorSeedInput) || `article-${visualEntrySelect.value || 'new'}`;
-    const nextBlocks = deepClone(preset).map((block, index) => {
-      if (block.type === 'image' && !block.content) {
-        return { ...block, content: `${seed}-section-${blocks.length + index + 1}` };
-      }
-      return block;
-    });
-
-    redrawBlockEditor([...blocks, ...nextBlocks]);bindCreatorQualityInputs(buildQualityEntryFromForm('articles'));
-    const data = getVisualData();
-    const previewEntry = {
-      id: Number(visualEntrySelect.value),
-      title: getFieldValue('vf-title').trim(),
-      excerpt: getFieldValue('vf-excerpt').trim(),
-      tags: getFieldValue('vf-tags').split(',').map((tag) => tag.trim()).filter(Boolean),
-      imageSeed: getFieldValue('vf-imageSeed').trim(),
-      imageUrl: getFieldValue('vf-imageUrl').trim(),
-      content: collectBlockEditorContent()
-    };
-    renderContentCommand(data, 'articles', visualLangSelect.value || DEFAULT_LANGUAGE, previewEntry);
-    setStatus('success', 'Блоки добавлены. Нажмите «Применить изменения», чтобы записать их в JSON.');
-  } catch (error) {
-    setStatus('error', getErrorMessage(error));
   }
 }
 
@@ -6725,7 +6641,6 @@ function refreshVisualEditor() {
   // Same reasoning applies to Creator Studio's blueprint button group — a
   // programmatic section change (e.g. createReviewFromBlueprint switching
   // to 'reviews') must also refresh which button set is visible.
-  updateCreatorStudioForSection();
 }
 
 function setVisualNotice(message, type) {
@@ -7017,7 +6932,7 @@ function renderRegistryAuthorBlock(data, entry, options = {}) {
   const selected = authors.find((author) => author.id === entry?.authorId) || null;
   const context = options.context || 'материала';
   const optionsMarkup = ['<option value="">— Вручную, без карточки автора —</option>']
-    .concat(authors.map((author) => `<option value="${escapeHtml(author.id)}" ${author.id === entry?.authorId ? 'selected' : ''}>${escapeHtml(author.name || author.id)}${author.active === false ? ' · скрыт в команде' : ''}</option>`))
+    .concat(authors.map((author) => `<option value="${escapeHtml(author.id)}" ${author.id === entry?.authorId ? 'selected' : ''}>${escapeHtml(author.name || author.id)}${author.active === false ? ' (скрыт)' : ''}</option>`))
     .join('');
   const portrait = selected?.photoUrl
     ? `<img src="${escapeHtml(selected.photoUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
@@ -10100,105 +10015,6 @@ function extractJSON(text) {
   return obj ? obj[0] : text;
 }
 
-async function aiGenerateArticle() {
-  const title = (byId('creatorTitle').value || '').trim();
-  const category = (byId('creatorCategory').value || 'Culture').trim();
-  const seed = (byId('creatorSeed').value || '').trim();
-
-  if (!title) { showToast('Введите заголовок для AI-генерации', 'error'); return; }
-
-  const btn = byId('aiGenerateBtn');
-  btn.disabled = true;
-  btn.textContent = 'Генерирую…';
-  showToast('AI генерирует статью...', 'info');
-
-  const prompt = `You are a content writer for EPRIS Journal — a sophisticated lifestyle magazine about design, art, travel, architecture.
-
-Write a complete article in English. Return ONLY valid JSON (no markdown) with this exact structure:
-{
-  "title": "${title}",
-  "excerpt": "2-3 sentence summary",
-  "category": "${category}",
-  "subcategory": "specific subcategory",
-  "tags": ["tag1", "tag2", "tag3"],
-  "author": "Author Name",
-  "date": "${new Date().toISOString().slice(0,10)}",
-  "imageSeed": "${seed || title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}",
-  "content": [
-    {"type": "text", "content": "Opening paragraph (3-4 sentences, elegant and atmospheric)"},
-    {"type": "text", "content": "Second paragraph developing the theme"},
-    {"type": "quote", "content": "An insightful quote related to the theme", "caption": "— Source"},
-    {"type": "text", "content": "Third paragraph with depth and nuance"},
-    {"type": "heading", "content": "A Compelling Subheading"},
-    {"type": "text", "content": "Fourth paragraph"},
-    {"type": "checklist", "content": {"caption": "Key Takeaways", "items": ["insight 1", "insight 2", "insight 3"]}},
-    {"type": "text", "content": "Closing paragraph that resonates"}
-  ]
-}`;
-
-  try {
-    const raw = await callOpenRouter(prompt);
-    const article = JSON.parse(extractJSON(raw));
-
-    // Insert into editor
-    let data;
-    try { data = JSON.parse(editor.value); } catch { showToast('Сначала загрузите контент', 'error'); return; }
-
-    const lang = visualLangSelect.value || DEFAULT_LANGUAGE;
-    const section = 'articles';
-    const allEntries = getSectionEntries(data, section, lang);
-    const maxId = allEntries.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0);
-    article.id = maxId + 1;
-
-    setSectionEntries(data, section, lang, [...allEntries, article]);
-    editor.value = JSON.stringify(data, null, 2);
-    markDirty();
-    refreshVisualEditor();
-
-    // Select the new entry
-    setTimeout(() => {
-      visualSectionSelect.value = 'articles';
-      visualSectionSelect.dispatchEvent(new Event('change'));
-      setTimeout(() => {
-        const opts = Array.from(visualEntrySelect.options);
-        const last = opts[opts.length - 1];
-        if (last) { visualEntrySelect.value = last.value; renderVisualForm(); }
-      }, 200);
-    }, 100);
-
-    showToast(`Статья «${article.title}» создана.`, 'success');
-  } catch (e) {
-    showToast('Ошибка AI: ' + e.message, 'error');
-    console.error(e);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'AI-черновик';
-  }
-}
-
-// Helper: get/set section entries (handles both localizedCollections and translations structure)
-function getSectionEntries(data, section, lang) {
-  if (data?.localizedCollections?.[lang]?.[section]) return data.localizedCollections[lang][section];
-  if (data?.translations?.[lang]?.[section]) return data.translations[lang][section];
-  if (data?.[section]) return data[section];
-  return [];
-}
-function setSectionEntries(data, section, lang, entries) {
-  if (data?.localizedCollections?.[lang]) { data.localizedCollections[lang][section] = entries; return; }
-  if (data?.translations?.[lang]) { data.translations[lang][section] = entries; return; }
-  if (Object.prototype.hasOwnProperty.call(data, section)) { data[section] = entries; }
-}
-
-// Wire up AI button (injected into Creator Studio)
-document.addEventListener('DOMContentLoaded', () => {
-  const aiBtn = document.getElementById('aiGenerateBtn');
-  if (aiBtn) aiBtn.addEventListener('click', aiGenerateArticle);
-});
-// Also wire immediately if DOM already loaded
-const aiBtn = document.getElementById('aiGenerateBtn');
-if (aiBtn) aiBtn.addEventListener('click', aiGenerateArticle);
-
-
 // ===== VPS DEPLOY =====
 async function deployVPS() {
   const btn = byId('deployVpsBtn');
@@ -12344,36 +12160,17 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Редкое спрятано: фильтры списка и меню «⋯».
-(() => {
-  const filters = document.getElementById('entryFiltersBtn');
-  const bar = document.querySelector('#tab-content .entry-toolbar');
-  const more = document.getElementById('entryMore');
-  filters?.addEventListener('click', () => {
-    const open = bar.classList.toggle('show-filters');
-    filters.setAttribute('aria-expanded', String(open));
-    if (open) document.getElementById('visualSearch')?.focus();
-  });
-  if (!more) return;
+// Меню «⋯» и «Блок»: щелчок мимо, выбор пункта и Esc закрывают.
+document.querySelectorAll('details.toolbar-more').forEach((more) => {
   document.addEventListener('click', (event) => {
-    if (!more.contains(event.target) || event.target.closest('.toolbar-more-menu button')) more.open = false;
+    if (!more.contains(event.target) || event.target.closest('.toolbar-more-menu button:not([data-export="photos"], [data-export="copy"])')) more.open = false;
   });
   more.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     more.open = false;
     more.querySelector('summary').focus();
   });
-})();
-
-// «Сохранить» в строке редактора: появляется, когда верхняя кнопка уехала.
-(() => {
-  const main = document.getElementById('saveEntryBtn');
-  const dock = document.getElementById('wysSaveBtn');
-  if (!main || !dock || typeof IntersectionObserver === 'undefined') return;
-  dock.addEventListener('click', () => main.click());
-  new IntersectionObserver(([seen]) => { dock.hidden = seen.isIntersecting; }, { rootMargin: '-80px 0px 0px 0px' }).observe(main);
-  new MutationObserver(() => { dock.disabled = main.disabled; }).observe(main, { attributes: true, attributeFilter: ['disabled'] });
-})();
+});
 
 // ════════════════════════════════════════════════════════════════════════════
 // MODERN ARTICLE EDITOR — Editor.js integration
@@ -13078,10 +12875,24 @@ async function flushModernEditor() {
   }
 
   // ── load current selection into the model ─────────────────────────────────
+  /* Уходим к другой записи: недописанное сохраняем под её номером. Раньше таймеры
+     срабатывали уже на новой записи: последние слова пропадали, а на сервер
+     уходила нетронутая статья. Удалённую запись обратно не возвращаем. */
+  function leave(nextKey) {
+    if (!_model || nextKey === _ctx.section + '|' + _ctx.lang + '|' + _ctx.id) return;
+    clearTimeout(_commitTimer); _commitTimer = null;
+    clearTimeout(_publishTimer);
+    if (!_unsent) return;
+    const left = { ..._ctx };
+    const there = getSectionArray(readEditorJson() || {}, left.section, left.lang, false).some((e) => Number(e.id) === left.id);
+    if (there && flushLocal()) publishSilently(clone(_model), left);
+    _unsent = false;
+  }
   function reload() {
     if (_suspendReload) return;
     const section = visualSectionSelect.value;
     const lang    = visualLangSelect.value || DEFAULT_LANGUAGE;
+    leave(section === 'articles' ? section + '|' + lang + '|' + Number(visualEntrySelect.value) : '');
     // Reviews get their own live canvas (initReviewCanvas, below) — just hide
     // ours and leave classic alone; only items/libraryItems (no custom canvas
     // yet) should fall back to the classic form.
@@ -13099,6 +12910,7 @@ async function flushModernEditor() {
       const en = getSectionArray(data, section, DEFAULT_LANGUAGE, false);
       entry = en.find((e) => Number(e.id) === id);
     }
+    const wasOff = !shell.classList.contains('on');
     showWys();
     if (!entry) {
       window.__wysEditorActive = false;
@@ -13106,6 +12918,7 @@ async function flushModernEditor() {
       return;
     }
     const shownKey = section + '|' + lang + '|' + id;
+    if (wasOff || shownKey !== _shownKey) paintSaveButton('');
     if (shownKey === _shownKey && editor.value === _shownDoc && _model && canvas.firstElementChild) return;
     _ctx = { section, lang, id };
     _model = clone(entry);
@@ -13256,20 +13069,27 @@ async function flushModernEditor() {
     if (_publishing) { _publishQueued = { snapshot, context }; return; }
     const pw = (typeof getAdminPassword === 'function') ? getAdminPassword() : '';
     if (!pw) { setSave('nopw'); return; } // no password on file — stays local-only, no spam
+    const here = () => context.section === _ctx.section && Number(context.id) === Number(_ctx.id);
     _publishing = true;
-    setSave('publishing');
+    if (here()) setSave('publishing');
     try {
       // Never POST the full editor JSON from the live canvas. An old delayed
       // POST could overwrite a just-created draft with a previous document.
-      _unsent = false;
+      if (here()) _unsent = false;
       await saveEntityToServer(context.section, context.lang, snapshot);
       lastSyncedTime = new Date();
       try { updateLastSyncedBadge(); } catch {}
-      setSave('published');
+      if (here()) setSave('published');
       _errorRetries = 0;
     } catch (e) {
-      _unsent = true;
       _errorRetries += 1;
+      if (!here()) {
+        // Запись уже закрыта: повторяем её снимок, а не то, что открыто сейчас.
+        if (_errorRetries <= 5) setTimeout(() => publishSilently(snapshot, context), 4000);
+        else showToast('error', `Не сохранилось: «${String(snapshot.title || '').slice(0, 60)}». Правка осталась в этом браузере.`, 9000);
+        return;
+      }
+      _unsent = true;
       if (_errorRetries <= 5) { setSave('error'); armPublish(4000); }
       else { setSave('error-final'); } // stop hammering the VPS; next edit resets the counter
     } finally {
@@ -13298,6 +13118,7 @@ async function flushModernEditor() {
     };
     saveState.textContent = labels[s] || labels.saved;
     saveState.className = 'wys-save-state ' + s;
+    paintSaveButton(s);
     canvas.dispatchEvent(new CustomEvent('wys:save', { detail: s }));
   }
 
@@ -13305,43 +13126,27 @@ async function flushModernEditor() {
   function render() {
     if (!_model) return;
     const a = _model;
-    const hero = imgUrl(a.imageUrl || a.imageSeed, 1200, 700);
+    // imageSeed – слово для случайной картинки: у черновика вместо неё место под обложку.
+    const hero = a.imageUrl || !a.draft ? imgUrl(a.imageUrl || a.imageSeed, 1200, 700) : '';
     let h = '<article class="wys-article">';
 
-    // Hero
-    h += `<div class="wys-hero${hero ? '' : ' is-empty'}">`;
+    // Обложка и заголовок поверх неё
+    h += `<div class="wys-top${hero ? ' has-cover' : ''}"><div class="wys-hero${hero ? '' : ' is-empty'}">`;
     h += hero
-      ? `<img loading="lazy" decoding="async" src="${esc(hero)}" referrerpolicy="no-referrer" alt=""><div class="wys-fig-over"><div class="wys-fig-tools">${pictureSources('data-for="hero"')}</div></div>`
+      ? `<img loading="lazy" decoding="async" src="${esc(hero)}" referrerpolicy="no-referrer" alt=""${a.imageFocus ? ` style="object-position:${esc(a.imageFocus)}"` : ''}><div class="wys-fig-over"><div class="wys-fig-tools">${pictureSources('data-for="hero"')}</div></div>`
       : emptyPicture('data-for="hero"', 'Обложка');
     h += '</div>';
+    h += `<h1 class="wys-title wys-ce" contenteditable="true" data-wys="title" data-empty="Заголовок">${esc(a.title || '')}</h1></div>`;
 
-    // Meta line
-    h += '<div class="wys-meta">';
-    h += `<span class="wys-ce wys-meta-item" contenteditable="true" data-wys="date"    data-empty="Дата">${esc(a.date || '')}</span>`;
-    h += '<span class="wys-meta-dot"></span>';
-    h += `<span class="wys-ce wys-meta-item" contenteditable="true" data-wys="author"  data-empty="Автор">${esc(a.author || '')}</span>`;
-    h += '<span class="wys-meta-dot"></span>';
-    h += `<span class="wys-ce wys-meta-item wys-meta-role" contenteditable="true" data-wys="role" data-empty="Роль">${esc(a.role || '')}</span>`;
-    h += '</div>';
-
-    // Category (kicker)
-    h += `<div class="wys-kicker wys-ce" contenteditable="true" data-wys="category" data-empty="Категория">${esc(a.category || '')}</div>`;
-
-    // Title
-    h += `<h1 class="wys-title wys-ce" contenteditable="true" data-wys="title" data-empty="Заголовок статьи…">${esc(a.title || '')}</h1>`;
-
-    // Excerpt — carded previews truncate at 220 chars (see truncateText call
-    // in the preview renderer), so the editor needs to see that limit live
-    // instead of finding out only after the text gets cut off on the site.
-    h += `<p class="wys-excerpt wys-ce" contenteditable="true" data-wys="excerpt" data-empty="Краткое описание — первый абзац-крючок…">${esc(a.excerpt || '')}</p>`;
+    // Подводка. Карточки сайта режут её на 220 знаках, счёт виден, пока она правится.
+    h += `<p class="wys-excerpt wys-ce" contenteditable="true" data-wys="excerpt" data-empty="Подводка">${esc(a.excerpt || '')}</p>`;
     h += `<div class="wys-excerpt-count" data-wys-excerpt-count>${excerptCountHtml(a.excerpt || '')}</div>`;
 
-    // Tags
-    h += '<div class="wys-tags" data-wys-tags>';
-    (a.tags || []).forEach((tag, i) => {
-      h += `<span class="wys-tag">${esc(tag)}<button class="wys-tag-x" data-wys-act="tag-del" data-i="${i}" title="Убрать">×</button></span>`;
-    });
-    h += '<input class="wys-tag-new" data-wys-tag-new list="wysTagList" placeholder="+ тег" aria-label="Новый тег" enterkeyhint="done"><datalist id="wysTagList"></datalist></div>';
+    h += '<div class="wys-meta">';
+    h += `<div class="wys-ce wys-meta-author" contenteditable="true" data-wys="author" data-empty="Автор">${esc(a.author || '')}</div>`;
+    h += `<div class="wys-meta-line"><span class="wys-ce wys-meta-item" contenteditable="true" data-wys="date" data-empty="Дата">${esc(a.date || '')}</span>`;
+    h += `<span class="wys-ce wys-kicker" contenteditable="true" data-wys="category" data-empty="Рубрика">${esc(a.category || '')}</span></div>`;
+    h += '</div>';
 
     // Body blocks
     h += '<div class="wys-body">';
@@ -13351,14 +13156,17 @@ async function flushModernEditor() {
       h += insertBtn(i + 1);
     });
     if (!(a.content || []).length) {
-      h += '<div class="wys-body-hint">Пусто. Нажмите «+» выше, чтобы добавить блок.</div>';
+      h += '<div class="wys-body-hint">Здесь будет текст</div>';
     }
     h += '<button type="button" class="wys-tail" data-wys-act="tail" aria-label="Новый абзац в конце"></button>';
     h += '</div>';
 
-    // The registry selector deliberately lives at the end of the editorial
-    // flow: choosing a byline is the final publication step, not hidden
-    // metadata in a side drawer.
+    // Теги и автор стоят в конце, как на сайте
+    h += '<div class="wys-tags" data-wys-tags>';
+    (a.tags || []).forEach((tag, i) => {
+      h += `<span class="wys-tag">${esc(tag)}<button class="wys-tag-x" data-wys-act="tag-del" data-i="${i}" title="Убрать" aria-label="Убрать тег ${esc(tag)}">×</button></span>`;
+    });
+    h += '<input class="wys-tag-new" data-wys-tag-new list="wysTagList" placeholder="+ тег" aria-label="Новый тег" enterkeyhint="done"><datalist id="wysTagList"></datalist></div>';
     h += renderArticleAuthorFooter();
 
     h += '</article>';
@@ -13371,26 +13179,18 @@ async function flushModernEditor() {
   function renderArticleAuthorFooter() {
     const arr = readEditorAuthors();
     const selected = _model.authorId ? arr.find((author) => author.id === _model.authorId) : null;
-    const options = ['<option value="">— Вручную, без карточки автора —</option>']
-      .concat(arr.map((author) => `<option value="${esc(author.id)}"${author.id === _model.authorId ? ' selected' : ''}>${esc(author.name || author.id)}${author.active === false ? ' · скрыт в команде' : ''}</option>`))
+    const options = ['<option value="">Без карточки</option>']
+      .concat(arr.map((author) => `<option value="${esc(author.id)}"${author.id === _model.authorId ? ' selected' : ''}>${esc(author.name || author.id)}${author.active === false ? ' (скрыт)' : ''}</option>`))
       .join('');
     const avatar = selected?.photoUrl
       ? `<img src="${esc(selected.photoUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : `<span aria-hidden="true">${esc((selected?.name || _model.author || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
     return `<section class="registry-author-block wys-author-footer" data-wys-author-footer>
-      <div class="registry-author-heading">
-        <span>Перед публикацией</span>
-        <strong>Автор публикации</strong>
-        <p>Выберите автора из реестра. Имя и роль попадут в байлайн, а связь с карточкой сохранится для переводов и будущих обновлений.</p>
-      </div>
+      <div class="registry-author-avatar">${avatar}</div>
       <div class="registry-author-grid">
-        <label class="registry-author-select"><span>Автор из реестра</span><select data-wys-author-footer-select>${options}</select></label>
-        <div class="registry-author-summary">
-          <div class="registry-author-avatar">${avatar}</div>
-          <div>${selected ? `${esc(selected.name || '')}${selected.role ? `<small>${esc(selected.role)}</small>` : ''}` : '<span class="registry-author-empty">Карточка автора пока не выбрана</span>'}</div>
-        </div>
-        <label><span>Имя в публикации</span><input data-wys-author-footer-name value="${esc(_model.author || '')}" placeholder="Имя автора"></label>
-        <label><span>Роль / credit</span><input data-wys-author-footer-role value="${esc(_model.role || '')}" placeholder="Автор, фотограф, contributing editor…"></label>
+        <label><span>Карточка автора</span><select data-wys-author-footer-select>${options}</select></label>
+        <label><span>Имя в тексте</span><input data-wys-author-footer-name value="${esc(_model.author || '')}" placeholder="Имя автора"></label>
+        <label><span>Роль</span><input data-wys-author-footer-role value="${esc(_model.role || '')}" placeholder="Автор, фотограф"></label>
       </div>
       ${renderCoAuthorField(arr)}
     </section>`;
@@ -13978,7 +13778,7 @@ async function flushModernEditor() {
     // Однострочные поля: Enter ведёт к следующему месту, а не рвёт строку.
     const line = e.key === 'Enter' && e.target.closest('.wys-ce');
     // В галерее Enter ведёт к подписи следующего снимка.
-    if (line?.classList.contains('wys-gal-cap')) {
+    if (line && line.classList.contains('wys-gal-cap')) {
       const next = line.closest('.wys-gal-item').nextElementSibling?.querySelector('.wys-gal-cap');
       if (next) { e.preventDefault(); next.focus(); return; }
     }
@@ -14956,33 +14756,60 @@ async function flushModernEditor() {
   // ── metadata drawer ───────────────────────────────────────────────────────
   function renderDrawer() {
     if (!_model) return;
-    const row = (label, field, val, ph) => `<label class="wys-meta-field"><span>${label}</span><input data-mfield="${field}" value="${esc(val || '')}" placeholder="${ph || ''}"></label>`;
+    const row = (label, field, val, ph = '', more = '') => `<label class="wys-meta-field"><span>${label}</span><input data-mfield="${field}" value="${esc(val || '')}" placeholder="${esc(ph)}"${more}></label>`;
+    const group = (title, body) => `<section class="set-group"><h3>${title}</h3>${body}</section>`;
+    // Рубрики подсказываем из уже вышедшего, чтобы не плодить написания.
+    const known = (field) => {
+      const seen = new Map();
+      (readEditorJson()?.articles || []).forEach((entry) => { const name = String(entry?.[field] || '').trim(); if (name) seen.set(name, (seen.get(name) || 0) + 1); });
+      return [...seen].sort((x, y) => y[1] - x[1]).map(([name]) => `<option value="${esc(name)}"></option>`).join('');
+    };
     drawerBody.innerHTML =
-      row('Категория', 'category', _model.category, 'Culture') +
-      row('Подкатегория', 'subcategory', _model.subcategory, 'Feature') +
-      `<div class="wys-meta-field" data-author-picker></div>` +
-      row('Заголовок для Google', 'seoTitle', _model.seoTitle, 'до 60 знаков: сначала имя или место') +
-      row('Описание для Google', 'seoDescription', _model.seoDescription, 'до 155 знаков') +
-      row('Дата', 'date', _model.date, '2026') +
-      row('imageSeed', 'imageSeed', _model.imageSeed, 'если URL пустой') +
-      row('URL обложки', 'imageUrl', _model.imageUrl, 'https://…') +
-      `<label class="wys-meta-field"><span>Теги (через запятую)</span><input data-mfield="tags" value="${esc((_model.tags || []).join(', '))}"></label>` +
-      `<label class="wys-meta-check"><input type="checkbox" data-mdraft ${_model.draft ? 'checked' : ''}><span>Черновик — скрыт с сайта</span></label>` +
-      /* Материал музыкального раздела — то же самое, что статья, тем же
-         редактором: отличается только полкой, на которой лежит. Флаг уводит
-         его из /articles в /music, адрес самого материала не меняется. */
-      `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка» — материал уходит на /music</span></label>` +
-      `<label class="wys-meta-field"><span>Отложенная публикация, время Милана</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
-      releaseSlotMarkup() +
-      `<div class="wys-meta-field"><span>Просмотры</span><div class="wys-meta-views" data-views>…</div></div>`;
+      group('Публикация',
+        `<label class="wys-meta-check"><input type="checkbox" data-mdraft ${_model.draft ? 'checked' : ''}><span>Черновик</span></label>` +
+        releaseSlotMarkup() +
+        `<label class="wys-meta-field"><span>Точное время, Милан</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
+        row('Дата под заголовком', 'date', _model.date, '12 January 2027') +
+        /* Музыкальный материал отличается только полкой: флаг уводит его из
+           /articles в /music, адрес самого материала не меняется. */
+        `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка»</span></label>`) +
+      group('Рубрика и автор',
+        row('Рубрика', 'category', _model.category, 'Culture', ' list="setCategories"') + `<datalist id="setCategories">${known('category')}</datalist>` +
+        row('Подрубрика', 'subcategory', _model.subcategory, 'Feature', ' list="setSubcategories"') + `<datalist id="setSubcategories">${known('subcategory')}</datalist>` +
+        `<label class="wys-meta-field"><span>Теги через запятую</span><input data-mfield="tags" value="${esc((_model.tags || []).join(', '))}"></label>` +
+        '<div class="wys-meta-field" data-author-picker></div>') +
+      group('Обложка',
+        row('Адрес картинки', 'imageUrl', _model.imageUrl, 'https://') +
+        // Слово для случайной картинки осталось у старых записей без обложки.
+        (_model.imageSeed && !_model.imageUrl ? row('Слово для картинки', 'imageSeed', _model.imageSeed) : '')) +
+      group('В поиске Google',
+        '<div class="set-google" data-google></div>' +
+        `<label class="wys-meta-field"><span>Заголовок <output data-left="seoTitle"></output></span><input data-mfield="seoTitle" value="${esc(_model.seoTitle || '')}" placeholder="${esc(_model.title || '')}"></label>` +
+        `<label class="wys-meta-field"><span>Описание <output data-left="seoDescription"></output></span><textarea data-mfield="seoDescription" rows="3" placeholder="${esc(_model.excerpt || '')}">${esc(_model.seoDescription || '')}</textarea></label>`) +
+      '<p class="set-views">Просмотров: <span data-views>…</span></p>';
+    // Как статью увидят в поиске: пустые поля берутся из заголовка и подводки.
+    const SEO_LIMIT = { seoTitle: 60, seoDescription: 155 };
+    const paintGoogle = () => {
+      const cut = (text, max) => (text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '')}…` : text);
+      const title = String(_model.seoTitle || _model.title || '').trim();
+      const about = String(_model.seoDescription || _model.excerpt || '').replace(/\s+/g, ' ').trim();
+      drawerBody.querySelector('[data-google]').innerHTML = `<span>eprisjournal.com</span><strong>${esc(cut(title, SEO_LIMIT.seoTitle) || 'Без названия')}</strong><p>${esc(cut(about, SEO_LIMIT.seoDescription))}</p>`;
+      Object.entries(SEO_LIMIT).forEach(([field, max]) => {
+        const out = drawerBody.querySelector(`[data-left="${field}"]`), n = String(_model[field] || '').length;
+        out.textContent = n ? `${n} из ${max}` : '';
+        out.classList.toggle('is-over', n > max);
+      });
+    };
+    paintGoogle();
     const viewsEl = drawerBody.querySelector('[data-views]');
     if (viewsEl) fetchViewsMap().then((v) => { viewsEl.textContent = String(v[_model && _model.id] || 0); });
-    drawerBody.querySelectorAll('input[data-mfield]').forEach((inp) => {
+    drawerBody.querySelectorAll('[data-mfield]').forEach((inp) => {
       inp.addEventListener('input', () => {
         const f = inp.getAttribute('data-mfield');
         if (f === 'tags') _model.tags = inp.value.split(',').map((t) => t.trim()).filter(Boolean);
         else _model[f] = inp.value;
         if (/^seo/.test(f) && !inp.value.trim()) delete _model[f];
+        if (/^seo/.test(f)) paintGoogle();
         scheduleCommit();
         if (['category', 'imageUrl', 'imageSeed', 'author', 'role', 'date', 'tags'].includes(f)) { clearTimeout(_reloadTimer); _reloadTimer = setTimeout(render, 400); }
       });
@@ -15067,29 +14894,21 @@ async function flushModernEditor() {
     const { cdata, arr } = authorsFromContent();
     const selected = _model.authorId ? arr.find((a) => a.id === _model.authorId) : null;
     const manual = !_model.authorId;
-    const opts = ['<option value="">— Вручную (без карточки автора) —</option>']
-      .concat(arr.map((a) => `<option value="${esc(a.id)}"${a.id === _model.authorId ? ' selected' : ''}>${esc(a.name || '(без имени)')}${a.active === false ? ' — скрыт' : ''}</option>`))
+    const opts = ['<option value="">Без карточки</option>']
+      .concat(arr.map((a) => `<option value="${esc(a.id)}"${a.id === _model.authorId ? ' selected' : ''}>${esc(a.name || 'Без имени')}${a.active === false ? ' (скрыт)' : ''}</option>`))
       .join('');
-    let html =
-      `<span>Автор</span>` +
-      `<select data-author-select style="width:100%">${opts}</select>`;
+    let html = `<label class="wys-meta-field"><span>Автор</span><select data-author-select>${opts}</select></label>`;
     if (manual) {
       html +=
-        `<div style="margin-top:8px;display:grid;gap:6px">` +
-        `<input data-author-manual-name value="${esc(_model.author || '')}" placeholder="Имя автора (текстом)">` +
-        `<input data-author-manual-role value="${esc(_model.role || '')}" placeholder="Роль автора">` +
-        `<button type="button" class="btn btn-sm" data-author-new>＋ Создать карточку автора</button>` +
-        `</div>`;
+        `<label class="wys-meta-field"><span>Имя</span><input data-author-manual-name value="${esc(_model.author || '')}"></label>` +
+        `<label class="wys-meta-field"><span>Роль</span><input data-author-manual-role value="${esc(_model.role || '')}"></label>` +
+        '<button type="button" class="btn btn-sm" data-author-new>Новая карточка</button>';
     } else if (selected) {
       html +=
-        `<div style="margin-top:8px;display:flex;align-items:center;gap:10px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:0">` +
-        (selected.photoUrl
-          ? `<img loading="lazy" decoding="async" src="${esc(selected.photoUrl)}" alt="" style="width:40px;height:40px;object-fit:cover;flex:0 0 auto">`
-          : `<div style="width:40px;height:40px;background:#d6d6d6;display:flex;align-items:center;justify-content:center;flex:0 0 auto">${esc((selected.name || '?').charAt(0))}</div>`) +
-        `<div style="flex:1;min-width:0"><div style="font-weight:600">${esc(selected.name || '')}</div><div style="opacity:.6;font-size:12px">${esc(selected.role || '')}</div></div>` +
-        `<button type="button" class="btn btn-sm" data-author-edit>✎</button>` +
-        `<button type="button" class="btn btn-sm" data-author-new>＋</button>` +
-        `</div>`;
+        `<div class="set-author"><span class="set-author-pic">${selected.photoUrl ? `<img loading="lazy" decoding="async" src="${esc(selected.photoUrl)}" alt="">` : esc((selected.name || '?').charAt(0))}</span>` +
+        `<span class="set-author-name">${esc(selected.name || '')}<small>${esc(selected.role || '')}</small></span>` +
+        '<button type="button" class="btn btn-sm" data-author-edit>Изменить</button></div>' +
+        '<button type="button" class="btn btn-sm" data-author-new>Новая карточка</button>';
     }
     host.innerHTML = html;
 
@@ -15117,33 +14936,27 @@ async function flushModernEditor() {
     const a = existing ? { ...existing } : { id: newAuthorId(), name: '', role: '', bio: '', photoUrl: '', website: '', instagram: '', active: true };
     const field = (label, key, ph) => `<label class="wys-meta-field"><span>${label}</span><input data-af="${key}" value="${esc(a[key] || '')}" placeholder="${ph || ''}"></label>`;
     host.innerHTML =
-      `<div style="display:grid;gap:6px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:0">` +
-      `<div style="font-weight:600">${existing ? 'Редактирование автора' : 'Новый автор'}</div>` +
-      field('Имя', 'name', 'Имя автора') +
+      '<div class="set-author-form">' +
+      `<strong>${existing ? 'Карточка автора' : 'Новый автор'}</strong>` +
+      field('Имя', 'name') +
       field('Роль', 'role', 'Автор') +
-      `<label class="wys-meta-field"><span>Био</span><textarea data-af="bio" rows="3" placeholder="Короткая биография">${esc(a.bio || '')}</textarea></label>` +
-      `<div class="wys-meta-field"><span>Фото</span>` +
-        `<div style="display:flex;align-items:center;gap:8px">` +
-        `<div data-af-photo style="width:44px;height:44px;background:#d6d6d6;object-fit:cover;overflow:hidden;flex:0 0 auto">${a.photoUrl ? `<img src="${esc(a.photoUrl)}" style="width:100%;height:100%;object-fit:cover">` : ''}</div>` +
-        `<button type="button" class="btn btn-sm" data-af-upload>Загрузить фото</button>` +
-        `</div>` +
-        `<input data-af="photoUrl" value="${esc(a.photoUrl || '')}" placeholder="URL фото" style="margin-top:6px">` +
-      `</div>` +
-      field('Website', 'website', 'https://…') +
-      field('Instagram', 'instagram', '@handle') +
-      `<label class="wys-meta-check"><input type="checkbox" data-af-active ${a.active !== false ? 'checked' : ''}><span>Активен (показывать)</span></label>` +
-      `<div style="display:flex;gap:8px;margin-top:4px">` +
-        `<button type="button" class="btn btn-primary btn-sm" data-af-save>Сохранить автора</button>` +
-        `<button type="button" class="btn btn-sm" data-af-cancel>Отмена</button>` +
-      `</div>` +
-      `</div>`;
+      `<label class="wys-meta-field"><span>О себе</span><textarea data-af="bio" rows="3">${esc(a.bio || '')}</textarea></label>` +
+      `<div class="set-author"><span class="set-author-pic" data-af-photo>${a.photoUrl ? `<img src="${esc(a.photoUrl)}" alt="">` : ''}</span>` +
+        '<button type="button" class="btn btn-sm" data-af-upload>Загрузить фото</button></div>' +
+      field('Адрес фото', 'photoUrl', 'https://') +
+      field('Сайт', 'website', 'https://') +
+      field('Instagram', 'instagram', '@имя') +
+      `<label class="wys-meta-check"><input type="checkbox" data-af-active ${a.active !== false ? 'checked' : ''}><span>Показывать на сайте</span></label>` +
+      '<div class="set-author-do"><button type="button" class="btn btn-primary btn-sm" data-af-save>Сохранить автора</button>' +
+        '<button type="button" class="btn btn-sm" data-af-cancel>Отмена</button></div>' +
+      '</div>';
 
     host.querySelectorAll('[data-af]').forEach((inp) => {
       inp.addEventListener('input', () => {
         a[inp.getAttribute('data-af')] = inp.value;
         if (inp.getAttribute('data-af') === 'photoUrl') {
           const box = host.querySelector('[data-af-photo]');
-          if (box) box.innerHTML = inp.value ? `<img src="${esc(inp.value)}" style="width:100%;height:100%;object-fit:cover">` : '';
+          if (box) box.innerHTML = inp.value ? `<img src="${esc(inp.value)}" alt="">` : '';
         }
       });
     });
@@ -15161,7 +14974,7 @@ async function flushModernEditor() {
           const urlInp = host.querySelector('[data-af="photoUrl"]');
           if (urlInp) urlInp.value = url;
           const box = host.querySelector('[data-af-photo]');
-          if (box) box.innerHTML = `<img src="${esc(url)}" style="width:100%;height:100%;object-fit:cover">`;
+          if (box) box.innerHTML = `<img src="${esc(url)}" alt="">`;
         } catch (err) { showToast('error', 'Не удалось загрузить фото: ' + err.message); }
         finally { upBtn.disabled = false; upBtn.textContent = 'Загрузить фото'; }
       };
@@ -15184,30 +14997,15 @@ async function flushModernEditor() {
       clearTimeout(_reloadTimer); _reloadTimer = setTimeout(render, 400);
     });
   }
-  // Persistent chip in the toolbar so an editor always sees when the open
-  // article is hidden from readers (draft or waiting for its publish moment).
-  function updateDraftBadge() {
-    let badge = document.getElementById('wysDraftBadge');
-    const scheduled = _model && _model.publishAt && Date.parse(_model.publishAt) > Date.now();
-    const on = _model && (_model.draft || scheduled);
-    if (!on) { badge && badge.remove(); return; }
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.id = 'wysDraftBadge';
-      badge.className = 'wys-draft-badge';
-      const pill = document.getElementById('wysSaveState');
-      if (pill && pill.parentNode) pill.parentNode.insertBefore(badge, pill);
-      else return;
-    }
-    badge.textContent = _model.draft ? 'ЧЕРНОВИК' : ('ПУБЛИКАЦИЯ ' + new Date(_model.publishAt).toLocaleString('ru-RU', { timeZone: RELEASE_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
-    badge.title = _model.draft ? 'Статья скрыта с сайта' : 'Статья появится на сайте в указанное время';
-  }
-  metaBtn && (metaBtn.onclick = () => { renderDrawer(); drawer.hidden = false; });
-  drawerClose && (drawerClose.onclick = () => { drawer.hidden = true; });
+  function updateDraftBadge() { paintEntryState(document.getElementById('wysState'), 'articles', _model); }
+  bindEntrySettings({ drawer, metaBtn, stateBtn: document.getElementById('wysState'), close: drawerClose, fill: renderDrawer });
 
   // ── device toggle ─────────────────────────────────────────────────────────
-  let _mobile = false;
-  deviceBtn && (deviceBtn.onclick = () => { _mobile = !_mobile; canvas.classList.toggle('mobile', _mobile); deviceBtn.textContent = _mobile ? '🖥️' : '📱'; });
+  deviceBtn?.addEventListener('click', () => {
+    const on = canvas.classList.toggle('mobile');
+    deviceBtn.setAttribute('aria-pressed', String(on));
+    deviceBtn.textContent = on ? 'Как на компьютере' : 'Как на телефоне';
+  });
 
   // The top button opens the real public page. It never switches to a second
   // editor: the canvas above is the only place to write an article.
@@ -15221,8 +15019,7 @@ async function flushModernEditor() {
      Числовой id сайт резолвит напрямую, минуя слаг: это надёжный путь,
      который не зависит от повторения чужого алгоритма нарезки текста. */
   openPageBtn?.addEventListener('click', () => {
-    if (!_model) return;
-    window.open(`/article/${_ctx.id}/`, '_blank', 'noopener,noreferrer');
+    if (_model) openEntryOnSite('articles', _model);
   });
 
   // ── react to selection changes from the classic toolbar ───────────────────
@@ -15299,7 +15096,7 @@ async function flushModernEditor() {
   let _id = 0;
   let _lang = DEFAULT_LANGUAGE;
   let _commitTimer = null, _publishTimer = null, _reloadTimer = null, _suspendReload = false;
-  let _publishing = false, _publishQueued = false, _errorRetries = 0;
+  let _publishing = false, _publishQueued = false, _errorRetries = 0, _unsent = false;
   let _history = [], _historyIdx = -1, _restoringHistory = false;
 
   function imgUrl(src) {
@@ -15310,14 +15107,14 @@ async function flushModernEditor() {
     return s.startsWith('http') ? s : '';
   }
   function newReviewBlock(type) {
-    if (type === 'header') return { type, content: 'Новый заголовок', level: 2 };
-    if (type === 'quote') return { type, content: 'Цитата или важное наблюдение.' };
+    if (type === 'header') return { type, content: '', level: 2 };
+    if (type === 'quote') return { type, content: '' };
     if (type === 'image') return { type, content: '', caption: '' };
     if (type === 'gallery') return { type, content: [], caption: '' };
     if (type === 'video') return { type, content: '', caption: '' };
-    if (type === 'link') return { type, content: 'Название ссылки', url: '' };
-    if (type === 'checklist') return { type, content: { items: ['Новый пункт'] } };
-    return { type: 'text', content: 'Новый абзац.' };
+    if (type === 'link') return { type, content: '', url: '' };
+    if (type === 'checklist') return { type, content: { items: [] } };
+    return { type: 'text', content: '' };
   }
   function ensureReviewBlocks() {
     if (!_model) return [];
@@ -15378,13 +15175,24 @@ async function flushModernEditor() {
     }
     if (type === 'link') return `<section class="wys-review-block" data-review-block="${index}">${controls}<input data-wys="block-content" data-bi="${index}" value="${esc(block.content || '')}" placeholder="Текст ссылки"><input data-wys="block-url" data-bi="${index}" value="${esc(block.url || '')}" placeholder="https://…" style="margin-top:7px"></section>`;
     if (type === 'checklist') return `<section class="wys-review-block" data-review-block="${index}">${controls}<textarea data-wys="block-checklist" data-bi="${index}" placeholder="Один пункт на строку">${esc(block.content?.items?.join('\n') || '')}</textarea></section>`;
-    return `<section class="wys-review-block" data-review-block="${index}">${controls}<div class="wys-ce" contenteditable="true" data-wys="block-content" data-bi="${index}" data-empty="Введите текст…">${esc(block.content || '')}</div></section>`;
+    return `<section class="wys-review-block" data-review-block="${index}">${controls}<div class="wys-ce" contenteditable="true" data-wys="block-content" data-bi="${index}" data-empty="${{ header: 'Заголовок', quote: 'Цитата' }[type] || 'Текст'}">${esc(block.content || '')}</div></section>`;
   }
 
   // ── load / show-hide ────────────────────────────────────────────────────
+  // Как у статьи: недописанное сохраняется под номером той записи, где его печатали.
+  function leave(nextId) {
+    if (!_model || nextId === _id) return;
+    clearTimeout(_commitTimer); clearTimeout(_publishTimer);
+    if (!_unsent) return;
+    const left = { section: 'reviews', lang: _lang, id: _id };
+    const there = getSectionArray(readEditorJson() || {}, 'reviews', left.lang, false).some((e) => Number(e.id) === left.id);
+    if (there && flushLocal()) publishSilently(clone(_model), left);
+    _unsent = false;
+  }
   function reload() {
     if (_suspendReload) return;
     const section = visualSectionSelect.value;
+    leave(section === 'reviews' ? Number(visualEntrySelect.value) : null);
     if (section !== 'reviews') { shell.classList.remove('on'); window.__reviewEditorActive = false; return; }
     const data = readEditorJson();
     if (!data) { shell.classList.remove('on'); window.__reviewEditorActive = false; return; }
@@ -15392,6 +15200,7 @@ async function flushModernEditor() {
     const arr = getSectionArray(data, section, lang, false);
     const id = Number(visualEntrySelect.value);
     const entry = arr.find((e) => Number(e.id) === id);
+    if (!shell.classList.contains('on') || id !== _id) paintSaveButton('');
     shell.classList.add('on');
     contentTab?.classList.add('is-live-editor');
     if (!classicEls().every((el) => el.style.display === 'none')) classicEls().forEach((el) => (el.style.display = 'none'));
@@ -15423,12 +15232,12 @@ async function flushModernEditor() {
   function renderReviewDrawer() {
     if (!_model) return;
     drawerBody.innerHTML =
-      `<label class="wys-meta-check"><input type="checkbox" data-mdraft ${_model.draft ? 'checked' : ''}><span>Черновик — скрыт с сайта</span></label>` +
-      /* Тот же флаг, что у статьи (app.js:20528) — тот же смысл: обзор не
-         меняет адрес и редактор, просто уходит с /reviews на /music. */
-      `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка» — обзор уходит на /music</span></label>` +
-      `<label class="wys-meta-field"><span>Отложенная публикация, время Милана</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
-      releaseSlotMarkup();
+      '<section class="set-group"><h3>Публикация</h3>' +
+      `<label class="wys-meta-check"><input type="checkbox" data-mdraft ${_model.draft ? 'checked' : ''}><span>Черновик</span></label>` +
+      releaseSlotMarkup() +
+      `<label class="wys-meta-field"><span>Точное время, Милан</span><input type="datetime-local" data-mpublishat value="${esc(isoToLocalInput(_model.publishAt))}"></label>` +
+      // Адрес обзора не меняется, он уходит с /reviews на /music.
+      `<label class="wys-meta-check"><input type="checkbox" data-mdesk ${_model.desk === 'music' ? 'checked' : ''}><span>Раздел «Музыка»</span></label></section>`;
     const draftInp = drawerBody.querySelector('[data-mdraft]');
     draftInp && draftInp.addEventListener('change', () => {
       if (draftInp.checked && !confirmUnpublishLive(_model, 'запись')) { draftInp.checked = false; return; }
@@ -15457,23 +15266,8 @@ async function flushModernEditor() {
       updateDraftBadge();
     });
   }
-  function updateDraftBadge() {
-    let badge = document.getElementById('revDraftBadge');
-    const scheduled = _model && _model.publishAt && Date.parse(_model.publishAt) > Date.now();
-    const on = _model && (_model.draft || scheduled);
-    if (!on) { badge && badge.remove(); return; }
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.id = 'revDraftBadge';
-      badge.className = 'wys-draft-badge';
-      if (saveState && saveState.parentNode) saveState.parentNode.insertBefore(badge, saveState);
-      else return;
-    }
-    badge.textContent = _model.draft ? 'ЧЕРНОВИК' : ('ПУБЛИКАЦИЯ ' + new Date(_model.publishAt).toLocaleString('ru-RU', { timeZone: RELEASE_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
-    badge.title = _model.draft ? 'Обзор скрыт с сайта' : 'Обзор появится на сайте в указанное время';
-  }
-  metaBtn && (metaBtn.onclick = () => { renderReviewDrawer(); drawer.hidden = false; });
-  drawerClose && (drawerClose.onclick = () => { drawer.hidden = true; });
+  function updateDraftBadge() { paintEntryState(document.getElementById('revState'), 'reviews', _model); }
+  bindEntrySettings({ drawer, metaBtn, stateBtn: document.getElementById('revState'), close: drawerClose, fill: renderReviewDrawer });
 
   // ── history ──────────────────────────────────────────────────────────────
   const HISTORY_CAP = 60;
@@ -15495,7 +15289,7 @@ async function flushModernEditor() {
   function restoreHistoryStep() {
     _restoringHistory = true;
     _model = clone(_history[_historyIdx]);
-    render(); flushLocal(); armPublish(900); setSave('saved'); updateHistoryButtons();
+    render(); flushLocal(); _unsent = true; armPublish(900); setSave('saved'); updateHistoryButtons();
     _restoringHistory = false;
   }
   document.addEventListener('keydown', (e) => {
@@ -15511,22 +15305,26 @@ async function flushModernEditor() {
     if (!_model) return;
     const blocks = ensureReviewBlocks();
     blocks.push(
-      { type: 'header', content: 'FIRST IMPRESSION', level: 2 }, { type: 'text', content: 'What stays with you after the first encounter?' },
-      { type: 'header', content: 'DETAILS THAT MATTER', level: 2 }, { type: 'text', content: 'Describe the material, rhythm, service or object in concrete terms.' },
-      { type: 'header', content: 'IN CONTEXT', level: 2 }, { type: 'text', content: 'Place the subject in its cultural or local context.' },
-      { type: 'header', content: 'WHO IT IS FOR', level: 2 }, { type: 'text', content: 'A concise editorial recommendation.' },
+      { type: 'header', content: 'FIRST IMPRESSION', level: 2 }, { type: 'text', content: '' },
+      { type: 'header', content: 'DETAILS THAT MATTER', level: 2 }, { type: 'text', content: '' },
+      { type: 'header', content: 'IN CONTEXT', level: 2 }, { type: 'text', content: '' },
+      { type: 'header', content: 'WHO IT IS FOR', level: 2 }, { type: 'text', content: '' },
     );
     render(); commit();
     const body = canvas.querySelector('[data-wys="content-plain"]');
     body?.focus();
   });
   previewBtn?.addEventListener('click', () => {
-    if (!_model) return;
-    window.open(`/review/${_id}`, '_blank', 'noopener,noreferrer');
+    if (_model) openEntryOnSite('reviews', _model);
   });
   // ── commit / publish (same pattern as the article canvas) ─────────────────
-  function scheduleCommit() { setSave('editing'); clearTimeout(_commitTimer); _commitTimer = setTimeout(commit, 450); }
-  function commit() { if (!flushLocal()) return; _errorRetries = 0; armPublish(2600); setSave('saved'); pushHistory(); }
+  function scheduleCommit() { _unsent = true; setSave('editing'); clearTimeout(_commitTimer); _commitTimer = setTimeout(commit, 450); }
+  function commit() {
+    if (!flushLocal()) return;
+    _unsent = true; _errorRetries = 0;
+    armPublish(2600); setSave('saved'); pushHistory();
+    canvas.dispatchEvent(new CustomEvent('wys:commit'));
+  }
   function flushLocal() {
     if (!_model) return false;
     const data = parseEditorJsonSafe();
@@ -15555,15 +15353,24 @@ async function flushModernEditor() {
     if (_publishing) { _publishQueued = { snapshot, context }; return; }
     const pw = (typeof getAdminPassword === 'function') ? getAdminPassword() : '';
     if (!pw) { setSave('nopw'); return; }
+    const here = () => Number(context.id) === Number(_id);
     _publishing = true;
-    setSave('publishing');
+    if (here()) setSave('publishing');
     try {
+      if (here()) _unsent = false;
       await saveEntityToServer(context.section, context.lang, snapshot);
       lastSyncedTime = new Date();
       try { updateLastSyncedBadge(); } catch {}
-      setSave('published'); _errorRetries = 0;
+      if (here()) setSave('published');
+      _errorRetries = 0;
     } catch (e) {
       _errorRetries += 1;
+      if (!here()) {
+        if (_errorRetries <= 5) setTimeout(() => publishSilently(snapshot, context), 4000);
+        else showToast('error', `Не сохранилось: «${String(snapshot.title || '').slice(0, 60)}». Правка осталась в этом браузере.`, 9000);
+        return;
+      }
+      _unsent = true;
       if (_errorRetries <= 5) { setSave('error'); armPublish(4000); }
       else { setSave('error-final'); }
     } finally {
@@ -15575,12 +15382,13 @@ async function flushModernEditor() {
       }
     }
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _model) publishSilently(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _model && _unsent) publishSilently(); });
   function setSave(s) {
     if (!saveState) return;
     const labels = { editing: t('autosave.editing'), saved: t('autosave.saved'), publishing: t('autosave.publishing'), published: t('autosave.published'), error: t('autosave.error'), 'error-final': t('autosave.errorFinal'), nopw: t('autosave.nopw') };
     saveState.textContent = labels[s] || labels.saved;
     saveState.className = 'wys-save-state ' + s;
+    paintSaveButton(s);
   }
 
   // ── render ───────────────────────────────────────────────────────────────
@@ -15598,24 +15406,24 @@ async function flushModernEditor() {
 
     h += '<div class="wys-review-top">';
     h += `<span class="wys-ce wys-kicker" contenteditable="true" data-wys="category" data-empty="Категория">${esc(r.category || '')}</span>`;
-    h += '<label class="wys-review-featured"><input type="checkbox" data-wys-act="featured"' + (r.featured ? ' checked' : '') + '> Featured — идёт первым в разделе и помечен в надзаголовке</label>';
+    h += '<label class="wys-review-featured"><input type="checkbox" data-wys-act="featured"' + (r.featured ? ' checked' : '') + '> Главный обзор</label>';
     h += '</div>';
 
-    h += `<h1 class="wys-title wys-ce" contenteditable="true" data-wys="title-plain" data-empty="Заголовок обзора…">${esc(r.title || '')}</h1>`;
-    h += `<p class="wys-excerpt wys-ce" contenteditable="true" data-wys="subject-plain" data-empty="Что рецензируем — название заведения/продукта/книги…">${esc(r.subject || '')}</p>`;
-    h += `<blockquote class="wys-review-verdict wys-ce" contenteditable="true" data-wys="verdict-plain" data-empty="Вердикт одной фразой (необязательно)…">${esc(r.verdict || '')}</blockquote>`;
+    h += `<h1 class="wys-title wys-ce" contenteditable="true" data-wys="title-plain" data-empty="Заголовок">${esc(r.title || '')}</h1>`;
+    h += `<p class="wys-excerpt wys-ce" contenteditable="true" data-wys="subject-plain" data-empty="Место, вещь или книга">${esc(r.subject || '')}</p>`;
+    h += `<blockquote class="wys-review-verdict wys-ce" contenteditable="true" data-wys="verdict-plain" data-empty="Вердикт одной фразой">${esc(r.verdict || '')}</blockquote>`;
     const blocks = Array.isArray(r.content) ? r.content : null;
     h += blocks
       ? `<div class="wys-review-blocks">${blocks.map((block, index) => renderReviewBlock(block, index)).join('')}</div>`
-      : `<div class="wys-p wys-ce" contenteditable="true" data-wys="content-plain" data-empty="Текст обзора…" style="margin:16px 0">${esc(r.content || '').replace(/\n/g, '<br>')}</div>`;
+      : `<div class="wys-p wys-ce" contenteditable="true" data-wys="content-plain" data-empty="Текст обзора" style="margin:16px 0">${esc(r.content || '').replace(/\n/g, '<br>')}</div>`;
 
     h += '<div class="wys-review-proscons">';
-    h += renderChipList('pros', r.pros || [], 'Плюсы', '+');
-    h += renderChipList('cons', r.cons || [], 'Минусы', '−');
+    h += renderChipList('pros', r.pros || [], 'Плюсы');
+    h += renderChipList('cons', r.cons || [], 'Минусы');
     h += '</div>';
 
     h += '<div class="wys-review-meta-row">';
-    h += `<span class="wys-ce wys-meta-item" contenteditable="true" data-wys="meta-plain" data-empty="Мета (напр. цена, сайт)">${esc(r.meta || '')}</span>`;
+    h += `<span class="wys-ce wys-meta-item" contenteditable="true" data-wys="meta-plain" data-empty="Цена, адрес, сайт">${esc(r.meta || '')}</span>`;
     h += '<span class="wys-meta-dot"></span>';
     h += `<span class="wys-ce wys-meta-item" contenteditable="true" data-wys="author-plain" data-empty="Автор">${esc(r.author || '')}</span>`;
     h += '<span class="wys-meta-dot"></span>';
@@ -15640,26 +15448,18 @@ async function flushModernEditor() {
   function renderReviewAuthorFooter() {
     const authors = reviewAuthorsFromContent();
     const selected = _model.authorId ? authors.find((author) => author.id === _model.authorId) : null;
-    const options = ['<option value="">— Вручную, без карточки автора —</option>']
-      .concat(authors.map((author) => `<option value="${esc(author.id)}"${author.id === _model.authorId ? ' selected' : ''}>${esc(author.name || author.id)}${author.active === false ? ' · скрыт в команде' : ''}</option>`))
+    const options = ['<option value="">Без карточки</option>']
+      .concat(authors.map((author) => `<option value="${esc(author.id)}"${author.id === _model.authorId ? ' selected' : ''}>${esc(author.name || author.id)}${author.active === false ? ' (скрыт)' : ''}</option>`))
       .join('');
     const avatar = selected?.photoUrl
       ? `<img src="${esc(selected.photoUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : `<span aria-hidden="true">${esc((selected?.name || _model.author || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
     return `<section class="registry-author-block wys-author-footer" data-review-author-footer>
-      <div class="registry-author-heading">
-        <span>Перед публикацией</span>
-        <strong>Автор обзора</strong>
-        <p>Выберите автора из реестра. Подпись будет показана у обзора, а связь с карточкой сохранится для перевода и последующих правок.</p>
-      </div>
+      <div class="registry-author-avatar">${avatar}</div>
       <div class="registry-author-grid">
-        <label class="registry-author-select"><span>Автор из реестра</span><select data-review-author-footer-select>${options}</select></label>
-        <div class="registry-author-summary">
-          <div class="registry-author-avatar">${avatar}</div>
-          <div>${selected ? `${esc(selected.name || '')}${selected.role ? `<small>${esc(selected.role)}</small>` : ''}` : '<span class="registry-author-empty">Карточка автора пока не выбрана</span>'}</div>
-        </div>
-        <label><span>Имя в публикации</span><input data-review-author-footer-name value="${esc(_model.author || '')}" placeholder="Имя автора"></label>
-        <label><span>Роль / credit</span><input data-review-author-footer-role value="${esc(_model.role || '')}" placeholder="Автор, критик, фотограф…"></label>
+        <label><span>Карточка автора</span><select data-review-author-footer-select>${options}</select></label>
+        <label><span>Имя в тексте</span><input data-review-author-footer-name value="${esc(_model.author || '')}" placeholder="Имя автора"></label>
+        <label><span>Роль</span><input data-review-author-footer-role value="${esc(_model.role || '')}" placeholder="Автор, критик"></label>
       </div>
     </section>`;
   }
@@ -15693,12 +15493,19 @@ async function flushModernEditor() {
     });
   }
 
-  function renderChipList(field, items, label, sign) {
-    let h = `<div class="wys-review-proscol wys-review-${field}"><p class="wys-review-proscol-label">${label}</p>`;
+  // Новый пункт плюсов или минусов: сразу с курсором в нём.
+  function addPoint(field, at) {
+    _model[field] = _model[field] || [];
+    _model[field].splice(at, 0, '');
+    render(); commit();
+    canvas.querySelector(`[data-wys="${field}-item"][data-ci="${at}"]`)?.focus();
+  }
+  function renderChipList(field, items, label) {
+    let h = `<div class="wys-review-proscol"><p class="wys-review-proscol-label">${label}</p>`;
     items.forEach((it, ci) => {
-      h += `<div class="wys-review-chip"><span class="wys-review-chip-sign">${sign}</span><input class="wys-inline-input" data-wys="${field}-item" data-ci="${ci}" value="${esc(it)}" placeholder="…"><button type="button" class="wys-mini-x" data-wys-act="${field}-del" data-ci="${ci}">×</button></div>`;
+      h += `<div class="wys-review-chip"><div class="wys-ce" contenteditable="plaintext-only" data-wys="${field}-item" data-ci="${ci}" data-empty="Пункт">${esc(it)}</div><button type="button" class="wys-mini-x" data-wys-act="${field}-del" data-ci="${ci}" title="Убрать" aria-label="Убрать пункт">${ORDER_ICON.close}</button></div>`;
     });
-    h += `<button type="button" class="wys-gal-add" data-wys-act="${field}-add">+ пункт</button></div>`;
+    h += `<button type="button" class="wys-review-add" data-wys-act="${field}-add">+ Пункт</button></div>`;
     return h;
   }
 
@@ -15741,7 +15548,8 @@ async function flushModernEditor() {
     const el = e.target.closest('[data-wys]');
     if (!el || !_model) return;
     const field = el.getAttribute('data-wys');
-    const val = el.tagName === 'INPUT'
+    // textarea тоже читается через value: textContent у неё – исходный текст, правка терялась.
+    const val = 'value' in el
       ? el.value
       : (field === 'content-plain' ? plainWithBreaks(el) : el.textContent);
 
@@ -15821,8 +15629,8 @@ async function flushModernEditor() {
       input.click();
       return;
     }
-    if (a === 'pros-add') { _model.pros = _model.pros || []; _model.pros.push(''); render(); commit(); return; }
-    if (a === 'cons-add') { _model.cons = _model.cons || []; _model.cons.push(''); render(); commit(); return; }
+    if (a === 'pros-add') { addPoint('pros', (_model.pros || []).length); return; }
+    if (a === 'cons-add') { addPoint('cons', (_model.cons || []).length); return; }
     if (a === 'pros-del') { const ci = Number(act.getAttribute('data-ci')); _model.pros?.splice(ci, 1); render(); commit(); return; }
     if (a === 'cons-del') { const ci = Number(act.getAttribute('data-ci')); _model.cons?.splice(ci, 1); render(); commit(); return; }
     if (['block-top', 'block-up', 'block-down', 'block-bottom'].includes(a)) {
@@ -15960,6 +15768,20 @@ async function flushModernEditor() {
     moveReviewBlock(from, insertAt);
   });
   canvas.addEventListener('dragend', clearReviewDragState);
+  // Плюсы и минусы пишутся списком: Enter даёт следующий пункт, Backspace убирает пустой.
+  canvas.addEventListener('keydown', (e) => {
+    const point = e.target.closest('[data-wys="pros-item"], [data-wys="cons-item"]');
+    if (!point || !_model || e.isComposing) return;
+    const field = point.dataset.wys.slice(0, 4);
+    const at = Number(point.dataset.ci);
+    if (e.key === 'Enter') { e.preventDefault(); addPoint(field, at + 1); return; }
+    if (e.key !== 'Backspace' || point.textContent) return;
+    e.preventDefault();
+    _model[field].splice(at, 1);
+    render(); commit();
+    const prev = canvas.querySelector(`[data-wys="${field}-item"][data-ci="${Math.max(0, at - 1)}"]`);
+    if (prev) { prev.focus(); getSelection().selectAllChildren(prev); getSelection().collapseToEnd(); }
+  });
   canvas.addEventListener('keydown', (e) => {
     const grip = e.target.closest('[data-review-drag]');
     if (!grip || !e.altKey || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
@@ -16799,7 +16621,7 @@ function safeHttpUrl(value) {
   const langSelect = document.getElementById('visualLang');
   if (!shell || !sectionSelect || !entrySelect) return;
 
-  const VERDICT_MAX = 120;   // на сайте вердикт — одна строка курсивом
+  const VERDICT_MAX = 120;   // длиннее вердикт уже не читается одной фразой
   const CONTENT_MIN = 25;    // ниже этого запись считается «тонкой» в аудите
 
   const panel = document.createElement('div');
@@ -16809,8 +16631,6 @@ function safeHttpUrl(value) {
   shell.appendChild(panel);
 
   const currentId = () => Number(entrySelect.value);
-  const baseLang = (typeof DEFAULT_LANGUAGE === 'string' ? DEFAULT_LANGUAGE : 'EN');
-  const activeLang = () => (langSelect?.value || baseLang);
 
   function readData() {
     try { return JSON.parse(document.getElementById('editor').value || '{}'); } catch { return null; }
@@ -16833,17 +16653,8 @@ function safeHttpUrl(value) {
     return baseReviews(data).find((r) => Number(r.id) === currentId()) || null;
   }
 
-  function translatedLangs(data, id) {
-    const buckets = data?.localizedCollections;
-    if (!buckets || typeof buckets !== 'object') return [];
-    return Object.keys(buckets).filter((lang) => {
-      const arr = buckets[lang]?.reviews;
-      return Array.isArray(arr) && arr.some((r) => Number(r.id) === Number(id));
-    });
-  }
-
   // Сайт показывает первый featured, остальные молча становятся обычными
-  // карточками — поэтому флаг снимается у всех прочих, а не просто ставится.
+  // карточками, поэтому флаг снимается у всех прочих, а не просто ставится.
   function makeFeaturedExclusive() {
     const data = readData();
     if (!data) return;
@@ -16855,34 +16666,28 @@ function safeHttpUrl(value) {
     writeData(data, `Главным стал текущий обзор. Флаг снят у: ${names}`);
   }
 
-  function setRating(value) {
-    const data = readData();
-    if (!data) return;
-    const review = currentReview(data);
-    if (!review) return;
-    review.rating = value;
-    writeData(data);
-  }
-
   // Проверки — только те, что видно на сайте: пустая карточка, оборванный
   // вердикт, отсутствующая подпись. Ничего про «стиль» и вкусовщину.
   function checks(review, data) {
     const out = [];
-    const words = String(review.content || '').trim().split(/\s+/).filter(Boolean).length;
+    const text = Array.isArray(review.content)
+      ? review.content.map((b) => (typeof b.content === 'string' && ['text', 'header', 'quote'].includes(b.type || 'text') ? b.content : (b.content?.items || []).join(' '))).join(' ')
+      : String(review.content || '');
+    const words = text.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
     const verdictLen = String(review.verdict || '').trim().length;
 
-    if (!String(review.title || '').trim()) out.push(['bad', 'Нет заголовка — карточка выйдет безымянной']);
-    if (!String(review.subject || '').trim()) out.push(['warn', 'Нет темы: под заголовком будет пусто']);
-    if (!words) out.push(['bad', 'Нет текста обзора']);
-    else if (words < CONTENT_MIN) out.push(['warn', `Текст короткий — ${words} ${plural(words, 'слово', 'слова', 'слов')}, аудит считает такую запись тонкой`]);
-    if (verdictLen > VERDICT_MAX) out.push(['warn', `Вердикт ${verdictLen} знаков: на сайте это одна строка курсивом, лучше до ${VERDICT_MAX}`]);
-    if (!String(review.author || '').trim()) out.push(['warn', 'Нет автора — подпись под карточкой будет обрезана']);
-    if (!String(review.imageUrl || '').trim()) out.push(['warn', 'Без обложки карточка теряет верхний блок 16:9']);
-    if (!String(review.category || '').trim()) out.push(['warn', 'Без категории обзор не попадёт в фильтры раздела']);
+    if (!String(review.title || '').trim()) out.push(['bad', 'Нет заголовка']);
+    if (!String(review.imageUrl || '').trim()) out.push(['bad', 'Нет обложки']);
+    if (!words) out.push(['bad', 'Нет текста']);
+    else if (words < CONTENT_MIN) out.push(['warn', `Мало текста: ${words} ${plural(words, 'слово', 'слова', 'слов')}`]);
+    if (!String(review.author || '').trim()) out.push(['bad', 'Не указан автор']);
+    if (!String(review.subject || '').trim()) out.push(['warn', 'Не указано, о чём обзор']);
+    if (!String(review.category || '').trim()) out.push(['warn', 'Нет категории: обзора не будет в фильтрах раздела']);
+    if (verdictLen > VERDICT_MAX) out.push(['warn', `Вердикт ${verdictLen} ${plural(verdictLen, 'знак', 'знака', 'знаков')}, лучше до ${VERDICT_MAX}`]);
 
     const featured = baseReviews(data).filter((r) => r.featured);
-    if (!featured.length) out.push(['warn', 'Ни один обзор не помечен главным — верхний блок раздела будет пуст']);
-    else if (featured.length > 1) out.push(['bad', `Главных обзоров ${featured.length}: сайт покажет «${featured[0].title || 'первый'}», остальные станут обычными`]);
+    if (!featured.length) out.push(['warn', 'Ни один обзор не отмечен главным']);
+    else if (featured.length > 1) out.push(['warn', `Главных обзоров ${featured.length}, на сайте будет «${escapeHtml(featured[0].title || 'первый')}»`]);
 
     return out;
   }
@@ -16901,61 +16706,18 @@ function safeHttpUrl(value) {
 
     const data = readEditorJson(); // только чтение
     const review = data ? currentReview(data) : null;
-    if (!review) {
-      panel.innerHTML = '<p class="rev-tools-empty">Выберите обзор в списке сверху.</p>';
-      return;
-    }
-
-    const langs = translatedLangs(data, review.id);
-    const problems = checks(review, data);
-    const onBase = activeLang() === baseLang;
-    const rating = Number.isFinite(Number(review.rating)) ? Number(review.rating) : 0;
-
+    const problems = review ? checks(review, data) : [];
+    panel.hidden = !problems.length;
+    if (!problems.length) { panel.innerHTML = ''; return; }
+    const several = review.featured && baseReviews(data).filter((r) => r.featured).length > 1;
     panel.innerHTML = `
-      <div class="rev-tools-row">
-        <div class="rev-tools-block">
-          <span class="rev-tools-label">Главный обзор</span>
-          ${review.featured
-            ? '<span class="rev-badge rev-badge-on">Показывается вверху раздела</span>'
-            : '<span class="rev-badge">Обычная карточка</span>'}
-          ${review.featured ? '<button class="btn btn-sm" type="button" data-rev="exclusive">Сделать единственным главным</button>' : ''}
-        </div>
-
-        <div class="rev-tools-block">
-          <span class="rev-tools-label">Оценка</span>
-          <input class="rev-rating" type="number" min="0" max="5" step="0.5" value="${rating}" data-rev="rating" ${onBase ? '' : 'disabled'}>
-          <span class="rev-tools-hint">хранится в данных, на сайте не выводится</span>
-        </div>
-
-        <div class="rev-tools-block">
-          <span class="rev-tools-label">Переводы</span>
-          ${langs.length
-            ? langs.map((l) => `<span class="rev-badge">${l}</span>`).join('')
-            : '<span class="rev-tools-hint">только базовый язык</span>'}
-        </div>
-
-      </div>
-
-      ${onBase ? '' : '<p class="rev-tools-hint rev-tools-note">Открыт перевод: оценка и флаг главного живут в базовой записи — переключитесь на базовый язык, чтобы их менять.</p>'}
-
-      ${problems.length ? `
-        <ul class="rev-checks">
-          ${problems.map(([kind, text]) => `<li class="rev-check rev-check-${kind}"><span aria-hidden="true">${kind === 'bad' ? '✕' : '!'}</span>${text}</li>`).join('')}
-        </ul>` : '<p class="rev-checks-ok">Проверки пройдены: карточка соберётся полностью.</p>'}
-    `;
+      <p class="rev-tools-title">Замечания</p>
+      <ul class="rev-checks">${problems.map(([kind, text]) => `<li class="rev-check rev-check-${kind}">${text}</li>`).join('')}</ul>
+      ${several ? '<button class="btn btn-sm" type="button" data-rev="exclusive">Оставить главным только этот</button>' : ''}`;
   }
 
   panel.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-rev]');
-    if (!btn) return;
-    if (btn.dataset.rev === 'exclusive') makeFeaturedExclusive();
-  });
-
-  panel.addEventListener('change', (e) => {
-    const input = e.target.closest('[data-rev="rating"]');
-    if (!input) return;
-    const value = Math.max(0, Math.min(5, Number(input.value) || 0));
-    setRating(value);
+    if (e.target.closest('[data-rev="exclusive"]')) makeFeaturedExclusive();
   });
 
   // Канвас правит те же поля, поэтому проверки пересчитываем по факту
@@ -16967,6 +16729,8 @@ function safeHttpUrl(value) {
   sectionSelect.addEventListener('change', scheduleRender);
   entrySelect.addEventListener('change', scheduleRender);
   langSelect?.addEventListener('change', scheduleRender);
+  window.addEventListener('epris:content', scheduleRender);
+  document.getElementById('revCanvas')?.addEventListener('wys:commit', scheduleRender);
 
   // Свой пункт «Обзоры» в сайдбаре: открывает «Публикации» уже с выбранным
   // разделом, чтобы не искать его в селекторе.
@@ -19366,7 +19130,7 @@ function nextFreeReleaseDay(data, excludeSection, excludeId) {
 
 function releaseSlotMarkup() {
   return `<div class="wys-meta-field release-slot" data-release-slot>
-    <span>Выпуск в 09:00 по Милану</span>
+    <span>День выхода, в 09:00</span>
     <div class="release-slot-row"><input type="date" data-slot-day><button type="button" class="btn btn-sm" data-slot-set>Поставить</button></div>
     <p class="release-slot-note" data-slot-note></p>
   </div>`;
@@ -19385,7 +19149,7 @@ function bindReleaseSlot(root, section, model, onSet) {
     const busy = releasesOnDay(parseEditorJsonSafe() || data, input.value, section, model.id);
     note.textContent = busy.length
       ? `В этот день уже выходит: ${busy.map((item) => `${item.time} #${item.id} «${item.title.slice(0, 60)}»`).join('; ')}`
-      : 'День свободен';
+      : '';
     note.classList.toggle('is-busy', busy.length > 0);
     return busy;
   };
@@ -20893,12 +20657,6 @@ function collectEntryImages(entry) {
       || findEntryInLanguage(data, visualSectionSelect.value, DEFAULT_LANGUAGE, visualEntrySelect.value);
   };
   const baseName = (entry) => slugifySeed(entry?.title, `${visualSectionSelect.value}-${visualEntrySelect.value}`) || 'epris';
-  const closeMenus = (except) => document.querySelectorAll('.wys-export').forEach((box) => {
-    if (box === except) return;
-    box.querySelector('.wys-export-menu').hidden = true;
-    box.querySelector('[data-export-toggle]').setAttribute('aria-expanded', 'false');
-  });
-
   async function exportPhotos(button) {
     const entry = currentEntry();
     const images = collectEntryImages(entry);
@@ -20932,36 +20690,30 @@ function collectEntryImages(entry) {
   }
 
   document.addEventListener('click', async (e) => {
-    const toggle = e.target.closest('[data-export-toggle]');
-    if (toggle) {
-      const box = toggle.closest('.wys-export');
-      const menu = box.querySelector('.wys-export-menu');
-      closeMenus(box);
-      menu.hidden = !menu.hidden;
-      toggle.setAttribute('aria-expanded', String(!menu.hidden));
-      if (!menu.hidden) menu.querySelector('button')?.focus();
-      return;
-    }
     const item = e.target.closest('[data-export]');
-    if (!item) { if (!e.target.closest('.wys-export')) closeMenus(); return; }
+    if (!item) return;
     const canvas = item.closest('.wys-shell')?.querySelector('.wys-canvas');
     const kind = item.dataset.export;
-    if (kind === 'photos') { await exportPhotos(item); closeMenus(); return; }
-    closeMenus();
+    if (kind === 'photos') { await exportPhotos(item); item.closest('details').open = false; return; }
     if (!canvas) return;
     if (kind === 'copy') {
+      if (item.dataset.done) return;
       const { plain, html } = wysTextOf(canvas);
       try {
-        if (window.ClipboardItem) {
+        // Не все браузеры дают скопировать с оформлением, простой текст дают почти все.
+        try {
           await navigator.clipboard.write([new ClipboardItem({
             'text/plain': new Blob([plain], { type: 'text/plain' }),
             'text/html': new Blob([html], { type: 'text/html' }),
           })]);
-        } else {
+        } catch {
           await navigator.clipboard.writeText(plain);
         }
-        item.closest('.wys-export').querySelector('[data-export-toggle] span').textContent = 'Скопировано';
-        setTimeout(() => { item.closest('.wys-export').querySelector('[data-export-toggle] span').textContent = 'Экспорт'; }, 1600);
+        // Ответ виден на самой строке меню, потом меню закрывается.
+        const name = item.textContent;
+        item.dataset.done = '1';
+        item.textContent = 'Скопировано';
+        setTimeout(() => { item.textContent = name; delete item.dataset.done; item.closest('details').open = false; }, 1000);
       } catch {
         showToast('error', 'Браузер не дал скопировать: выделите статью Cmd+A дважды');
       }
@@ -20969,13 +20721,6 @@ function collectEntryImages(entry) {
     if (kind === 'md') {
       saveBlobAs(new Blob([wysMarkdownOf(canvas)], { type: 'text/markdown;charset=utf-8' }), `${baseName(currentEntry())}.md`);
     }
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const open = document.querySelector('.wys-export-menu:not([hidden])');
-    if (!open) return;
-    closeMenus();
-    open.closest('.wys-export').querySelector('[data-export-toggle]').focus();
   });
 })();
 
@@ -21085,7 +20830,10 @@ window.eprisDesk = {
   openForm: (id) => { document.querySelector('.tab-btn[data-tab="forms"]')?.click(); setTimeout(() => openFormEditor(id), 300); },
   current: () => ({ section: visualSectionSelect.value, id: Number(visualEntrySelect.value) }),
   openEntry(section, id) {
+    const now = window.eprisDesk.current();
     document.querySelector('.tab-btn[data-tab="content"]')?.click();
+    // Другая запись открывается сверху, а не на том месте, где остановились в прошлой.
+    if (now.section !== section || now.id !== Number(id)) document.querySelector('.main-content').scrollTop = 0;
     visualSectionSelect.value = section;
     visualLangSelect.value = DEFAULT_LANGUAGE;
     if (visualSearchInput) visualSearchInput.value = '';

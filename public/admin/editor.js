@@ -479,11 +479,11 @@
     const rail = document.createElement('aside');
     rail.className = 'ed-rail';
     rail.setAttribute('aria-label', 'План статьи');
-    rail.innerHTML = `<div class="ed-rail-in"><div class="ed-rail-head"><span class="ed-save" role="status"></span><button type="button" class="ed-rail-x" data-r="close" aria-label="Закрыть">${I.close}</button></div>
-      <p class="ed-stats"></p><nav class="ed-plan" aria-label="Разделы"></nav><section class="ed-notes" hidden></section>
+    rail.innerHTML = `<div class="ed-rail-in"><div class="ed-rail-head"><p class="ed-stats"></p><button type="button" class="ed-rail-x" data-r="close" aria-label="Закрыть">${I.close}</button></div>
+      <nav class="ed-plan" aria-label="Разделы"></nav><section class="ed-notes" hidden></section>
       <button type="button" class="ed-keys-btn" data-r="keys">Клавиши</button></div>`;
     shell.appendChild(rail);
-    const R = { save: rail.querySelector('.ed-save'), stats: rail.querySelector('.ed-stats'), plan: rail.querySelector('.ed-plan'), notes: rail.querySelector('.ed-notes') };
+    const R = { stats: rail.querySelector('.ed-stats'), plan: rail.querySelector('.ed-plan'), notes: rail.querySelector('.ed-notes') };
     const small = (u) => String(u).replace(/^(https:\/\/api\.eprisjournal\.com\/uploads\/)([^/?#]+)\.(jpe?g|png|webp)$/i, '$1sizes/$2-480w.webp');
     const picUrl = (u) => W.imgUrl(typeof u === 'string' ? u : u?.url || u?.src || '');
     const shut = () => { rail.classList.remove('is-open'); $('wysPlanBtn').setAttribute('aria-expanded', 'false'); };
@@ -517,7 +517,7 @@
       const list = [...groups.values()];
       R.notes.hidden = !list.length;
       const row = (g) => `<li class="is-${g.level}">${g.at.length ? `<button type="button" data-note="${g.at.join(',')}">${esc(g.text)}${g.at.length > 1 ? ` <span>${g.at.length}</span>` : ''}</button>` : `<span>${esc(g.text)}</span>`}</li>`;
-      R.notes.innerHTML = `<h3>Замечания</h3><ul>${list.slice(0, 6).map(row).join('')}</ul><button type="button" class="ed-notes-all" data-r="check">Проверить всё</button>`;
+      R.notes.innerHTML = `<h3>Замечания</h3><ul>${list.slice(0, 6).map(row).join('')}</ul>${list.some((g) => g.fix) ? '<button type="button" class="ed-notes-all is-fix" data-r="fix">Исправить</button>' : ''}<button type="button" class="ed-notes-all" data-r="check">Проверить всё</button>`;
     }
     rail.addEventListener('error', (e) => { const img = e.target; if (img.dataset?.full && img.src !== img.dataset.full) img.src = img.dataset.full; }, true);
     function jump(i) {
@@ -535,6 +535,12 @@
       if (!b) return;
       if (b.dataset.go) jump(Number(b.dataset.go));
       if (b.dataset.note) { const at = b.dataset.note.split(',').map(Number); const k = (step.get(b.textContent) ?? -1) + 1; step.set(b.textContent, k); jump(at[k % at.length]); }
+      if (b.dataset.r === 'fix') {
+        W.settle();
+        blocks().splice(0, blocks().length, ...window.eprisCheck.fix(W.model()).content);
+        refresh();
+        W.toast('success', 'Исправлено', 'Отменить', () => $('wysUndoBtn').click());
+      }
       if (b.dataset.r === 'check') { shut(); $('checkEntryBtn')?.click(); }
       if (b.dataset.r === 'keys') keysBox.showModal();
       if (b.dataset.r === 'close') { shut(); $('wysPlanBtn').focus(); }
@@ -553,11 +559,10 @@
     const planSoon = (ms) => { clearTimeout(planTimer); planTimer = setTimeout(drawPlan, ms); };
     canvas.addEventListener('wys:render', () => planSoon(60));
     canvas.addEventListener('wys:commit', () => planSoon(500));
+    let saved = false;
     canvas.addEventListener('wys:save', (e) => {
-      const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      const says = { editing: 'Изменяю…', saved: 'Сохраняю…', publishing: 'Сохраняю…', published: `Сохранено в ${time}`, error: 'Не сохранилось, повторяю…', 'error-final': 'Не сохранилось. Копия в этом браузере', nopw: 'Нет пароля: копия только в этом браузере' };
-      R.save.textContent = says[e.detail] || '';
-      R.save.className = `ed-save is-${e.detail}`;
+      saved = e.detail === 'published';
+      if (saved) $('saveEntryBtn').title = `Сохранено в ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} (${key('⌘S')})`;
     });
     $('wysPlanBtn').addEventListener('click', () => {
       const open = rail.classList.toggle('is-open');
@@ -620,7 +625,7 @@
         if (e.code === 'KeyF' && !find.contains(el) && (inCanvas || free)) { stop(); openFind(); return; }
         if (e.code === 'KeyS') {
           stop(); W.settle();
-          Promise.resolve(W.publish()).then(() => { if (R.save.classList.contains('is-published')) W.say('success', 'Сохранено', 1600); });
+          Promise.resolve(W.publish()).then(() => { if (saved) W.say('success', 'Сохранено', 1600); });
           return;
         }
         if (e.code === 'KeyD' && (picked.length || inCanvas)) {

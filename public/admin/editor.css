@@ -238,11 +238,9 @@ html body #tab-content #wysShell#wysShell .ed-find input { flex: 1 1 60px; min-w
 /* ── План статьи ── */
 #wysShell { position: relative; }
 .ed-rail { position: absolute; top: 0; bottom: 0; left: calc(100% + 36px); width: 250px; font: 400 14px/1.4 var(--font-body); color: #111; }
-.ed-rail-in { position: sticky; top: 112px; display: flex; flex-direction: column; max-height: calc(100dvh - 140px); }
+.ed-rail-in { position: sticky; top: 112px; display: flex; flex-direction: column; max-height: calc(100dvh - 205px); }
 .ed-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 20px; }
-.ed-save { font-size: 13px; color: rgba(17,17,17,.62); }
-.ed-save:is(.is-error, .is-error-final, .is-nopw) { color: #8f1d17; font-weight: 600; }
-.ed-stats { margin: 2px 0 16px; font-size: 13px; color: rgba(17,17,17,.62); font-variant-numeric: tabular-nums; }
+.ed-stats { margin: 0 0 14px; font-size: 13px; color: rgba(17,17,17,.62); font-variant-numeric: tabular-nums; }
 .ed-rail-x { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #111; cursor: pointer; }
 .ed-rail-x:hover { background: rgba(17,17,17,.07); }
 .ed-rail-x .btn-icon { width: 18px; height: 18px; margin: 0; }
@@ -267,6 +265,7 @@ html body #tab-content #wysShell#wysShell .ed-find input { flex: 1 1 60px; min-w
 .ed-notes li.is-stop > * { color: #8f1d17; font-weight: 600; }
 .ed-notes-all, .ed-keys-btn { align-self: flex-start; margin: 6px 0 0 -10px; padding: 6px 10px; border: 0; border-radius: 9px; background: none; color: rgba(17,17,17,.68); font: 400 13px/1.3 var(--font-body); cursor: pointer; }
 :is(.ed-notes-all, .ed-keys-btn):hover { background: rgba(17,17,17,.06); color: #111; }
+html body .ed-notes-all.is-fix { margin-right: 8px; padding: 8px 14px; margin-left: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(17,17,17,.24); color: #111; font-weight: 600; }
 @media (min-width: 1400px) { body:not(.go-side-on) #wysPlanBtn { display: none; } }
 @media (max-width: 1399px) { .ed-rail:not(.is-open) { display: none; } }
 body.go-side-on .ed-rail:not(.is-open) { display: none; }
@@ -297,11 +296,6 @@ html body #tab-content #wysFullBtn[aria-pressed="true"], html body #tab-content 
 @media (max-width: 860px) {
   /* Поиск держится под шапкой, пока листаешь к найденному. */
   .ed-find:not([hidden]) { position: fixed; z-index: 60; top: calc(64px + env(safe-area-inset-top)); left: 0; right: 0; margin: 0; padding: 8px 12px; background: #fff; box-shadow: 0 1px 0 rgba(17,17,17,.12); }
-  html body .wys-bar #revMetaBtn .btn-icon { display: none; }
-  html body #tab-content .wys-bar-right #wysMetaBtn { flex: 0 0 44px; width: 44px !important; padding: 0 !important; }
-  html body #tab-content .wys-bar-right #wysMetaBtn > span { display: none; }
-  html body #tab-content #wysShell .wys-bar-right { gap: 4px; justify-content: space-between; }
-  .wys-fig-align-full { width: calc(100% + 40px); margin-left: -20px; margin-right: -20px; }
 }
 @media (hover: none), (max-width: 860px) {
   .wys-block.is-touch-active .wys-fig-tools { opacity: 1; }

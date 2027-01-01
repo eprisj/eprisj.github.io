@@ -4276,7 +4276,8 @@ function stripUnfilledScaffold(blocks: ContentBlock[]): ContentBlock[] {
     // A scaffold header on its own (nothing after it, or another header) is
     // just as unwritten as one still carrying its prompt.
     if (!next || next.type === 'header') { skip.add(i); return; }
-    if (next.type === 'text' && norm(next.content).toLowerCase() === prompt.toLowerCase()) {
+    // The editor now inserts the skeleton with empty text instead of a prompt.
+    if (next.type === 'text' && ['', prompt.toLowerCase()].includes(norm(next.content).toLowerCase())) {
       skip.add(i);
       skip.add(i + 1);
     }

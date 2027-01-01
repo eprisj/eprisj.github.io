@@ -424,6 +424,7 @@ code, kbd, pre { font-family: var(--font-display); }
 .sb-foot-row .sb-mini + .sb-mini { border-left: 1px solid rgba(255,255,255,.2); }
 .sb-foot-row .sb-mini:hover { background: #fff; color: #111; }
 .sb-foot-row .sb-mini svg { width: 12px; height: 12px; }
+@media (min-width: 861px) and (max-width: 1399px) { html body .sidebar .sb-foot-row { grid-template-columns: auto auto auto; } html body .sidebar .sb-foot-row .sb-mini { padding-inline: 2px; font-size: 11.5px !important; } }
 .sb-more > summary { font: 600 10px/1 var(--font-body); letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.45); }
 
 /* ── Forms (Анкеты): a list on the left like the site's index, a clean sheet on the right ── */
@@ -1055,9 +1056,6 @@ html body #tab-polls .monitor-card { border-left: 0 !important; padding-left: 0 
   #tab-content .wys-bar-right .btn:not([id$="MetaBtn"]) > span { display: none; }
 
   /* "insert a block": the label on its own line, the choices in an even grid */
-  #tab-content .entry-inserts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
-  #tab-content .entry-inserts > :first-child:not(button) { grid-column: 1 / -1; }
-  #tab-content .entry-inserts .btn { width: 100%; min-height: 44px; justify-content: center; margin: 0; }
 
   /* sub-tabs and small toolbars stay in a row instead of a column */
   .tab-panel .studio-toolbar { display: flex !important; flex-wrap: wrap; gap: 8px; }
@@ -1394,28 +1392,7 @@ html body .wys-review-block > :is(.wys-ce, textarea, input):not([type="checkbox"
 html body .wys-review-block > :is(.wys-ce, textarea, input):focus { outline: none; border-color: #111 !important; }
 html body .wys-review-block > :is(div, section) :is(input, textarea) { border-radius: 12px !important; }
 
-/* review settings panel: no grey box */
-html body .rev-tools { background: none !important; border: 0 !important; border-top: 1px solid rgba(17,17,17,.1) !important; border-radius: 0 !important; box-shadow: none !important; padding: 20px 0 0 !important; }
-html body .rev-tools-row { display: grid !important; gap: 16px !important; }
-html body .rev-tools-block { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px !important; }
-html body .rev-tools-label { flex: 0 0 100%; font: 500 12px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-muted) !important; }
-html body .rev-badge {
-  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px !important; border-radius: 999px !important;
-  border: 1px solid rgba(17,17,17,.18) !important; background: transparent !important; color: var(--text) !important;
-  font: 500 13px/1 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; box-shadow: none !important;
-}
-html body .rev-badge.rev-badge-on { background: #111 !important; color: #fff !important; border-color: #111 !important; }
-html body .rev-rating { width: 96px !important; height: 40px; border: 1px solid rgba(17,17,17,.18) !important; border-radius: 999px !important; padding: 0 14px !important; background: transparent !important; font: 500 15px/1 var(--font-body) !important; }
-html body .rev-tools-hint { font: 400 12px/1.4 var(--font-body) !important; color: var(--text-muted) !important; letter-spacing: 0 !important; }
-html body .rev-checks { list-style: none; margin: 16px 0 0 !important; padding: 0 !important; display: grid; gap: 8px; }
-html body .rev-check { display: flex !important; gap: 10px; align-items: flex-start; padding: 0 !important; background: none !important; border: 0 !important; font: 400 13px/1.45 var(--font-body) !important; color: var(--text) !important; }
-html body .rev-check > span { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 11px/1 var(--font-body); background: #111; color: #fff; }
-html body .rev-check-warn > span { background: transparent; color: #111; box-shadow: inset 0 0 0 1.5px #111; }
-html body .rev-checks-ok { font: 400 13px/1.45 var(--font-body) !important; color: var(--text-muted) !important; }
-
-/* insert row and raw JSON */
-html body .entry-inserts { border: 0 !important; background: none !important; padding: 20px 0 0 !important; border-top: 1px solid rgba(17,17,17,.1) !important; border-radius: 0 !important; }
-html body .entry-inserts .btn-ai { background: transparent !important; color: var(--text) !important; }
+/* raw JSON */
 html body .raw-panel { border: 0 !important; background: none !important; padding: 0 !important; margin-top: 20px; box-shadow: none !important; }
 html body .raw-panel > summary {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px;
@@ -1449,12 +1426,6 @@ html body .raw-panel > summary::before { display: none !important; content: none
   html body #tab-content .wys-canvas,
   html body #revWysShell .wys-canvas { margin-inline: 0 !important; }
 }
-/* block-add strip: a plain line of text actions, not a boxed pill */
-html body .review-block-toolbar {
-  border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important;
-  background: var(--bg) !important; box-shadow: none !important; padding: 10px 0 !important; margin: 0 0 18px !important;
-}
-html body .review-block-toolbar > summary { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
 /* blocks: text sits on a hairline like every other field in the panel */
 html body .wys-review-block > :is(.wys-ce, textarea, input):not([type="checkbox"]) {
   border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important;
@@ -1489,10 +1460,6 @@ html body #tab-dashboard .dash-audit-bar-fill { height: 3px !important; backgrou
 /* app access stat box: no frame */
 html body #tab-appaccess .auth-summary { border: 0 !important; background: none !important; box-shadow: none !important; }
 @media (min-width: 861px) { html body #tab-content .entry-toolbar { max-width: 820px !important; } }
-html body .review-block-toolbar > summary :is(.review-block-toolbar-kicker, strong) {
-  font: 500 13px/1.2 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important;
-}
-html body .review-block-toolbar > summary .review-block-toolbar-kicker { color: var(--text-muted) !important; }
 html body #tab-appaccess .auth-summary > * { border: 0 !important; padding-left: 0 !important; background: none !important; }
 
 /* ══ v3.45 ═════════════════════════════════════════════════════════════ */
@@ -1507,7 +1474,7 @@ html body #tab-order .order-preview-cards > * { flex-shrink: 0; }
    were set at 8.3–10px and could not be read (uppercase eyebrows stay small) */
 html body :is(.form-hint, .monitor-timestamp, .metrics-why, .metric-hint, .pulse-ms, .pulse-cell-foot, .tl-head span,
   .cadence-n, .pp-sync-time, .pp-list-meta span, .pp-list-meta strong, .auth-pill span, .raw-shortcuts,
-  .review-structure-btn, .wys-hero-edit, .wys-gal-add, .visibility-entity-tab) {
+  .wys-hero-edit, .wys-gal-add, .visibility-entity-tab) {
   font-size: 11.5px !important; letter-spacing: 0 !important;
 }
 html body #tab-content small { font-size: 11.5px; }
@@ -1618,30 +1585,58 @@ html body #tab-forms .forms-empty h3 { font: 500 12px/1.3 var(--font-body) !impo
   html body.nav-sheet-open .sidebar #sbNav .tab-btn .sb-label { font: 500 16px/1.25 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
 }
 
-/* ── 3.52 Холст редактора набран как статья на сайте ──
-   Сайт: заголовки Cousine обычной толщины, текст Nunito 20/28 (телефон 16/26),
-   подписи и строка автора Nunito 12px капсом. Сравнивалось с /article/111. */
-#wysCanvas .wys-title { font-family: 'Cousine', monospace; font-weight: 400; font-size: clamp(36px, 4.4vw, 64px); line-height: 1.08; letter-spacing: .005em; }
-#wysCanvas .wys-kicker { font: 400 12px/16px 'Nunito', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(17,17,17,.6); }
-#wysCanvas .wys-meta-item { font: 400 12px/16px 'Nunito', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(17,17,17,.6); }
-#wysCanvas .wys-meta-item.wys-meta-role { color: #8a6a52; }
-#wysCanvas .wys-excerpt { font: 400 18px/1.55 'Nunito', sans-serif; font-style: normal; color: rgba(17,17,17,.75); }
-#wysCanvas .wys-p { font-family: 'Nunito', sans-serif; font-size: 20px; line-height: 28px; letter-spacing: .005em; color: rgba(17,17,17,.8); }
+/* ── 3.72 Холст редактора набран как статья на сайте ──
+   Колонка 644px, обложка во всю ширину, заголовок поверх неё, строка автора с
+   линейкой, теги в конце. Размеры сняты с живой /article/111. */
+#wysCanvas { --ink: #0d0c09; --quiet: #6b6966; container-type: inline-size; }
+#wysCanvas .wys-article { font-family: 'Nunito', sans-serif; color: var(--ink); }
+#wysCanvas .wys-article > *:not(.wys-top, .wys-hero) { padding-left: 88px; padding-right: 88px; }
+#wysCanvas .wys-article > .wys-top { position: relative; padding: 0; }
+#wysCanvas .wys-top.has-cover .wys-hero { aspect-ratio: 1440 / 836; }
+#wysCanvas .wys-title { margin: 32px 0 0; padding: 0 88px; max-width: none; font: 400 34px/1.12 'Cousine', monospace; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; color: var(--ink); }
+#wysCanvas .wys-excerpt { max-width: none; margin-top: 28px; padding-block: 0; font: 400 21px/1.45 'Nunito', sans-serif; color: var(--ink); }
+#wysCanvas .wys-excerpt-count { height: 0; margin: 0; overflow: visible; text-align: right; font: 400 13px/22px 'Nunito', sans-serif; color: var(--quiet); visibility: hidden; }
+#wysCanvas .wys-excerpt:focus + .wys-excerpt-count { visibility: visible; }
+#wysCanvas .wys-excerpt-count .is-over { color: #8f1d17; font-weight: 600; }
+#wysCanvas .wys-meta { display: block; margin-top: 36px; letter-spacing: 0; text-transform: none; }
+#wysCanvas .wys-meta-author { padding: 0 0 6px; border-bottom: 1px solid var(--ink); font: 400 22px/1.25 'Cousine', monospace; color: var(--ink); }
+#wysCanvas .wys-meta-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-top: 12px; }
+#wysCanvas .wys-meta-line > span { margin: 0; padding: 0; min-width: 24px; font: 600 13px/20px 'Nunito', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); }
+#wysCanvas .wys-meta-line > .wys-kicker { font-size: 15px; letter-spacing: .02em; color: var(--ink); }
+#wysCanvas .wys-body { margin-top: 44px; }
+#wysCanvas .wys-p { padding: 1px 0; font: 400 19px/1.7 'Nunito', sans-serif; letter-spacing: 0; color: var(--ink); }
 #wysCanvas .wys-p :is(b, strong) { font-weight: 700; }
-#wysCanvas .wys-h2 { font-family: 'Cousine', monospace; font-weight: 400; font-size: 24px; line-height: 32px; }
-#wysCanvas .wys-h3 { font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.5; }
-#wysCanvas .wys-note { border-left: 0; }
-#wysCanvas .wys-quote { border-left: 0; padding-left: 6px; font-family: 'Nunito', sans-serif; font-style: normal; font-size: 24px; line-height: 1.4; color: #111; }
-#wysCanvas .wys-figcap { font: 400 12px/16px 'Nunito', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(17,17,17,.6); }
+#wysCanvas .wys-h2 { margin: 44px 0 4px; padding: 0; font: 400 24px/32px 'Cousine', monospace; color: var(--ink); }
+#wysCanvas .wys-h3 { margin: 34px 0 8px; padding: 0; font: 600 19px/28.5px 'Nunito', sans-serif; color: var(--ink); }
+#wysCanvas .wys-quote { margin: 30px 0; padding: 0; border-left: 0; font: 400 24px/33.6px 'Cousine', monospace; color: #111; }
+#wysCanvas .wys-note { margin: 30px 0; padding: 16px 0 0; border: 0; border-top: 1px solid rgba(17,17,17,.2); background: none; font: 400 15px/1.55 'Nunito', sans-serif; color: var(--quiet); }
+#wysCanvas .wys-figcap { padding: 10px 0 0; text-align: center; font: 400 14px/20.3px 'Nunito', sans-serif; letter-spacing: 0; text-transform: none; color: var(--quiet); }
+#wysCanvas .wys-fig-align-full { width: calc(100% + 176px); margin-left: -88px; margin-right: -88px; }
+#wysCanvas .wys-tags { margin-top: 20px; }
+#wysCanvas .wys-tag { gap: 2px; padding: 4px 6px 4px 12px; border: 1px solid rgba(17,17,17,.24); border-radius: 999px; font: 700 13px/18px 'Nunito', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+/* Заголовок поверх обложки: та же ширина строки, что на сайте, поэтому и переносы те же. */
+@container (min-width: 600px) {
+  #wysCanvas .wys-top.has-cover::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(18,16,14,0) 35%, rgba(18,16,14,.5) 64%, rgba(18,16,14,.84) 100%); }
+  #wysCanvas .wys-top.has-cover .wys-title { position: absolute; z-index: 1; right: 36px; bottom: 32px; width: 14em; max-width: calc(100% - 72px); margin: 0; padding: 0; font-size: 29px; line-height: 1.1; color: #fff; caret-color: #fff; }
+  #wysCanvas .wys-top.has-cover .wys-title.is-empty::before { color: rgba(255,255,255,.7); }
+  #wysCanvas .wys-top.has-cover .wys-fig-over { z-index: 2; justify-content: flex-start; }
+  #wysCanvas .wys-top.has-cover .wys-fig-tools { top: 68px; bottom: auto; margin: 12px 12px 0; justify-content: flex-end; }
+}
+@container (max-width: 599px) {
+  #wysCanvas .wys-article > *:not(.wys-top, .wys-hero) { padding-left: 20px; padding-right: 20px; }
+  #wysCanvas .wys-title { margin-top: 22px; padding: 0 20px; font-size: clamp(26px, 7.4cqw, 34px); line-height: 1.12; }
+  #wysCanvas .wys-excerpt { margin-top: 18px; font-size: 19px; }
+  #wysCanvas .wys-meta { margin-top: 26px; }
+  #wysCanvas .wys-meta-author { font-size: 19px; }
+  #wysCanvas .wys-body { margin-top: 32px; }
+  #wysCanvas .wys-p { font-size: 18px; line-height: 1.65; }
+  #wysCanvas .wys-quote { font-size: 21px; line-height: 1.4; }
+  #wysCanvas .wys-fig-align-full { width: calc(100% + 40px); margin-left: -20px; margin-right: -20px; }
+}
 /* Правка без серой заливки: поле в фокусе отмечено тонкой линией снизу. */
 #wysCanvas :is(.wys-ce, .wys-rt):hover { background: transparent; }
 #wysCanvas :is(.wys-ce, .wys-rt):focus { background: transparent; box-shadow: inset 0 -1px 0 #111; }
 @media (max-width: 860px) {
-  #wysCanvas .wys-title { font-size: 30px; line-height: 1.25; }
-  #wysCanvas .wys-excerpt { font-size: 16px; }
-  #wysCanvas .wys-p { font-size: 16px; line-height: 26px; }
-  #wysCanvas .wys-h2 { font-size: 24px; line-height: 1.3; }
-  #wysCanvas .wys-quote { font-size: 19px; line-height: 1.45; }
   /* Меню блока на телефоне – полоса над доком. Раньше на телефонах с
      «наведением» оно оставалось привязанным к блоку сверху и к доку снизу и
      растягивалось в пустой белый прямоугольник поверх текста. */

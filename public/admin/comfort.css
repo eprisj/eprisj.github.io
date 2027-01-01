@@ -1,13 +1,4 @@
-/* Удобство: короткая шапка редактора, «Сохранить» под рукой, список анкет. */
-
-/* Редактор: фильтры и кнопки в два-три ряда, статья видна сразу */
-html body #tab-content .entry-toolbar { gap: 10px !important; margin-bottom: 12px !important; }
-html body #tab-content .toolbar-field-label {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-html body #tab-content .toolbar-field { gap: 0 !important; }
-html body #tab-content .toolbar-selects { gap: 4px 12px !important; }
-#wysSaveBtn[hidden] { display: none !important; }
+/* Удобство анкет: поиск, быстрая ссылка, «Сохранить» под рукой. */
 
 /* Анкеты: поиск и быстрая ссылка */
 html body #tab-forms .forms-search { display: block; width: 100%; max-width: 420px !important; margin: 0 0 8px; }
@@ -28,61 +19,9 @@ html body #tab-forms:has(#formsEditor .forms-top) .forms-search { display: none;
   #tab-forms .forms-row .forms-list-item { padding-right: 100px; }
 }
 
-#tab-content #wysSaveBtn svg { display: none; }
-@media (max-width: 860px) {
-  #tab-content #wysSaveBtn svg { display: block; width: 18px; height: 18px; }
-  #tab-content #wysSaveBtn span { display: none; }
-  html body #tab-content .wys-bar-right { gap: 4px; }
-}
-@media (max-width: 420px) {
-  html body #tab-content .wys-bar-right { gap: 2px !important; }
-  html body #tab-content #wysShell .wys-bar .wys-bar-right .btn { width: 40px !important; min-width: 40px !important; max-width: 40px !important; flex: 0 0 40px !important; padding: 0 !important; }
-}
-
-/* Шапка редактора: выбор записи и одна строка действий */
-html body #tab-content .entry-toolbar { flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 8px !important; }
-html body #tab-content .entry-toolbar .toolbar-selects { flex: 1 0 100%; grid-template-columns: 140px minmax(0, 1fr) auto !important; }
-html body #tab-content .entry-toolbar:not(.show-filters) .toolbar-field:has(#visualSearch, #visualStatusFilter, #visualSort) { display: none; }
-html body #tab-content .entry-toolbar.show-filters .toolbar-selects .toolbar-field:has(#visualSearch, #visualStatusFilter, #visualSort) { grid-row: 2; }
-#tab-content #entryFiltersBtn { grid-row: 1; grid-column: 3; min-height: 36px; }
-html body #tab-content .entry-toolbar :is(.toolbar-publication-row, .toolbar-buttons) { display: contents !important; }
-html body #tab-content .entry-toolbar .toolbar-publication-summary { order: 1; flex: 1 0 100%; margin: 0; }
-html body #tab-content .entry-toolbar :is(#visualPublishBtn, #previewLinkBtn, #goBtn, #checkEntryBtn) { order: 3; margin: 0 !important; }
-html body #tab-content .entry-toolbar #saveEntryBtn { order: 2; margin: 0 !important; }
-html body #tab-content .entry-toolbar .toolbar-more { order: 4; position: relative; margin-left: auto; }
-html body #tab-content .entry-toolbar .toolbar-entry-reach { order: 5; flex: 1 0 100%; }
-#tab-content .toolbar-more > summary { list-style: none; cursor: pointer; display: grid; place-items: center; min-width: 44px; min-height: 36px; padding: 0; }
-#tab-content .toolbar-more > summary::-webkit-details-marker { display: none; }
-.toolbar-more-menu { position: absolute; z-index: 40; right: 0; top: calc(100% + 6px); display: grid; min-width: 220px; padding: 6px; background: #fff; border: 1px solid #111; }
-html body #tab-content .toolbar-more-menu .btn { order: 0; width: 100% !important; justify-content: flex-start !important; border: 0 !important; background: none !important; color: #111 !important; margin: 0 !important; padding: 0 12px !important; min-height: 40px !important; text-decoration: none !important; }
-html body #tab-content .toolbar-more-menu .btn:hover, html body #tab-content .toolbar-more-menu .btn:focus-visible { background: #f1f1f1 !important; }
-html body #tab-content .toolbar-more-menu #deleteEntryBtn { color: #b3261e !important; }
-@media (max-width: 560px) {
-  html body #tab-content .entry-toolbar .toolbar-selects { grid-template-columns: minmax(0, 1fr) auto !important; }
-  html body #tab-content .entry-toolbar .toolbar-selects .toolbar-field { grid-column: 1 / -1; }
-  html body #tab-content .entry-toolbar .toolbar-selects .toolbar-field:has(#visualSection) { grid-column: 1; grid-row: 1; }
-  #tab-content #entryFiltersBtn { grid-column: 2; }
-  html body #tab-content .entry-toolbar .toolbar-selects .toolbar-field:has(#visualSearch, #visualStatusFilter, #visualSort) { grid-row: auto !important; }
-  html body #tab-content .entry-toolbar > :is(.toolbar-publication-row, .toolbar-buttons) > .btn { flex: 1 1 40%; min-height: 44px !important; padding: 0 8px !important; }
-  html body #tab-content .entry-toolbar #saveEntryBtn { flex: 1 1 100%; }
-  html body #tab-content .entry-toolbar .toolbar-more > summary { min-height: 44px; }
-}
-
 /* Анкета: название и «Сохранить» всегда на виду; обязательный вопрос одним нажатием */
 html body #formsEditor .forms-top { position: sticky; top: var(--forms-top-offset, 88px); z-index: 20; background: #fff; }
 html body #tab-forms #formsEditor .forms-field-tools .forms-field-req[aria-pressed="false"] { opacity: .3; }
 html body #tab-forms #formsEditor .forms-field-tools .forms-field-req[aria-pressed="true"] { color: #111 !important; opacity: 1; }
 html body #tab-forms #formsEditor .forms-field-tools [data-field-copy] { display: inline-grid !important; place-items: center; }
 @media (max-width: 860px) { html body #formsEditor .forms-top { position: static; } }
-
-/* Точные места в сетке: раздел, запись, «Фильтры»; ниже статус, поиск, порядок */
-@media (min-width: 561px) {
-  html body #tab-content .entry-toolbar .toolbar-selects { grid-template-columns: 140px minmax(0, 1fr) 190px !important; }
-  html body #tab-content .entry-toolbar .toolbar-selects .toolbar-field:has(#visualSection) { grid-column: 1; grid-row: 1; }
-  html body #tab-content .entry-toolbar .toolbar-selects .toolbar-field:has(#visualEntry) { grid-column: 2; grid-row: 1; }
-  html body #tab-content .entry-toolbar.show-filters .toolbar-selects .toolbar-field:has(#visualStatusFilter) { grid-column: 1; grid-row: 2; }
-  html body #tab-content .entry-toolbar.show-filters .toolbar-selects .toolbar-field:has(#visualSearch) { grid-column: 2; grid-row: 2; }
-  html body #tab-content .entry-toolbar.show-filters .toolbar-selects .toolbar-field:has(#visualSort) { grid-column: 3; grid-row: 2; }
-  #tab-content #entryFiltersBtn { justify-self: end; }
-}
-html body #tab-content .toolbar-more-menu :is(#addEntryBtn, #visualDraftBtn, #visualHideBtn, #deleteEntryBtn) { border: 0 !important; border-radius: 0 !important; text-decoration: none !important; }

@@ -1,0 +1,221 @@
+/* Верх редактора статей и обзоров, строка действий, настройки записи.
+   Подключён последним: поверх styles.css, site-look.css и editor.css. */
+#tab-content { --quiet: #6b6966; --hair: rgba(17,17,17,.14); }
+html body #tab-content :is(.entry-toolbar, .wys-bar, .entry-actions) [hidden] { display: none !important; }
+
+/* ── Раздел, открытая запись, новая запись ── */
+html body #tab-content .entry-toolbar { display: block !important; max-width: 820px !important; margin: 0 0 6px !important; padding: 0 !important; }
+.entry-line { position: relative; display: flex; align-items: center; gap: 10px; }
+.entry-kind { display: flex; flex: none; padding: 3px; border-radius: 999px; background: #f2f2f0; }
+.entry-kind button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #111; font: 600 14px/1 var(--font-body); cursor: pointer; }
+.entry-kind button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(17,17,17,.14); }
+.entry-pick-box { flex: 1 1 auto; min-width: 0; }
+.entry-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 16px 0 6px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--hair); color: #111; text-align: left; cursor: pointer; }
+.entry-pick:hover, .entry-pick[aria-expanded="true"] { box-shadow: inset 0 0 0 1px #111; }
+.entry-pick-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/1.3 var(--font-body); }
+.entry-pick > .btn-icon { flex: none; width: 18px; height: 18px; margin: 0; }
+.entry-pic { flex: none; display: block; width: 46px; height: 32px; overflow: hidden; border-radius: 16px; background: #ecece9; }
+.entry-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html body #tab-content #addEntryBtn { flex: none; min-height: 44px !important; margin: 0 !important; padding: 0 18px !important; }
+.entry-line :is(button, .entry-pick):focus-visible, .entry-picker :is(button, select):focus-visible, .entry-state:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+/* ── Список записей ── */
+.entry-picker { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-direction: column; max-height: min(620px, calc(100dvh - 190px)); overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(17,17,17,.1), 0 24px 64px rgba(17,17,17,.2); }
+.entry-picker-head { display: flex; align-items: center; padding: 10px 10px 0; }
+html body #tab-content .entry-picker input#entryPickerQ { flex: 1; width: 100%; min-width: 0; height: 44px !important; min-height: 0 !important; margin: 0; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; background: #f2f2f0 !important; box-shadow: none !important; outline: 0; font: 400 15px/1.2 var(--font-body) !important; color: #111; }
+#entryPickerQ::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
+.entry-picker-x { display: none; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #111; cursor: pointer; }
+.entry-picker-x .btn-icon { width: 20px; height: 20px; margin: 0; }
+.entry-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px 8px 10px; }
+.entry-picker-states { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.entry-picker-states button { flex: none; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--quiet); font: 600 13px/1 var(--font-body); white-space: nowrap; cursor: pointer; }
+.entry-picker-states button:hover { color: #111; }
+.entry-picker-states button[aria-pressed="true"] { background: #111; color: #fff; }
+html body #tab-content .entry-picker select#entryPickerSort { flex: none; width: auto; height: 34px !important; min-height: 0 !important; margin: 0; padding: 0 24px 0 6px !important; border: 0 !important; background-color: transparent !important; background-position: right 4px center !important; box-shadow: none !important; font: 600 13px/1 var(--font-body) !important; color: var(--quiet); cursor: pointer; }
+.entry-picker-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 10px; }
+.entry-opt { display: flex; align-items: center; gap: 14px; padding: 7px 10px; border-radius: 12px; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.entry-opt.is-on { background: #f2f2f0; }
+.entry-opt .entry-pic { width: 72px; height: 48px; border-radius: 8px; }
+.entry-opt-title { flex: 1 1 auto; min-width: 0; font: 600 15px/1.3 var(--font-body); color: #111; overflow-wrap: anywhere; }
+.entry-opt-title small { display: block; margin-top: 2px; font: 400 13px/1.3 var(--font-body); color: var(--quiet); }
+.entry-opt-state { flex: none; max-width: 130px; text-align: right; font: 400 13px/1.3 var(--font-body); color: var(--quiet); }
+.entry-opt-state:not(.is-live) { color: #111; font-weight: 600; }
+.entry-none { margin: 0; padding: 26px 12px; text-align: center; font: 400 15px/1.4 var(--font-body); color: var(--quiet); }
+
+/* ── Строка действий: одна на статью, всегда на виду ── */
+html body #tab-content .wys-bar { min-height: 56px; margin: 0 0 12px; padding: 6px 0 !important; gap: 8px 12px; }
+html body #tab-content .wys-bar-left { flex: 0 1 auto; min-width: 0; gap: 10px; }
+html body #tab-content .wys-bar-right { flex: 1 1 auto; justify-content: flex-end; flex-wrap: nowrap; gap: 2px; }
+.entry-state { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #f2f2f0; color: #111; font: 600 14px/1.2 var(--font-body); white-space: nowrap; cursor: pointer; }
+.entry-state:hover { background: #e6e6e2; }
+.entry-state:empty { display: none; }
+.entry-state[data-state="live"] { padding-left: 0; background: none; color: var(--quiet); }
+.entry-state[data-state="live"]:hover { color: #111; }
+html body #tab-content .wys-bar .btn { flex: none; width: auto; height: 40px !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; font-size: 14px !important; white-space: nowrap; }
+html body #tab-content .wys-bar .btn.is-icon { display: inline-grid; place-items: center; width: 40px !important; min-width: 40px !important; padding: 0 !important; border-color: transparent !important; border-radius: 50% !important; }
+html body #tab-content .wys-bar .btn.is-icon:hover:not(:disabled) { background: #f2f2f0 !important; }
+html body #tab-content .wys-bar .btn .btn-icon { width: 20px; height: 20px; margin: 0; }
+html body #tab-content .wys-bar .btn:is(#wysMetaBtn, #revMetaBtn) { border-color: transparent !important; padding: 0 12px !important; gap: 8px; }
+html body #tab-content .wys-bar .btn:is(#wysMetaBtn, #revMetaBtn):hover, html body #tab-content .wys-bar .btn[aria-expanded="true"] { background: #f2f2f0 !important; }
+/* План справа виден и так: кнопка нужна, только когда ему не хватает места. */
+@media (min-width: 1400px) { html body:not(.go-side-on) #tab-content .wys-bar #wysPlanBtn { display: none !important; } }
+.entry-actions { display: flex; align-items: center; gap: 2px; }
+html body #tab-content .entry-actions #saveEntryBtn { order: 0; min-width: 116px; margin-left: 6px !important; }
+html body #tab-content .entry-actions #visualPublishBtn { margin-left: 6px !important; }
+html body #tab-content .entry-actions #visualPublishBtn:disabled { display: inline-flex !important; }
+html body #tab-content .entry-actions #visualPublishBtn[hidden] { display: none !important; }
+/* Главная кнопка одна: у черновика «Опубликовать», у вышедшей «Сохранить». */
+html body #tab-content .entry-actions:has(#visualPublishBtn[hidden]) #saveEntryBtn { background: #111 !important; border-color: #111 !important; color: #fff !important; }
+html body #tab-content .entry-actions:has(#visualPublishBtn[hidden]) #saveEntryBtn[data-save="published"] { background: none !important; border-color: rgba(17,17,17,.2) !important; color: #111 !important; }
+
+/* ── Меню «⋯» ── */
+.toolbar-more { position: relative; }
+.toolbar-more > summary { list-style: none; cursor: pointer; }
+.toolbar-more > summary .btn-icon { stroke-width: 3; }
+.toolbar-more > summary::-webkit-details-marker { display: none; }
+.toolbar-more-menu { position: absolute; z-index: 40; right: 0; top: calc(100% + 6px); min-width: 268px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(17,17,17,.1), 0 18px 48px rgba(17,17,17,.16); }
+html body #tab-content .toolbar-more-menu button { display: block; width: 100%; min-height: 40px; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 9px; background: none !important; color: #111 !important; font: 400 15px/1.2 var(--font-body) !important; text-align: left; text-decoration: none !important; cursor: pointer; }
+html body #tab-content .toolbar-more-menu :is(button, #deleteEntryBtn.is-danger):is(:hover, :focus-visible) { background: #f2f2f0 !important; outline: 0; }
+html body #tab-content .toolbar-more-menu #deleteEntryBtn.is-danger { min-height: 40px; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; color: #8f1d17 !important; }
+.toolbar-more-menu hr { height: 1px; margin: 6px 12px; border: 0; background: rgba(17,17,17,.1); }
+#revWysShell #wysDeviceBtn { display: none !important; }
+.rev-add .toolbar-more-menu { min-width: 220px; }
+/* Узкое окно с боковым меню: «Настройки» значком, чтобы панель стояла в одну строку. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  html body #tab-content .wys-bar :is(#wysMetaBtn, #revMetaBtn) { width: 40px; min-width: 40px; padding: 0 !important; justify-content: center; }
+  html body #tab-content .wys-bar :is(#wysMetaBtn, #revMetaBtn) > span { display: none !important; }
+}
+html body #tab-content .rev-add > summary { gap: 6px; }
+
+/* ── Обзор ── */
+html body #revWysShell .wys-review-featured { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-left: auto; font: 400 15px/1.2 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: #111 !important; cursor: pointer; }
+/* Как на странице обзора: заголовок обычной толщины, тема мелко, вердикт текстом. */
+html body #revWysShell #revCanvas .wys-review .wys-kicker { font: 700 14px/1.3 var(--font-body) !important; letter-spacing: .04em !important; color: #111 !important; }
+html body #revWysShell #revCanvas .wys-review .wys-title { margin: 14px 0 0 !important; font: 400 44px/1.1 var(--font-display) !important; letter-spacing: -.01em !important; text-transform: none !important; }
+html body #revWysShell #revCanvas .wys-review .wys-excerpt { margin: 14px 0 0 !important; font: 600 13px/1.6 var(--font-body) !important; letter-spacing: .06em !important; text-transform: uppercase; color: var(--quiet) !important; }
+html body #revWysShell #revCanvas .wys-review .wys-review-verdict { margin: 28px 56px 36px !important; padding: 0 !important; border: 0 !important; background: none !important; font: 400 23px/1.45 var(--font-body) !important; font-style: normal !important; color: #111 !important; }
+html body #revWysShell .wys-review-proscons { gap: 40px; margin-top: 40px; }
+html body #revWysShell .wys-review-proscol-label { margin: 0 0 8px; font: 600 15px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: #111 !important; }
+html body #revWysShell .wys-review-chip { display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: start; gap: 8px; margin: 0; padding: 4px 0; border-bottom: 1px solid var(--hair); }
+html body #revWysShell .wys-review-chip .wys-ce { min-height: 24px; padding: 5px 0; font: 400 16px/1.5 var(--font-body) !important; color: #111 !important; outline: 0; }
+html body #revWysShell .wys-review-chip .wys-mini-x { display: grid; place-items: center; width: 32px; height: 32px; margin: 2px 0 0; padding: 0; border: 0 !important; border-radius: 50% !important; background: none !important; color: var(--quiet) !important; opacity: 0; }
+html body #revWysShell .wys-review-chip:is(:hover, :focus-within) .wys-mini-x { opacity: 1; }
+html body #revWysShell .wys-review-chip .wys-mini-x:hover { background: #f2f2f0 !important; color: #111 !important; }
+html body #revWysShell .wys-review-add { min-height: 40px; margin: 4px 0 0; padding: 0; border: 0; background: none; font: 400 15px/1.2 var(--font-body); color: var(--quiet); cursor: pointer; }
+html body #revWysShell .wys-review-add:hover { color: #111; }
+html body #revWysShell .wys-review-meta-row { align-items: baseline; gap: 6px 10px; }
+@media (hover: none) { html body #revWysShell .wys-review-chip .wys-mini-x { opacity: 1; } }
+html body #tab-content .rev-tools { margin: 40px 0 0; padding: 0 56px; }
+.rev-tools-title { margin: 0 0 10px; font: 600 15px/1.3 var(--font-body); color: #111; }
+.rev-checks { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; font: 400 15px/1.45 var(--font-body); color: #111; }
+.rev-check-bad { color: #8f1d17; }
+
+/* ── Настройки записи ── */
+html body .wys-shell > .wys-meta-drawer { width: 380px; max-width: 100vw; border: 0; box-shadow: -14px 0 44px rgba(17,17,17,.16); color: #111; }
+html body .wys-shell > .wys-meta-drawer .wys-meta-drawer-head { flex: none; min-height: 60px; padding: 8px 12px 8px 24px; border: 0; font: 400 19px/1.2 var(--font-display) !important; letter-spacing: 0; text-transform: none; }
+html body .wys-meta-drawer .wys-meta-drawer-head .btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0 !important; border-radius: 50%; }
+html body .wys-meta-drawer .wys-meta-drawer-head .btn:hover { background: #f2f2f0 !important; }
+html body .wys-meta-drawer .wys-meta-drawer-head .btn-icon { width: 20px; height: 20px; margin: 0; }
+html body .wys-shell > .wys-meta-drawer .wys-meta-drawer-body { display: block; padding: 4px 24px calc(32px + env(safe-area-inset-bottom)); }
+.set-group { display: grid; gap: 14px; padding: 0 0 30px; }
+html body .set-group h3 { margin: 0; font: 700 16px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body .set-group .wys-meta-field { display: grid; gap: 6px; }
+html body #tab-content .set-group .wys-meta-field > span { display: flex; justify-content: space-between; margin: 0; font: 400 14px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--quiet) !important; }
+html body .set-group .wys-meta-field output { font-variant-numeric: tabular-nums; }
+html body .set-group .wys-meta-field output.is-over { color: #8f1d17; font-weight: 600; }
+html body #tab-content .set-group :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; min-height: 44px; margin: 0; font: 400 15px/1.4 var(--font-body) !important; color: #111; }
+html body #tab-content .set-group textarea { display: block; resize: vertical; }
+html body .set-group .wys-meta-check { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0; }
+html body .set-group .wys-meta-check input { width: 18px; height: 18px; margin: 0; accent-color: #111; }
+html body .set-group .wys-meta-check span { font: 400 15px/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: #111; }
+html body .set-group .release-slot-note { margin: 0; font: 400 13px/1.4 var(--font-body); color: var(--quiet); opacity: 1; }
+html body .set-group .release-slot-note.is-busy { color: #8f1d17; }
+html body .set-group .release-slot-note:empty { display: none; }
+html body .set-group .btn { min-height: 44px !important; justify-self: start; }
+html body .set-group [data-author-picker] { gap: 14px; }
+.set-author { display: flex; align-items: center; gap: 12px; }
+.set-author-pic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 50%; background: #ecece9; font: 400 18px/1 var(--font-display); }
+.set-author-pic img { width: 100%; height: 100%; object-fit: cover; }
+html body .set-author .set-author-name { flex: 1; min-width: 0; font: 600 15px/1.3 var(--font-body); color: #111; letter-spacing: 0; text-transform: none; }
+.set-author-name small { display: block; font: 400 13px/1.3 var(--font-body); color: var(--quiet); }
+.set-author-form { display: grid; gap: 14px; }
+.set-author-form strong { font: 700 15px/1.3 var(--font-body); }
+.set-author-do { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Выдача Google показана её же цветами: так её и увидят. */
+.set-google { display: grid; gap: 3px; font: 400 14px/1.45 Arial, sans-serif; overflow-wrap: anywhere; }
+.set-google span { font-size: 13px; color: #4d5156; }
+.set-google strong { font: 400 18px/1.3 Arial, sans-serif; color: #1a0dab; }
+.set-google p { margin: 0; color: #4d5156; }
+.set-views { margin: 0; font: 400 14px/1.4 var(--font-body); color: var(--quiet); }
+
+/* ── Автор в конце статьи ── */
+html body #tab-content .registry-author-block.wys-author-footer { display: flex; flex-wrap: wrap; gap: 16px 20px; margin: 48px 88px 0; padding: 24px 0 0 !important; border: 0 !important; border-top: 1px solid var(--hair) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.wys-author-footer .registry-author-avatar { flex: none; width: 72px; height: 72px; border: 0; border-radius: 50%; background: #ecece9; font: 400 26px/1 var(--font-display); }
+html body #tab-content .wys-author-footer .registry-author-grid { flex: 1 1 300px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+html body #tab-content .wys-author-footer .registry-author-grid label:first-child { grid-column: 1 / -1; }
+html body #tab-content .wys-author-footer .registry-author-grid label { display: grid; gap: 6px; min-width: 0; }
+html body #tab-content .wys-author-footer .registry-author-grid label > span { margin: 0; font: 400 14px/1.3 var(--font-body) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--quiet) !important; }
+html body #tab-content .wys-author-footer :is(.registry-author-grid, .registry-coauthor-add) :is(input, select) { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; font: 400 15px/1.3 var(--font-body) !important; }
+html body #tab-content .wys-author-footer .registry-coauthors { flex: 1 0 100%; margin: 0; }
+html body #tab-content .wys-author-footer .registry-coauthors-label { font: 400 14px/1.3 var(--font-body) !important; color: var(--quiet); }
+html body #tab-content #revWysShell .registry-author-block.wys-author-footer { margin-inline: 56px; }
+
+@media (min-width: 861px) { html body #wysShell .wys-canvas:not(.mobile) .wys-hero.is-empty .pic-empty { padding-inline: 88px; } }
+
+/* «+» между блоками не спорит с панелью выделенного текста. */
+body:has(.wys-seltool.on) .wys-insert-btn { opacity: 0 !important; }
+
+/* ── Телефон ── */
+@media (max-width: 860px) {
+  .entry-line { flex-wrap: wrap; gap: 8px; }
+  .entry-kind { flex: 1 1 auto; }
+  .entry-kind button { flex: 1; min-height: 38px; }
+  .entry-pick-box { order: 3; flex: 1 0 100%; }
+  html body #tab-content #addEntryBtn { flex: none !important; width: auto !important; min-height: 44px !important; font-size: 14px !important; }
+  .entry-picker { position: fixed; z-index: 1300; inset: 0; max-height: none; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top); }
+  .entry-picker-x { display: grid; margin-right: -4px; }
+  html body #tab-content .entry-picker input#entryPickerQ { font-size: 16px !important; }
+  .entry-picker-states button, html body #tab-content .entry-picker select#entryPickerSort { min-height: 44px !important; }
+  .entry-picker-list { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .entry-opt .entry-pic { width: 64px; height: 44px; }
+  .entry-opt { flex-wrap: nowrap; }
+  .entry-opt-state { max-width: 84px; }
+
+  /* Первый ряд: состояние, сохранить, опубликовать. Второй: значки. */
+  html body #tab-content .wys-bar { display: flex !important; flex-flow: row wrap !important; align-items: center; gap: 4px 6px; min-height: 0; padding: 6px 0 !important; }
+  html body #tab-content :is(.wys-bar-left, .wys-bar-right, .entry-actions) { display: contents !important; }
+  html body #tab-content .wys-bar .entry-state { order: 0; flex: 0 1 auto; display: block; min-width: 0; min-height: 44px; margin-right: auto; padding-inline: 12px; overflow: hidden; text-overflow: ellipsis; }
+  html body #tab-content .wys-bar .entry-state[data-state="live"] { padding-left: 0; }
+  html body #tab-content .wys-save-state:is(.error, .error-final, .nopw) { order: 2; flex: 1 0 100%; justify-content: center; }
+  html body #tab-content .wys-bar .btn { order: 3; min-height: 44px !important; height: 44px !important; }
+  html body #tab-content .wys-bar :is(#saveEntryBtn, #visualPublishBtn) { order: 1; flex: none !important; width: auto !important; min-width: 0; margin: 0 !important; padding: 0 12px !important; }
+  html body #tab-content .wys-bar #saveEntryBtn > span { display: inline !important; }
+  html body #tab-content .wys-bar::after { content: ''; order: 2; flex: 1 0 100%; height: 0; }
+  html body #tab-content .wys-bar .btn:is(.is-icon, #wysMetaBtn, #revMetaBtn) { flex: 1 1 40px !important; width: auto !important; min-width: 40px !important; max-width: 64px !important; padding: 0 !important; display: inline-grid; place-items: center; }
+  html body #tab-content .wys-bar .btn:is(#wysMetaBtn, #revMetaBtn) > span { display: none !important; }
+  html body #tab-content .wys-bar .toolbar-more { order: 4; flex: 1 1 40px; max-width: 64px; }
+  html body #tab-content .wys-bar .toolbar-more > summary { width: 100% !important; max-width: none !important; }
+  html body #tab-content .wys-bar .ed-find { order: 5; }
+  html body #tab-content .wys-bar .rev-add > summary { padding: 0 !important; }
+  html body #tab-content .wys-bar .rev-add > summary > span { display: none; }
+  html body #tab-content .rev-add .toolbar-more-menu { right: auto; left: 0; display: grid; grid-template-columns: 1fr 1fr; width: calc(100vw - 40px); }
+  html body #tab-content .rev-add .toolbar-more-menu :is(hr, hr + button) { grid-column: 1 / -1; }
+  html body #tab-content .wys-bar .rev-add { order: 3; }
+  html body #tab-content .wys-bar .rev-add > summary { border-color: transparent !important; }
+  html body #tab-content .rev-tools { padding: 0 20px; }
+  html body #revWysShell #revCanvas .wys-review .wys-title { font-size: 30px !important; }
+  html body #revWysShell #revCanvas .wys-review .wys-review-verdict { margin-inline: 20px !important; font-size: 20px !important; }
+  html body #revWysShell .wys-review-proscons { grid-template-columns: 1fr; gap: 28px; }
+  html body #tab-content .wys-bar #wysFullBtn, #wysDeviceBtn { display: none !important; }
+
+  /* Обложка и фото от края до края, текст с одним полем, а не с двумя */
+  html body #tab-content #wysShell .wys-scroll { margin-inline: -20px; }
+  html body #tab-content #wysCanvas .wys-article > .wys-top { padding: 0 !important; }
+  html body #tab-content .toolbar-more-menu button { min-height: 46px; }
+
+  html body .wys-shell > .wys-meta-drawer { inset: 0; width: 100%; height: 100dvh; z-index: 1300; padding-top: env(safe-area-inset-top); }
+  html body #tab-content .set-group :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px !important; }
+  html body #tab-content :is(#wysShell, #revWysShell) .registry-author-block.wys-author-footer { margin-inline: 20px; }
+  html body #tab-content .wys-author-footer .registry-author-grid { grid-template-columns: 1fr; }
+  html body #tab-content .wys-author-footer :is(.registry-author-grid, .registry-coauthor-add) :is(input, select) { font-size: 16px !important; }
+}
