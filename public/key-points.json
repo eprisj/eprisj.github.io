@@ -1,6 +1,25 @@
 {
   "about": "In brief: a short summary shown at the end of a piece in the EPRIS app. Keyed by article id. Each text is a plain English string or {\"EN\": …, \"UA\": …}. Set \"hidden\": true to pull one.",
   "pieces": {
+    "134": {
+      "name": "Cornelia Parker",
+      "who": "British sculptor and installation artist, born in Cheshire in 1956",
+      "did": [
+        "Thirty Pieces of Silver (1988–89): silver plate flattened by a steamroller and hung in thirty pools",
+        "Cold Dark Matter: An Exploded View (1991): a garden shed blown up by the British Army, hung round a light bulb",
+        "Breathless (2001) and Perpetual Canon (2004): brass bands squashed flat",
+        "War Room and Magna Carta (An Embroidery), both 2015",
+        "Transitional Object (PsychoBarn) on the roof of the Met, New York, 2016"
+      ],
+      "themes": [
+        "destruction and repair",
+        "the history of objects",
+        "shadows",
+        "asking for favours"
+      ],
+      "why": "She breaks ordinary things and hangs the pieces at the moment when they could still go either way.",
+      "new": "She made the explosion stand still, so that people could walk round it."
+    },
     "133": {
       "name": "Bianchetto",
       "who": "The white overpaint of Maison Margiela, the Paris house founded in 1988 by Martin Margiela and Jenny Meirens",
