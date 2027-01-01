@@ -12344,6 +12344,27 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Редкое спрятано: фильтры списка и меню «⋯».
+(() => {
+  const filters = document.getElementById('entryFiltersBtn');
+  const bar = document.querySelector('#tab-content .entry-toolbar');
+  const more = document.getElementById('entryMore');
+  filters?.addEventListener('click', () => {
+    const open = bar.classList.toggle('show-filters');
+    filters.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById('visualSearch')?.focus();
+  });
+  if (!more) return;
+  document.addEventListener('click', (event) => {
+    if (!more.contains(event.target) || event.target.closest('.toolbar-more-menu button')) more.open = false;
+  });
+  more.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    more.open = false;
+    more.querySelector('summary').focus();
+  });
+})();
+
 // «Сохранить» в строке редактора: появляется, когда верхняя кнопка уехала.
 (() => {
   const main = document.getElementById('saveEntryBtn');
@@ -18373,7 +18394,8 @@ function renderFormFieldRow(field, index) {
           ${FORM_FIELD_TYPES.map(([value, label]) => `<option value="${value}"${field.type === value ? ' selected' : ''}>${FORM_TYPE_SHORT[value] || label}</option>`).join('')}
         </select>
         <span class="forms-field-tools">
-          <button class="btn btn-sm forms-field-more" type="button" data-field-toggle="${index}" aria-expanded="${open}" title="Настройки вопроса">${field.required ? '✱' : '⋯'}</button>
+          ${['section', 'image'].includes(field.type) ? '' : `<button class="btn btn-sm forms-field-req" type="button" data-field-req="${index}" aria-pressed="${Boolean(field.required)}" aria-label="Обязательный вопрос ${index + 1}" title="${field.required ? 'Обязательный' : 'Сделать обязательным'}">✱</button>`}
+          <button class="btn btn-sm forms-field-more" type="button" data-field-toggle="${index}" aria-expanded="${open}" aria-label="Настройки вопроса ${index + 1}" title="Настройки вопроса">⋯</button>
           <button class="btn btn-sm" type="button" data-field-up="${index}" ${index === 0 ? 'disabled' : ''} title="Выше">↑</button>
           <button class="btn btn-sm" type="button" data-field-down="${index}" title="Ниже">↓</button>
           <button class="btn btn-sm" type="button" data-field-copy="${index}" title="Дублировать">⧉</button>
@@ -19021,6 +19043,16 @@ function bindFormEditor() {
   if (host.dataset.bound === '1') return;
   host.dataset.bound = '1';
   host.addEventListener('click', async (event) => {
+    const required = event.target.closest('[data-field-req]');
+    if (required) {
+      collectFormDraft();
+      const at = Number(required.dataset.fieldReq);
+      formsDraft.fields[at].required = !formsDraft.fields[at].required;
+      formsDirty = true;
+      renderFormEditor();
+      document.querySelector(`[data-field-req="${at}"]`)?.focus();
+      return;
+    }
     const toggle = event.target.closest('[data-field-toggle]');
     if (toggle) {
       const index = Number(toggle.dataset.fieldToggle);
@@ -19197,8 +19229,20 @@ function bindFormEditor() {
     if (!target) return;
     if (target.dataset.fieldRemove !== undefined) {
       collectFormDraft();
-      formsDraft.fields.splice(Number(target.dataset.fieldRemove), 1);
+      const at = Number(target.dataset.fieldRemove);
+      const draft = formsDraft;
+      const [removed] = draft.fields.splice(at, 1);
+      formsDirty = true;
+      formsOpenFields.clear();
       renderFormEditor();
+      showToastWithAction('info', 'Вопрос удалён', 'Отменить', () => {
+        if (formsDraft !== draft || draft.fields.includes(removed)) return;
+        collectFormDraft();
+        draft.fields.splice(at, 0, removed);
+        formsDirty = true;
+        formsOpenFields.clear();
+        renderFormEditor();
+      }, 6000);
       return;
     }
     if (target.dataset.fieldUp !== undefined || target.dataset.fieldDown !== undefined) {
@@ -19208,6 +19252,8 @@ function bindFormEditor() {
       if (next < 0 || next >= formsDraft.fields.length) return;
       const fields = formsDraft.fields;
       [fields[index], fields[next]] = [fields[next], fields[index]];
+      formsDirty = true;
+      formsOpenFields.clear();
       renderFormEditor();
       return;
     }
