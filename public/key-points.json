@@ -1,6 +1,24 @@
 {
   "about": "In brief: a short summary shown at the end of a piece in the EPRIS app. Keyed by article id. Each text is a plain English string or {\"EN\": …, \"UA\": …}. Set \"hidden\": true to pull one.",
   "pieces": {
+    "133": {
+      "name": "Bianchetto",
+      "who": "The white overpaint of Maison Margiela, the Paris house founded in 1988 by Martin Margiela and Jenny Meirens",
+      "did": [
+        "1989: Salvation Army furniture painted white for the design studio, and the Tabi boot in the same year",
+        "From 1991: denim, later leather jackets, hats and sneakers",
+        "1992 and 1996: paint on the models’ arms, hands and legs",
+        "April 2026: a badminton hall in Shenzhen, where the public painted their own clothes"
+      ],
+      "themes": [
+        "the blank slate",
+        "wear and time",
+        "white as a signature",
+        "shared authorship"
+      ],
+      "why": "The paint is meant to crack. The wearer finishes the work, and the house publishes the instructions for doing it at home.",
+      "new": "Instead of hiding age, it made a surface that records it."
+    },
     "97": {
       "name": "Yayoi Kusama",
       "who": "Japanese artist, 1929–2026; painter, sculptor and maker of rooms",
