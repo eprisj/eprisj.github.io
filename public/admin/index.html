@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="./go.css?v=1" />
     <link rel="stylesheet" href="./editor.css?v=2" />
     <link rel="stylesheet" href="./issues.css?v=1" />
+    <link rel="stylesheet" href="./comfort.css?v=1" />
   </head>
   <body>
     <div id="toastContainer" class="toast-container"></div>
@@ -829,6 +830,7 @@
                     <button id="wysUndoBtn" class="btn btn-sm" type="button" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 4 12l5 4"></path><path d="M4 12h9a7 7 0 0 1 7 7"></path></svg></button>
                     <button id="wysRedoBtn" class="btn btn-sm" type="button" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить" disabled><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"></path><path d="M3 5v5h5"></path><path d="M4 13a8 8 0 0 0 14.8 4L21 14"></path><path d="M21 19v-5h-5"></path></svg></button>
                     <span class="toolbar-sep"></span>
+                    <button id="wysSaveBtn" class="btn btn-sm btn-primary" type="button" title="Сохранить запись (⌘S)" aria-label="Сохранить запись" hidden><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg><span>Сохранить</span></button>
                     <button id="wysMetaBtn" class="btn btn-sm" type="button" title="Настройки публикации" aria-label="Настройки"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .51V20a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15H4a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 5.6V5a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 5.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9H20a2 2 0 0 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15Z"></path></svg><span>Настройки</span></button>
                     <button id="wysPlanBtn" class="btn btn-sm" type="button" title="План статьи" aria-label="План статьи" aria-expanded="false"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"></path></svg></button>
                     <button id="wysFindBtn" class="btn btn-sm" type="button" title="Найти и заменить (⌘F)" aria-label="Найти и заменить"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg></button>
@@ -1390,6 +1392,7 @@
                 <button class="btn btn-sm" type="button" data-template="portfolio">Портфолио</button>
                 <button class="btn btn-sm" type="button" data-template="blank">С нуля</button>
               </div>
+              <input type="search" id="formsSearch" class="forms-search" placeholder="Найти анкету" aria-label="Найти анкету">
               <div class="forms-layout">
                 <aside class="forms-list" id="formsList"><p class="muted">Загрузка…</p></aside>
                 <div class="forms-editor" id="formsEditor"></div>
@@ -1655,7 +1658,7 @@
         });
       })();
     </script>
-    <script src="./app.js?v=7.54" type="module"></script>
+    <script src="./app.js?v=7.55" type="module"></script>
     <script src="./pulse-tab.js?v=1" defer></script>
     <script src="./check.js?v=2" defer></script>
     <script src="./desk.js?v=2" defer></script>

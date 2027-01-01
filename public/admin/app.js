@@ -12334,12 +12334,25 @@ async function autoSyncVisualToEditor() {
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
-    const btn = document.getElementById('saveBtn');
+    // Сохраняется то, что на экране: открытая анкета или запись, иначе всё.
+    const onScreen = document.getElementById('tab-forms')?.classList.contains('active') ? document.getElementById('formSave')
+      : document.getElementById('tab-content')?.classList.contains('active') ? document.getElementById('saveEntryBtn') : null;
+    const btn = onScreen || document.getElementById('saveBtn');
     if (btn && !btn.disabled) {
       btn.click();
     }
   }
 });
+
+// «Сохранить» в строке редактора: появляется, когда верхняя кнопка уехала.
+(() => {
+  const main = document.getElementById('saveEntryBtn');
+  const dock = document.getElementById('wysSaveBtn');
+  if (!main || !dock || typeof IntersectionObserver === 'undefined') return;
+  dock.addEventListener('click', () => main.click());
+  new IntersectionObserver(([seen]) => { dock.hidden = seen.isIntersecting; }, { rootMargin: '-80px 0px 0px 0px' }).observe(main);
+  new MutationObserver(() => { dock.disabled = main.disabled; }).observe(main, { attributes: true, attributeFilter: ['disabled'] });
+})();
 
 // ════════════════════════════════════════════════════════════════════════════
 // MODERN ARTICLE EDITOR — Editor.js integration
@@ -17943,6 +17956,7 @@ function renderFormsList() {
   };
   const archIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/></svg>';
   const backIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>';
+  const linkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.6-1.6"/></svg>';
   const row = (form) => {
     const unread = unreadOf(form);
     const inArchive = isFormArchived(form);
@@ -17959,6 +17973,7 @@ function renderFormsList() {
         ${form.access === 'invite' ? `${showStatus ? ' · ' : ''}${form.invites} приглашений` : ''}
       </span>` : ''}
     </button>
+    <button type="button" class="forms-row-link" data-row-link="${escapeHtml(formShortUrl(form))}" title="Копировать ссылку" aria-label="Копировать ссылку: ${escapeHtml(form.title)}">${linkIcon}</button>
     <button type="button" class="forms-row-archive" data-form-archive-toggle="${escapeHtml(form.id)}" title="${inArchive ? 'Вернуть из архива' : 'В архив'}" aria-label="${inArchive ? 'Вернуть из архива' : 'В архив'}: ${escapeHtml(form.title)}">${inArchive ? backIcon : archIcon}</button>
     </div>`;
   };
@@ -17970,6 +17985,13 @@ function renderFormsList() {
   };
   const archived = formsCache.filter(isFormArchived);
   const active = formsCache.filter((form) => !isFormArchived(form));
+  // Поиск идёт по всем анкетам сразу, вместе с архивом.
+  const query = (document.getElementById('formsSearch')?.value || '').trim().toLowerCase();
+  if (query) {
+    const found = formsCache.filter((form) => `${form.title} ${form.slug}`.toLowerCase().includes(query));
+    list.innerHTML = found.length ? found.map(row).join('') : '<p class="muted forms-archive-empty">Ничего не нашлось.</p>';
+    return;
+  }
   // An archived form that is open in the editor keeps the archive view open.
   if (formsDraft && formsDraft.id && archived.some((form) => form.id === formsDraft.id) && formsArchiveView === null) formsArchiveView = true;
   if (formsArchiveView) {
@@ -18003,7 +18025,10 @@ function formsArchiveManual() {
 }
 function isFormArchivedByRule(form) {
   if (!form) return false;
-  if ((Number(form.responses) || 0) > 0) return true;
+  // Непрочитанный ответ держит анкету на виду: в архив она уходит после чтения.
+  const answers = Number(form.responses) || 0;
+  if (answers > (Number(formsSeenCounts()[form.id]) || 0)) return false;
+  if (answers > 0) return true;
   if (form.status === 'closed') return true;
   const since = Date.parse(form.updatedAt || form.createdAt || '');
   return Number.isFinite(since) && Date.now() - since > FORMS_ARCHIVE_SILENT_DAYS * 86400000;
@@ -18494,6 +18519,7 @@ function renderFormResponses(form, responses) {
               ? `<button class="btn btn-sm" type="button" data-response-open-article="${escapeHtml(String(linked.id))}" title="Открыть черновик статьи из этого ответа">Статья #${escapeHtml(String(linked.id))}</button>`
               : `<button class="btn btn-sm btn-primary" type="button" data-response-article="${escapeHtml(response.id)}" title="Собрать черновик статьи из этого ответа и перенести фото">✦ В статью</button>`;
           })()}
+          <button class="btn btn-sm" type="button" data-response-copy="${escapeHtml(response.id)}" title="Скопировать вопросы и ответы">Копировать</button>
           <button class="btn btn-sm" type="button" data-response-doc="${escapeHtml(response.id)}" title="Скачать этот ответ в Word">Word</button>
           ${hasFiles ? `<button class="btn btn-sm" type="button" data-response-zip="${escapeHtml(response.id)}" title="Скачать файлы этого ответа архивом">Файлы</button>` : ''}
           <button class="btn btn-sm btn-danger" type="button" data-response-delete="${escapeHtml(response.id)}">Удалить</button>
@@ -18822,6 +18848,20 @@ function bindFormEditor() {
     next?.scrollIntoView({ block: 'nearest' });
   });
 
+  host.querySelectorAll('[data-field-label]').forEach((input) => {
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      collectFormDraft();
+      const at = Number(input.dataset.fieldLabel) + 1;
+      formsDraft.fields.splice(at, 0, { id: '', type: 'long-text', label: '', required: false, options: [] });
+      formsOpenFields.clear();
+      formsDirty = true;
+      renderFormEditor();
+      document.querySelector(`[data-field-label="${at}"]`)?.focus();
+    });
+  });
+
   host.querySelector('#formAddField')?.addEventListener('click', () => {
     collectFormDraft();
     formsDraft.fields.push({ id: '', type: 'short-text', label: '', required: false, options: [] });
@@ -19085,6 +19125,24 @@ function bindFormEditor() {
         await navigator.clipboard.writeText(linkButton.dataset.copyLink);
         showToast('success', 'Ссылка скопирована');
       } catch { showToast('error', 'Не удалось скопировать — выделите ссылку вручную'); }
+      return;
+    }
+    const oneCopy = event.target.closest('[data-response-copy]');
+    if (oneCopy) {
+      const response = formsResponses.find((item) => item.id === oneCopy.dataset.responseCopy);
+      if (!response) return;
+      const text = formsDraft.fields.map((field) => {
+        if (field.type === 'section') return field.label || '';
+        const value = response.answers?.[field.id];
+        const answer = Array.isArray(value)
+          ? value.map((item) => (item && item.name) || item).join(', ')
+          : value === true ? 'Да' : String(value ?? '').trim();
+        return answer ? `${field.label}\n${answer}` : '';
+      }).filter(Boolean).join('\n\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('success', 'Ответ скопирован');
+      } catch { showToast('error', 'Не удалось скопировать'); }
       return;
     }
     const oneDoc = event.target.closest('[data-response-doc]');
@@ -19971,9 +20029,20 @@ document.getElementById('formsList')?.addEventListener('click', (event) => {
     document.getElementById('formsList')?.querySelector(formsArchiveView ? '.forms-archive-back' : '.forms-archive-row')?.focus();
     return;
   }
+  const linkButton = event.target.closest('[data-row-link]');
+  if (linkButton) {
+    navigator.clipboard.writeText(linkButton.dataset.rowLink)
+      .then(() => showToast('success', 'Ссылка скопирована'))
+      .catch(() => showToast('error', 'Не удалось скопировать: ' + linkButton.dataset.rowLink));
+    return;
+  }
   const button = event.target.closest('[data-form-open]');
-  if (button) openFormEditor(button.dataset.formOpen);
+  if (!button) return;
+  // Открыли из общего списка — «← Анкеты» вернёт в него, а не в архив.
+  if (button.closest('.forms-row') && !formsArchiveView) formsArchiveView = false;
+  openFormEditor(button.dataset.formOpen);
 });
+document.getElementById('formsSearch')?.addEventListener('input', () => renderFormsList());
 
 /* ── Аналитика: посещаемость ──────────────────────────────────────────
    Данные берутся у собственного счётчика на сервере (служба hitcounter),

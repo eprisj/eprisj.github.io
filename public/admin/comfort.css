@@ -1,0 +1,51 @@
+/* Удобство: короткая шапка редактора, «Сохранить» под рукой, список анкет. */
+
+/* Редактор: фильтры и кнопки в два-три ряда, статья видна сразу */
+html body #tab-content .entry-toolbar { gap: 10px !important; margin-bottom: 12px !important; }
+html body #tab-content .toolbar-field-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html body #tab-content .toolbar-field { gap: 0 !important; }
+html body #tab-content .toolbar-selects { gap: 4px 12px !important; }
+#wysSaveBtn[hidden] { display: none !important; }
+
+/* Анкеты: поиск и быстрая ссылка */
+html body #tab-forms .forms-search { display: block; width: 100%; max-width: 420px !important; margin: 0 0 8px; }
+html body #tab-forms:has(#formsEditor .forms-top) .forms-search { display: none; }
+#tab-forms .forms-row-link {
+  position: absolute; top: 50%; right: 44px; transform: translateY(-50%);
+  width: 34px; height: 34px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0; cursor: pointer;
+}
+#tab-forms .forms-row-link svg { width: 17px; height: 17px; }
+#tab-forms .forms-row:hover .forms-row-link,
+#tab-forms .forms-row-link:focus-visible { opacity: 1; }
+#tab-forms .forms-row-link:hover { background: #111; color: #fff; }
+#tab-forms .forms-row:has(.forms-list-item.is-active) .forms-row-link { color: rgba(255,255,255,.7); }
+#tab-forms .forms-row .forms-list-item { padding-right: 88px; }
+@media (hover: none), (max-width: 860px) {
+  #tab-forms .forms-row-link { opacity: 1; width: 44px; height: 44px; right: 50px; }
+  #tab-forms .forms-row .forms-list-item { padding-right: 100px; }
+}
+
+/* Телефон: кнопки записи по две в ряд, статья ближе */
+@media (max-width: 560px) {
+  html body #tab-content :is(.toolbar-publication-row, .toolbar-buttons) {
+    display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important;
+  }
+  html body #tab-content :is(.toolbar-publication-row, .toolbar-buttons) > .btn { width: 100% !important; margin: 0 !important; min-height: 44px !important; padding: 0 8px !important; }
+  html body #tab-content .toolbar-publication-summary, html body #tab-content .toolbar-buttons > #saveEntryBtn { grid-column: 1 / -1; }
+  html body #tab-content .toolbar-buttons > #saveEntryBtn { order: -1; }
+  html body #tab-content .toolbar-selects .toolbar-field:has(#visualSection) { grid-column: auto; }
+}
+
+#tab-content #wysSaveBtn svg { display: none; }
+@media (max-width: 860px) {
+  #tab-content #wysSaveBtn svg { display: block; width: 18px; height: 18px; }
+  #tab-content #wysSaveBtn span { display: none; }
+  html body #tab-content .wys-bar-right { gap: 4px; }
+}
+@media (max-width: 420px) {
+  html body #tab-content .wys-bar-right { gap: 2px !important; }
+  html body #tab-content #wysShell .wys-bar .wys-bar-right .btn { width: 40px !important; min-width: 40px !important; max-width: 40px !important; flex: 0 0 40px !important; padding: 0 !important; }
+}
